@@ -1,6 +1,6 @@
 # Policy Analyzer
 
-<img src="public/conditionalaccess-tech.png" alt="conditionalaccess.tech logo" width="180">
+![Policy Analyzer](docs/screenshots/CA%20Policy%20Anaylzer.png)
 
 > Analyze your Entra ID Conditional Access policies for best practices, FOCI token-sharing risks, known CA bypasses, CIS v7.0 benchmark alignment, and MS Learn documented exclusions — **directly in your browser, no install required.**
 
