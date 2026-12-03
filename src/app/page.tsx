@@ -31,6 +31,8 @@ import { RunProgress } from "@/components/run-progress";
 import { ScanComplete } from "@/components/scan-complete";
 import { Shield, Play, Download, RefreshCw, LayoutDashboard, FileText, AlertTriangle, Layers, CheckSquare, BookOpen, FileSpreadsheet, Presentation, MapPin, Users, GitCompareArrows, ScanSearch, FlaskConical } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
+import brandLogo from "../../public/conditionalaccess-tech.png";
 import { cn } from "@/lib/utils";
 
 type ViewTab = "dashboard" | "policies" | "findings" | "templates" | "baseline" | "cis" | "locations" | "personas" | "ms-learn" | "policyPlans";
@@ -345,10 +347,13 @@ export default function Home() {
   // ── Not Authenticated and no offline result yet ──────────────────────
   if (!isAuthenticated && !result) {
     return (
-      <div className="flex flex-col items-center justify-center py-32 text-center">
-        <Shield className="h-16 w-16 text-blue-500 mb-6" />
-        <h2 className="text-3xl font-bold text-white mb-3">
-          CA Policy Analyzer
+      <div className="flex flex-col items-center justify-center py-12 text-center sm:py-20">
+        <Image src={brandLogo} alt="conditionalaccess.tech" width={220} height={220} priority className="-mb-6" />
+        <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-gray-400">
+          Conditional Access, made clearer
+        </p>
+        <h2 className="mb-3 text-3xl font-bold text-white sm:text-4xl">
+          Policy Analyzer
         </h2>
         <p className="max-w-lg text-gray-400 mb-2">
           Analyze Conditional Access policies for best practices, FOCI token-sharing risks, and known bypasses.
@@ -357,13 +362,13 @@ export default function Home() {
             href="https://www.entrascopes.com"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-blue-400 underline hover:text-blue-300"
+            className="text-teal-400 underline hover:text-teal-300"
           >
             Fabian Bader / EntraScopes
           </a>.
         </p>
         <div className="mt-8 grid w-full max-w-4xl gap-4 text-left md:grid-cols-2">
-          <div className="rounded-xl border border-blue-500/30 bg-blue-500/5 p-5">
+          <div className="rounded-2xl border border-gray-700/70 bg-gray-900 p-6">
             <p className="text-sm font-medium text-gray-100">Offline export import</p>
             <p className="mt-1 text-xs text-gray-400">
               Default mode for least privilege and fully offline analysis. Export once, then upload JSON.
@@ -374,7 +379,7 @@ export default function Home() {
             <div className="mt-4 flex flex-wrap gap-2">
               <label
                 htmlFor="offline-import"
-                className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm text-white hover:bg-blue-500"
+                className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#286e6a] px-3 py-2 text-sm text-white hover:bg-[#337e79]"
               >
                 <Download className="h-4 w-4" />
                 Import Offline Export
@@ -402,7 +407,7 @@ export default function Home() {
             />
           </div>
 
-          <div className="rounded-xl border border-gray-800 bg-gray-900 p-5">
+          <div className="rounded-2xl border border-gray-700/70 bg-gray-900 p-6">
             <p className="text-sm font-medium text-gray-200">Direct tenant connection</p>
             <p className="mt-1 text-xs text-gray-500">
               Connect live to Microsoft Graph for real-time reads using delegated permissions.
@@ -457,7 +462,7 @@ export default function Home() {
   if (isAuthenticated && !result) {
     return (
       <div className="flex flex-col items-center justify-center py-24 text-center">
-        <Shield className="h-12 w-12 text-blue-500 mb-4" />
+        <Shield className="h-12 w-12 text-teal-400 mb-4" />
         <h2 className="text-2xl font-bold text-white mb-2">
           Ready to Analyze
         </h2>
@@ -580,11 +585,42 @@ export default function Home() {
   if (!result) return null;
 
   return (
-    <div className="space-y-6">
+    <div className="lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start lg:gap-6">
+      <aside className="mb-6 min-w-0 rounded-2xl border border-gray-700/70 bg-gray-900 p-3 lg:sticky lg:top-24 lg:mb-0">
+        <p className="hidden px-3 pb-3 pt-2 text-xs font-semibold uppercase tracking-[0.16em] text-gray-500 lg:block">
+          Workspace
+        </p>
+        <nav aria-label="Analysis sections" className="overflow-x-auto scrollbar-hide">
+          <div className="flex w-max min-w-full gap-1 lg:w-auto lg:flex-col">
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setActiveTab(tab.key)}
+                  aria-current={activeTab === tab.key ? "page" : undefined}
+                  className={cn(
+                    "flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors",
+                    activeTab === tab.key
+                      ? "bg-teal-500/10 text-teal-300"
+                      : "text-gray-400 hover:bg-white/5 hover:text-white"
+                  )}
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+      </aside>
+
+      <div className="min-w-0 space-y-6">
       {/* Tenant Identity Banner */}
-      <div className="rounded-xl border border-gray-800 bg-gray-900 px-5 py-4">
-        <p className="text-sm text-gray-400">
-          CA Policy Analysis for
+      <div className="rounded-2xl border border-gray-700/70 bg-gray-900 px-5 py-5">
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gray-400">
+          Conditional Access analysis
         </p>
         <h2 className="text-xl font-bold text-white mt-0.5">
           {tenantName}
@@ -596,39 +632,14 @@ export default function Home() {
         )}
       </div>
 
-      {/* Tab Bar + Actions */}
-      <div className="space-y-2">
-        {/* Scrollable tab strip - icons only on mobile, icons + labels on sm+ */}
-        <div className="min-w-0 flex-1 overflow-x-auto scrollbar-hide">
-          <div className="inline-flex gap-1 rounded-lg bg-gray-900 p-1">
-            {tabs.map((tab) => {
-              const Icon = tab.icon;
-              return (
-                <button
-                  key={tab.key}
-                  onClick={() => setActiveTab(tab.key)}
-                  title={tab.label}
-                  className={cn(
-                    "flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-2 text-sm font-medium transition-colors sm:px-3",
-                    activeTab === tab.key
-                      ? "bg-gray-800 text-white"
-                      : "text-gray-400 hover:text-white"
-                  )}
-                >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span className="hidden sm:inline">{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Action buttons - icon-only on mobile */}
+      {/* Analysis actions */}
+      <div>
         <div className="flex flex-wrap gap-2">
           <button
             onClick={() => runAnalysis(includeSignInLogs)}
             disabled={loading}
             title="Re-scan"
+            aria-label="Re-scan"
             className="flex items-center gap-2 rounded-lg border border-gray-700 px-2.5 py-2 text-sm text-gray-300 hover:bg-gray-800 transition-colors sm:px-3"
           >
             <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
@@ -641,6 +652,7 @@ export default function Home() {
               onClick={() => runAnalysis(true)}
               disabled={loading}
               title="Re-scan with sign-in logs (requests AuditLog.Read.All)"
+              aria-label="Re-scan with sign-in logs"
               className="flex items-center gap-2 rounded-lg border border-gray-700 px-2.5 py-2 text-sm text-gray-300 hover:bg-gray-800 transition-colors sm:px-3"
             >
               <ScanSearch className="h-4 w-4" />
@@ -650,6 +662,7 @@ export default function Home() {
           <button
             onClick={exportResults}
             title="Export JSON"
+            aria-label="Export JSON"
             className="flex items-center gap-2 rounded-lg border border-gray-700 px-2.5 py-2 text-sm text-gray-300 hover:bg-gray-800 transition-colors sm:px-3"
           >
             <Download className="h-4 w-4" />
@@ -658,6 +671,7 @@ export default function Home() {
           <button
             onClick={() => result && exportToExcel(result, cisResult, compositeScore, { hideMicrosoftPolicies: hideMicrosoft, tenantDisplayName: tenantName, tenantId, resolverMaps: context ? { directoryObjects: context.directoryObjects, servicePrincipals: context.servicePrincipals } : undefined })}
             title="Export Excel"
+            aria-label="Export Excel"
             className="flex items-center gap-2 rounded-lg border border-gray-700 px-2.5 py-2 text-sm text-gray-300 hover:bg-gray-800 transition-colors sm:px-3"
           >
             <FileSpreadsheet className="h-4 w-4" />
@@ -684,6 +698,7 @@ export default function Home() {
               });
             }}
             title="Export PowerPoint"
+            aria-label="Export PowerPoint"
             className="flex items-center gap-2 rounded-lg border border-gray-700 px-2.5 py-2 text-sm text-gray-300 hover:bg-gray-800 transition-colors sm:px-3"
           >
             <Presentation className="h-4 w-4" />
@@ -750,6 +765,7 @@ export default function Home() {
           resolverMaps={{ directoryObjects: context.directoryObjects, servicePrincipals: context.servicePrincipals }}
         />
       )}
+      </div>
     </div>
   );
 }
@@ -774,7 +790,7 @@ function SignInScanToggle({
       className={cn(
         "flex w-full max-w-lg items-start gap-3 rounded-xl border p-4 text-left transition-colors",
         checked
-          ? "border-blue-500/40 bg-blue-500/5"
+          ? "border-teal-500/30 bg-teal-500/5"
           : "border-gray-800 bg-gray-900 hover:border-gray-700",
         className
       )}
@@ -782,7 +798,7 @@ function SignInScanToggle({
       <span
         className={cn(
           "relative mt-0.5 h-5 w-9 shrink-0 rounded-full transition-colors",
-          checked ? "bg-blue-600" : "bg-gray-700"
+          checked ? "bg-teal-700" : "bg-gray-700"
         )}
       >
         <span

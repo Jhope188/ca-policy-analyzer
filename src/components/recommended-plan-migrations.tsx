@@ -173,13 +173,13 @@ function RecommendationCard({
   return (
     <div className="rounded-xl border border-indigo-500/20 bg-indigo-500/[0.03]">
       <div className="flex flex-wrap items-start justify-between gap-3 p-4 pb-0">
-        <div className="flex items-start gap-2">
+        <div className="flex min-w-0 flex-wrap items-start gap-2">
           <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2 py-0.5 text-xs font-medium text-indigo-300">
             <Workflow className="h-3 w-3" />
             Recommended · {recommendation.members.length} polic{recommendation.members.length === 1 ? "y" : "ies"}
           </span>
           {showStrategyBadge && (
-            <span className="mt-0.5 inline-flex shrink-0 items-center rounded-full border border-gray-700 bg-gray-900 px-2 py-0.5 text-xs font-medium text-gray-400">
+            <span className="mt-0.5 inline-flex max-w-full items-center rounded-full border border-gray-700 bg-gray-900 px-2 py-0.5 text-xs font-medium text-gray-400">
               {STRATEGY_LABEL[recommendation.strategy]}
             </span>
           )}

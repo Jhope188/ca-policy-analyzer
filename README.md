@@ -1,17 +1,17 @@
-# CA Policy Analyzer
+# Policy Analyzer
 
-![CA Policy Analyzer](docs/screenshots/CA%20Policy%20Anaylzer.png)
+<img src="public/conditionalaccess-tech.png" alt="conditionalaccess.tech logo" width="180">
 
 > Analyze your Entra ID Conditional Access policies for best practices, FOCI token-sharing risks, known CA bypasses, CIS v7.0 benchmark alignment, and MS Learn documented exclusions — **directly in your browser, no install required.**
 
-[![Live App](https://img.shields.io/badge/Launch%20App-GitHub%20Pages-blue?logo=github)](https://jhope188.github.io/ca-policy-analyzer)
+[![Live App](https://img.shields.io/badge/Launch%20App-Policy%20Analyzer-teal)](https://policyanalyzer.conditionalaccess.tech/)
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js) ![TypeScript](https://img.shields.io/badge/TypeScript-5-blue?logo=typescript) ![Tailwind CSS](https://img.shields.io/badge/Tailwind-4-38bdf8?logo=tailwindcss)
 
 ## 🚀 Try It Now
 
 **No download. No install. No server.**
 
-👉 **[https://jhope188.github.io/ca-policy-analyzer](https://jhope188.github.io/ca-policy-analyzer)**
+👉 **[https://policyanalyzer.conditionalaccess.tech/](https://policyanalyzer.conditionalaccess.tech/)**
 
 1. Click **Connect Tenant**
 2. Sign in with your Entra ID credentials
@@ -83,7 +83,7 @@ $export | ConvertTo-Json -Depth 25 | Out-File ".\ca-offline-export.json" -Encodi
 
 #### 2) Import offline
 
-1. Open CA Policy Analyzer.
+1. Open Policy Analyzer.
 2. On the sign-in screen, click **Import Offline Export**.
 3. Select `ca-offline-export.json`.
 4. Run analysis normally (Dashboard, Findings, Templates, CIS, Personas, Baseline Gap, exports all work).
@@ -108,7 +108,7 @@ This fixture intentionally includes edge cases that previously caused offline/li
 
 > Showing the last 5 major updates. Full version history lives in [CHANGELOG.md](CHANGELOG.md).
 
-### Unreleased - Policy Plan Migration Recommender (Auto / Tier / Persona)
+### Deployed December 3, 2026 - Policy Plan Migration Recommender (Preview)
 
 - **Recommends draft policy plans from your standalone policies.** Auto separates agent identities, workload identities and GSA scenarios before P2/risk, named ZTCA and core Foundation, then considers existing plans, naming, persona and structural fallbacks. Candidates for an existing plan require manual scope review and do not produce a create-plan payload. Drafts retain each rule's targeting and controls; nothing is created automatically.
 
@@ -138,6 +138,8 @@ See [CHANGELOG.md](CHANGELOG.md) for the full version history including v1.19.0 
 ---
 
 ## Screenshots
+
+Screenshots below may show the previous layout.
 
 ### Dashboard — Security Posture at a Glance
 
@@ -221,9 +223,9 @@ The Locations tab maps every named location (IP ranges, countries, compliant net
 
 ### Policy Plans — Preview
 
-Early, read-only support for [Microsoft Entra Conditional Access policy plans](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-policy-plans) (preview) — the new Microsoft Graph beta resource that lets admins group shared targeting/exclusions and per-scenario rules under one plan. The tab lists every plan in the tenant with its shared conditions, tags, owners, and rules (each rule's own conditions and grant/session controls), using the same `Policy.Read.All` permission already requested for standalone policies — no extra consent needed.
+The deployed Policy Plans tab provides early, read-only support for [Microsoft Entra Conditional Access policy plans](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-policy-plans) (preview) — a Microsoft Graph beta resource that lets admins group shared targeting/exclusions and per-scenario rules under one plan. The tab lists plans in the tenant with their shared conditions, tags, owners, and rules (each rule's own conditions and grant/session controls), using the same `Policy.Read.All` permission already requested for standalone policies — no extra consent needed.
 
-This is intentionally isolated in its own tab for now: plan rules don't yet feed the Findings, Templates, CIS, or scoring logic, and offline export/import doesn't carry plan data yet. The tenant must have the preview enabled and at least one plan configured; otherwise the tab shows a "not scanned" message rather than an error. Expect this to evolve once we decide how plans should fold into the rest of the analysis.
+Plan rules don't yet feed the Findings, Templates, CIS, or scoring logic, and offline export/import doesn't carry existing plan data yet. If plan data can't be collected, the tab shows "not scanned"; an empty tenant shows that no plans were found. Recommendations from standalone policies are also available after offline import.
 
 **Original-policy conflict detection.** The single biggest migration hurdle per [Microsoft's own migration guide](https://learn.microsoft.com/entra/identity/conditional-access/how-to-migrate-conditional-access-policy-plan#decommission-the-original-policies): migrating a policy into a plan doesn't touch the original standalone policy — it keeps evaluating independently unless and until someone turns it off. The tab now matches each plan rule back to the standalone policy it was most likely migrated from (by exact display name, falling back to a structural match on targeted users/apps/grant controls) and flags it when that original policy is still **On** or **Report-only** instead of **Off**. Each flagged rule shows which policy it matches, their states, and a recommendation to decommission the original policy — the severity scales with how "live" the overlap is (both enforcing = high, one report-only = medium, both report-only = low). Policies already turned off are treated as decommissioned and aren't flagged.
 
@@ -242,7 +244,7 @@ Per Microsoft's [plan behavior](https://learn.microsoft.com/en-us/entra/identity
 
 ## What It Does
 
-CA Policy Analyzer connects to your Entra ID tenant via Microsoft Graph and:
+Policy Analyzer connects to your Entra ID tenant via Microsoft Graph and:
 
 1. **Reads all Conditional Access policies** including users, apps, conditions, and grant/session controls
 2. **Checks for best-practice violations** using research from [Fabian Bader](https://cloudbrothers.info/en/conditional-access-bypasses/) and [EntraScopes.com](https://entrascopes.com)

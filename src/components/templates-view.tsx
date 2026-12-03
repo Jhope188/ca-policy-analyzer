@@ -690,8 +690,8 @@ export function TemplatesView({
 
       {/* Source Attribution & GitHub Input */}
       <div className="rounded-lg border border-gray-800 bg-gray-900 px-4 py-3 space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-sm text-gray-400">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm text-gray-400">
             <span>📋</span>
             {customRepoDisplay ? (
               <>
@@ -725,7 +725,7 @@ export function TemplatesView({
               </>
             )}
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {onLoadGitHub && !customRepoDisplay && (
               <button
                 onClick={() => setShowGitHubInput(!showGitHubInput)}

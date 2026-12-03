@@ -1,8 +1,12 @@
 @import "tailwindcss";
 
 :root {
-  --background: #030712;
+  --background: #17171a;
   --foreground: #f3f4f6;
+  --color-gray-950: #17171a;
+  --color-gray-900: #222225;
+  --color-gray-800: #313136;
+  --color-gray-700: #45454c;
 }
 
 body {
@@ -16,16 +20,16 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #111827;
+  background: #222225;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #374151;
+  background: #45454c;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #4b5563;
+  background: #606068;
 }
 
 /* Hide scrollbar for horizontal tab strip on mobile */
