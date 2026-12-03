@@ -45,7 +45,7 @@ export function summarizeConditionSet(
 ): ConditionSetSummary {
   if (!conditions) return { targetUsers: null, targetApps: null, conditions: [] };
 
-  const { users, applications, locations, platforms } = conditions;
+  const { users, applications, clientApplications, locations, platforms } = conditions;
 
   let targetUsers: string | null = null;
   if (users) {
@@ -63,8 +63,20 @@ export function summarizeConditionSet(
         (users.includeGroups?.length ?? 0) +
         (users.includeRoles?.length ?? 0);
       if (count > 0) targetUsers = `${count} specific user/group/role targets`;
+      else {
+        const excluded = (users.excludeUsers?.length ?? 0) +
+          (users.excludeGroups?.length ?? 0) + (users.excludeRoles?.length ?? 0);
+        if (excluded > 0) targetUsers = `No shared identity targeting (${excluded} exclusions)`;
+      }
     }
   }
+
+  const identityTargets: string[] = [];
+  if (clientApplications?.includeAgentIdServicePrincipals?.length) identityTargets.push("Agent identities");
+  if (clientApplications?.agentIdServicePrincipalFilter) identityTargets.push("Agent identity filter");
+  if (clientApplications?.includeServicePrincipals?.length) identityTargets.push("Service principals");
+  if (clientApplications?.servicePrincipalFilter) identityTargets.push("Service principal filter");
+  if (identityTargets.length > 0) targetUsers = [targetUsers, ...identityTargets].filter(Boolean).join("; ");
 
   let targetApps: string | null = null;
   if (applications) {
@@ -88,6 +100,25 @@ export function summarizeConditionSet(
   }
 
   const conditionList: string[] = [];
+  if (clientApplications) {
+    const principalLists = [
+      ["Include agent identities", clientApplications.includeAgentIdServicePrincipals],
+      ["Exclude agent identities", clientApplications.excludeAgentIdServicePrincipals],
+      ["Include service principals", clientApplications.includeServicePrincipals],
+      ["Exclude service principals", clientApplications.excludeServicePrincipals],
+    ] as const;
+    for (const [label, ids] of principalLists) {
+      if (ids?.length) conditionList.push(`${label}: ${ids.join(", ")}`);
+    }
+    if (clientApplications.agentIdServicePrincipalFilter) {
+      const filter = clientApplications.agentIdServicePrincipalFilter;
+      conditionList.push(`Agent identity filter (${filter.mode}): ${filter.rule}`);
+    }
+    if (clientApplications.servicePrincipalFilter) {
+      const filter = clientApplications.servicePrincipalFilter;
+      conditionList.push(`Service principal filter (${filter.mode}): ${filter.rule}`);
+    }
+  }
   if (locations?.includeLocations?.length) {
     const locNames = locations.includeLocations.map((id) => {
       if (id === "AllTrusted") return "All trusted locations";
@@ -118,6 +149,9 @@ export function summarizeConditionSet(
   }
   if (conditions.signInRiskLevels?.length) {
     conditionList.push(`Sign-in risk: ${conditions.signInRiskLevels.join(", ")}`);
+  }
+  if (conditions.servicePrincipalRiskLevels?.length) {
+    conditionList.push(`Service principal risk: ${conditions.servicePrincipalRiskLevels.join(", ")}`);
   }
   if (conditions.clientAppTypes?.length) {
     conditionList.push(`Client apps: ${conditions.clientAppTypes.join(", ")}`);

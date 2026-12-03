@@ -31,6 +31,7 @@ import {
   ExclusionFinding,
 } from "@/data/known-exclusions";
 import { ADMIN_ROLE_IDS } from "@/data/policy-templates";
+import { matchesManagedPolicyName } from "@/data/microsoft-managed-policies";
 import { policyUsesPhishingResistant } from "./phishing-resistant";
 
 // ─── Finding Types ───────────────────────────────────────────────────────────
@@ -3103,23 +3104,7 @@ function checkTenantWideGaps(context: TenantContext): Finding[] {
 
   // Microsoft-managed CA policies awareness
   // Detect if tenant has policies matching known Microsoft-managed policy patterns
-  const MANAGED_POLICY_PATTERNS = [
-    { keyword: "block legacy authentication", category: "Legacy Auth Blocking" },
-    { keyword: "block device code flow", category: "Device Code Flow" },
-    { keyword: "multifactor authentication for admins", category: "Admin MFA" },
-    { keyword: "multifactor authentication for all users", category: "MFA for All" },
-    { keyword: "multifactor authentication for per-user", category: "Per-User MFA Migration" },
-    { keyword: "reauthentication for risky sign-ins", category: "Risky Sign-In MFA" },
-    { keyword: "block access for high-risk users", category: "High-Risk User Blocking" },
-    { keyword: "block all high risk agents", category: "Agent Risk Blocking" },
-  ];
-
-  const managedPolicies = context.policies.filter((p) => {
-    const name = p.displayName.toLowerCase();
-    return MANAGED_POLICY_PATTERNS.some((pattern) =>
-      name.includes(pattern.keyword)
-    );
-  });
+  const managedPolicies = context.policies.filter((p) => matchesManagedPolicyName(p.displayName));
 
   if (managedPolicies.length > 0) {
     const managedNames = managedPolicies.map((p) => p.displayName);

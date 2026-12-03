@@ -5,6 +5,19 @@ All notable changes to the CA Policy Analyzer will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Policy plan migration recommender for the Policy Plans (Preview) tab.** Microsoft Graph has no "recommend a plan" endpoint, so admins have had to decide for themselves which standalone policies belong together. New `src/lib/policy-plan-migration-recommender.ts` triages active (non-disabled) standalone policies into draft plans, with three selectable grouping modes:
+  - **Auto (default)** - groups agents, workload identities and GSA separately before risk/P2, explicitly named ZTCA, admin-targeted MFA and core Foundation. GSA grouping requires GSA-specific naming, a recognized GSA resource target or a compliant-network location; ordinary trusted/IP locations alone no longer qualify. It then considers exact-name matches to unambiguous existing plan objectives, explicit Baseline names, recognizable personas, structural archetypes and fallback groups.
+  - **By Tier** and **By Persona** - alternative lenses that also keep identity, GSA, risk/P2, ZTCA and core Foundation scenarios separate from the remaining groups.
+  - Existing-plan candidates are shown for review rather than as a new-plan payload. Possible rule matches are flagged as heuristic and shared plan conditions must be verified before adding anything.
+  - All-users and All-resources targeting stays on individual rules. A resolved emergency-access group is shared only when every source policy already excludes it; other exclusions stay on their original rules.
+  - Every mode computes shared conditions, preserves grant and session controls per rule, flags possible duplicates, and offers phased rollout guidance and advisory Graph beta request bodies. Compare every draft with the original policy and validate it before any migration; nothing is created automatically.
+  - **Potentially Microsoft-managed policies are reported separately**, not grouped into draft plans, and checked for possible duplicate enforcement. Detection is heuristic, so verify ownership and scope.
+  - New `scripts/check-policy-plan-migration-recommender.ts` regression checks (wired into `npm run check`) covering cascade priority order, the three new fallback archetypes, the dynamic grant-control-signature split, and the never-regroup-managed-policies rule.
+
 ## [1.19.5] - 2026-11-10
 
 ### Added

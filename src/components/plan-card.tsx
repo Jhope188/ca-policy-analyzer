@@ -1,0 +1,337 @@
+"use client";
+
+/**
+ * Shared rendering for a Conditional Access policy plan (real or draft) and
+ * its rules - used by the "Plans in this tenant" list and by the
+ * "Recommended plan migrations" drafts in the Policy Plans tab. Split out
+ * from `policy-plans-view.tsx` so `recommended-plan-migrations.tsx` can
+ * reuse `PlanCard` without a circular import between the two view files.
+ */
+
+import { useState } from "react";
+import {
+  ConditionalAccessConditionSet,
+  ConditionalAccessPolicyPlanWithRules,
+  ConditionalAccessPolicyRule,
+} from "@/lib/graph-client";
+import {
+  summarizeConditionSet,
+  summarizeControls,
+  PLAN_RULE_STATE_LABEL,
+  type PlanVisualizerContext,
+} from "@/lib/policy-plan-visualizer";
+import { type PlanRulePolicyConflict } from "@/lib/policy-plan-conflict-detector";
+import { SeverityBadge } from "@/components/ui-primitives";
+import { resolveGuidList, type GuidResolverMaps } from "@/lib/role-names";
+import { cn } from "@/lib/utils";
+import {
+  ChevronDown,
+  ChevronRight,
+  Users,
+  Cloud,
+  Filter,
+  ShieldCheck,
+  Clock,
+  Tags,
+  AlertTriangle,
+} from "lucide-react";
+
+export function SummaryRow({
+  icon: Icon,
+  label,
+  value,
+  emptyText = "Not set",
+}: {
+  icon: typeof Users;
+  label: string;
+  value: string | string[] | null;
+  emptyText?: string;
+}) {
+  const items = Array.isArray(value) ? value : value ? [value] : [];
+  return (
+    <div className="flex items-start gap-2">
+      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-gray-500" />
+      <div>
+        <p className="text-xs font-medium text-gray-400">{label}</p>
+        {items.length > 0 ? (
+          <ul className="mt-0.5">
+            {items.map((item, i) => (
+              <li key={i} className="text-sm text-gray-300">
+                {item}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-gray-600">{emptyText}</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function UserExclusions({
+  users,
+  resolverMaps,
+}: {
+  users: ConditionalAccessConditionSet["users"];
+  resolverMaps?: GuidResolverMaps;
+}) {
+  if (!users) return null;
+  const entries = [
+    { label: "Excluded groups", values: users.excludeGroups },
+    { label: "Excluded users", values: users.excludeUsers },
+    { label: "Excluded roles", values: users.excludeRoles },
+  ].filter((entry) => entry.values?.length);
+  if (entries.length === 0) return null;
+  return (
+    <div className="mt-2 space-y-1 text-xs text-gray-400">
+      {entries.map((entry) => (
+        <p key={entry.label}>{entry.label}: {resolveGuidList(entry.values, resolverMaps)}</p>
+      ))}
+    </div>
+  );
+}
+
+const CONFLICT_BOX_CLASS: Record<PlanRulePolicyConflict["severity"], string> = {
+  critical: "border-red-500/30 bg-red-500/5",
+  high: "border-orange-500/30 bg-orange-500/5",
+  medium: "border-yellow-500/30 bg-yellow-500/5",
+  low: "border-blue-500/30 bg-blue-500/5",
+  info: "border-gray-700 bg-gray-800/30",
+};
+
+/**
+ * Flags that this rule's likely source policy is still active and needs to be turned off to
+ * avoid conflicting enforcement. Collapsed to a single line by default - with this on every rule
+ * that has a match, the full explanation for each one made it hard to scan a plan at a glance.
+ */
+function ConflictNotice({ conflict }: { conflict: PlanRulePolicyConflict }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div className={cn("mt-3 rounded-lg border", CONFLICT_BOX_CLASS[conflict.severity])}>
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        className="flex w-full items-center gap-2 p-2.5 text-left"
+      >
+        {open ? (
+          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-gray-500" />
+        ) : (
+          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-gray-500" />
+        )}
+        <SeverityBadge severity={conflict.severity} />
+        <span className="truncate text-xs font-medium text-white">{conflict.title}</span>
+        <span className="ml-auto shrink-0 truncate pl-2 text-xs text-gray-500">
+          {conflict.matchedPolicyDisplayName}
+        </span>
+      </button>
+      {open && (
+        <div className="border-t border-gray-800/60 p-3 pt-2">
+          <p className="text-xs text-gray-300">{conflict.description}</p>
+          <p className="mt-2 text-xs font-medium text-gray-100">{conflict.recommendation}</p>
+          <p className="mt-2 text-xs text-gray-500">
+            Matched policy: <span className="font-mono text-gray-400">{conflict.matchedPolicyDisplayName}</span> (
+            {PLAN_RULE_STATE_LABEL[conflict.matchedPolicyState] ?? conflict.matchedPolicyState}) ·{" "}
+            {conflict.matchType === "exact-name" ? "same name" : `~${conflict.confidence}% field match`}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function RuleCard({
+  rule,
+  context,
+  conflict,
+  resolverMaps,
+}: {
+  rule: ConditionalAccessPolicyRule;
+  context: PlanVisualizerContext;
+  conflict?: PlanRulePolicyConflict;
+  resolverMaps?: GuidResolverMaps;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const conditionSummary = summarizeConditionSet(rule.conditions, context);
+  const controlsSummary = summarizeControls(rule.controls);
+
+  return (
+    <div className="rounded-lg border border-gray-800 bg-gray-950/40">
+      <button
+        onClick={() => setExpanded(!expanded)}
+        className="flex w-full items-center gap-3 p-3 text-left"
+      >
+        {expanded ? (
+          <ChevronDown className="h-4 w-4 shrink-0 text-gray-500" />
+        ) : (
+          <ChevronRight className="h-4 w-4 shrink-0 text-gray-500" />
+        )}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={cn(
+                "text-xs font-medium rounded px-1.5 py-0.5",
+                rule.state === "enabled"
+                  ? "bg-green-500/10 text-green-400"
+                  : rule.state === "enabledForReportingButNotEnforced"
+                  ? "bg-yellow-500/10 text-yellow-400"
+                  : "bg-gray-800 text-gray-500"
+              )}
+            >
+              {PLAN_RULE_STATE_LABEL[rule.state] ?? rule.state}
+            </span>
+            <h4 className="text-sm font-semibold text-white truncate">
+              {rule.displayName}
+            </h4>
+            {conflict && (
+              <span title={conflict.title}>
+                <AlertTriangle className="h-4 w-4 shrink-0 text-orange-400" />
+              </span>
+            )}
+          </div>
+          <div className="mt-1 flex flex-wrap gap-3 text-xs text-gray-500">
+            <span>{conditionSummary.targetUsers ?? "Inherited from plan"}</span>
+            <span>→</span>
+            <span>{conditionSummary.targetApps ?? "Inherited from plan"}</span>
+            <span>→</span>
+            <span>
+              {controlsSummary.grantControls.length > 0
+                ? controlsSummary.grantControls.join(", ")
+                : "No grant controls"}
+            </span>
+          </div>
+        </div>
+      </button>
+
+      {expanded && (
+        <div className="border-t border-gray-800 p-3">
+          {rule.description && (
+            <p className="mb-3 text-xs text-gray-400">{rule.description}</p>
+          )}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <SummaryRow icon={Users} label="Identities (rule-level)" value={conditionSummary.targetUsers} emptyText="None added - plan's shared targeting applies" />
+            <SummaryRow icon={Cloud} label="Cloud Apps (rule-level)" value={conditionSummary.targetApps} emptyText="None added - plan's shared targeting applies" />
+            <SummaryRow icon={Filter} label="Conditions (rule-level)" value={conditionSummary.conditions} emptyText="None" />
+            <SummaryRow icon={ShieldCheck} label="Grant Controls" value={controlsSummary.grantControls} emptyText="No grant controls" />
+            <SummaryRow icon={Clock} label="Session Controls" value={controlsSummary.sessionControls} emptyText="No session controls" />
+          </div>
+          <UserExclusions users={rule.conditions?.users} resolverMaps={resolverMaps} />
+          {conflict && <ConflictNotice conflict={conflict} />}
+          <p className="mt-3 text-xs text-gray-700 font-mono">ID: {rule.id}</p>
+        </div>
+      )}
+      {!expanded && conflict && (
+        <div className="border-t border-gray-800 p-3">
+          <ConflictNotice conflict={conflict} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function PlanCard({
+  plan,
+  context,
+  resolverMaps,
+  conflictsByRuleId,
+}: {
+  plan: ConditionalAccessPolicyPlanWithRules;
+  context: PlanVisualizerContext;
+  resolverMaps?: GuidResolverMaps;
+  conflictsByRuleId: Map<string, PlanRulePolicyConflict>;
+}) {
+  const [expanded, setExpanded] = useState(true);
+  const sharedSummary = summarizeConditionSet(plan.sharedConditions, context);
+  const planConflictCount = plan.rules.filter((r) => conflictsByRuleId.has(r.id)).length;
+
+  return (
+    <div className="rounded-xl border border-gray-800 bg-gray-900">
+      <button
+        onClick={() => setExpanded(!expanded)}
+        className="flex w-full items-center gap-3 p-4 text-left"
+      >
+        {expanded ? (
+          <ChevronDown className="h-5 w-5 shrink-0 text-gray-500" />
+        ) : (
+          <ChevronRight className="h-5 w-5 shrink-0 text-gray-500" />
+        )}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-sm font-semibold text-white truncate">
+              {plan.displayName}
+            </h3>
+            <span className="text-xs text-gray-500">
+              {plan.rules.length} rule{plan.rules.length !== 1 ? "s" : ""}
+            </span>
+            {planConflictCount > 0 && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-orange-500/30 bg-orange-500/10 px-2 py-0.5 text-xs font-medium text-orange-400">
+                <AlertTriangle className="h-3 w-3" />
+                {planConflictCount} {planConflictCount === 1 ? "rule needs" : "rules need"} the original policy turned off
+              </span>
+            )}
+          </div>
+          {plan.description && (
+            <p className="mt-1 text-xs text-gray-500">{plan.description}</p>
+          )}
+        </div>
+      </button>
+
+      {expanded && (
+        <div className="border-t border-gray-800 p-4 space-y-4">
+          {(plan.tags?.length || plan.owners?.length) ? (
+            <div className="flex flex-wrap gap-4 text-xs">
+              {plan.tags && plan.tags.length > 0 && (
+                <div className="flex items-start gap-1.5">
+                  <Tags className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gray-500" />
+                  <span className="text-gray-400">{plan.tags.join(", ")}</span>
+                </div>
+              )}
+              {plan.owners && plan.owners.length > 0 && (
+                <div className="flex items-start gap-1.5">
+                  <Users className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gray-500" />
+                  <span className="text-gray-400">
+                    Owners: {resolveGuidList(plan.owners, resolverMaps)}
+                  </span>
+                </div>
+              )}
+            </div>
+          ) : null}
+
+          <div>
+            <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">
+              Shared conditions (apply to every rule below)
+            </h4>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 rounded-lg border border-gray-800 bg-gray-950/40 p-3">
+              <SummaryRow icon={Users} label="Identities" value={sharedSummary.targetUsers} emptyText="Left to each rule" />
+              <SummaryRow icon={Cloud} label="Cloud Apps" value={sharedSummary.targetApps} emptyText="Left to each rule" />
+              <SummaryRow icon={Filter} label="Other conditions" value={sharedSummary.conditions} emptyText="None" />
+            </div>
+            <UserExclusions users={plan.sharedConditions?.users} resolverMaps={resolverMaps} />
+          </div>
+
+          <div>
+            <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">
+              Rules
+            </h4>
+            <div className="space-y-2">
+              {plan.rules.length === 0 ? (
+                <p className="text-sm text-gray-600">This plan has no rules yet.</p>
+              ) : (
+                plan.rules.map((rule) => (
+                  <RuleCard key={rule.id} rule={rule} context={context} conflict={conflictsByRuleId.get(rule.id)} resolverMaps={resolverMaps} />
+                ))
+              )}
+            </div>
+          </div>
+
+          <p className="text-xs text-gray-700 font-mono">
+            ID: {plan.id}
+            {plan.version != null ? ` · v${plan.version}` : ""}
+            {plan.templateId ? ` · template: ${plan.templateId}` : ""}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}

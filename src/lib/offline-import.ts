@@ -201,6 +201,15 @@ function normalizePolicy(input: unknown): ConditionalAccessPolicy | null {
               excludeServicePrincipals: asStringArray(
                 clientApplications.excludeServicePrincipals
               ),
+              includeAgentIdServicePrincipals: asStringArray(
+                clientApplications.includeAgentIdServicePrincipals
+              ),
+              excludeAgentIdServicePrincipals: asStringArray(
+                clientApplications.excludeAgentIdServicePrincipals
+              ),
+              agentIdServicePrincipalFilter: clientApplications.agentIdServicePrincipalFilter as
+                | { mode: string; rule: string }
+                | undefined,
               servicePrincipalFilter: clientApplications.servicePrincipalFilter as
                 | { mode: string; rule: string }
                 | undefined,
@@ -209,6 +218,10 @@ function normalizePolicy(input: unknown): ConditionalAccessPolicy | null {
       insiderRiskLevels:
         typeof conditions.insiderRiskLevels === "string"
           ? conditions.insiderRiskLevels
+          : undefined,
+      agentIdRiskLevels:
+        typeof conditions.agentIdRiskLevels === "string"
+          ? conditions.agentIdRiskLevels
           : undefined,
       authenticationFlows:
         Object.keys(authenticationFlows).length > 0

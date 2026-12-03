@@ -63,6 +63,7 @@ export interface ConditionalAccessPolicy {
       /** Agent identity principal scoping (Preview) */
       includeAgentIdServicePrincipals?: string[];
       excludeAgentIdServicePrincipals?: string[];
+      agentIdServicePrincipalFilter?: { mode: string; rule: string };
     };
     /** Agent identity risk levels (Preview) - separate from signInRiskLevels */
     agentIdRiskLevels?: string;
