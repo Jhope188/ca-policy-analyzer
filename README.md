@@ -616,9 +616,9 @@ Before non-admin users can sign in, an admin must grant tenant-wide consent to t
 | **Privileged Role Administrator** | ❌ No | Cannot consent to app permissions |
 | **Security Administrator** | ❌ No | Cannot consent to app permissions |
 
-> **How to consent:** A Cloud Application Administrator (or above) should navigate to the app URL, sign in, and approve the permissions on the consent screen. This grants tenant-wide consent so all other users can use the app without seeing the "Need admin approval" prompt.
+> **How to consent:** A Cloud Application Administrator (or above) should navigate to the app URL, sign in, and approve the permissions on behalf of the organization on the consent screen.
 >
-> Alternatively, an admin can pre-consent via **Entra Admin Center → Enterprise Applications → ca-policy-analyzer → Permissions → Grant admin consent**.
+> Alternatively, an admin can pre-consent via **Entra Admin Center → Enterprise Applications → Policy Analyzer → Permissions → Grant admin consent**.
 
 #### Minimum Role to Run the Tool
 
@@ -631,7 +631,7 @@ Once admin consent has been granted, the minimum Entra ID role a user needs to s
 | **Conditional Access Administrator** | ✅ Yes | Overprivileged — has write access the tool doesn't need |
 | **Regular user (no role)** | ⚠️ Partial | Can read basic directory objects but may not read all CA policy details |
 
-The app uses a multi-tenant app registration — no per-tenant setup needed.
+The app uses a multi-tenant app registration. Each tenant must grant the required admin consent.
 
 ## For Developers
 
