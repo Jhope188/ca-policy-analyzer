@@ -41,5 +41,5 @@ jobs:
 
       - name: Production build (GitHub Pages target)
         env:
-          GITHUB_PAGES: "true"
+          GITHUB_PAGES: "false"
         run: npm run build

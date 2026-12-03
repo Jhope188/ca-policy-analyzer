@@ -35,7 +35,8 @@ jobs:
 
       - name: Build static site
         env:
-          GITHUB_PAGES: "true"
+          # The custom domain serves the site from /, not the repository path.
+          GITHUB_PAGES: "false"
         run: npm run build
 
       - name: Add .nojekyll

@@ -4,7 +4,7 @@ const isGitHubPages = process.env.GITHUB_PAGES === "true";
 
 const nextConfig: NextConfig = {
   output: "export",
-  // GitHub Pages serves from /ca-policy-analyzer/
+  // Set GITHUB_PAGES=true for deployments under /ca-policy-analyzer/.
   basePath: isGitHubPages ? "/ca-policy-analyzer" : "",
   assetPrefix: isGitHubPages ? "/ca-policy-analyzer/" : undefined,
   images: {
