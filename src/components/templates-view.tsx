@@ -30,6 +30,7 @@ import {
   Filter,
   Ban,
   Github,
+  ClipboardList,
   Loader2,
   X,
 } from "lucide-react";
@@ -428,7 +429,7 @@ function PrefixGroupSection({
         className="flex w-full items-center justify-between"
       >
         <div className="flex items-center gap-2">
-          <span className="text-lg">📋</span>
+          <ClipboardList aria-hidden="true" className="h-5 w-5 text-gray-400" />
           <h3 className="text-base font-semibold text-white">{prefix} Policies</h3>
           <span className="text-xs text-gray-500">
             {present}/{applicable} present{na > 0 ? ` · ${na} N/A` : ""}
@@ -692,7 +693,7 @@ export function TemplatesView({
       <div className="rounded-lg border border-gray-800 bg-gray-900 px-4 py-3 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm text-gray-400">
-            <span>📋</span>
+            <ClipboardList aria-hidden="true" className="h-4 w-4 shrink-0 text-gray-400" />
             {customRepoDisplay ? (
               <>
                 Comparing against{" "}

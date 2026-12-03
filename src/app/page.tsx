@@ -29,7 +29,7 @@ import { scopesFor } from "@/lib/msal-config";
 import { RUN_STEPS, liveStepList, offlineStepList } from "@/lib/run-steps";
 import { RunProgress } from "@/components/run-progress";
 import { ScanComplete } from "@/components/scan-complete";
-import { Shield, Play, Download, RefreshCw, LayoutDashboard, FileText, AlertTriangle, Layers, CheckSquare, BookOpen, FileSpreadsheet, Presentation, MapPin, Users, GitCompareArrows, ScanSearch, FlaskConical } from "lucide-react";
+import { Play, Download, RefreshCw, LayoutDashboard, FileText, AlertTriangle, Layers, CheckSquare, BookOpen, FileSpreadsheet, Presentation, MapPin, Users, GitCompareArrows, ScanSearch, FlaskConical } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import brandLogo from "../../public/conditionalaccess-tech.png";
@@ -462,7 +462,9 @@ export default function Home() {
   if (isAuthenticated && !result) {
     return (
       <div className="flex flex-col items-center justify-center py-24 text-center">
-        <Shield className="h-12 w-12 text-teal-400 mb-4" />
+        <div className="relative mb-5 h-24 w-24 overflow-hidden rounded-full bg-gray-900">
+          <Image src={brandLogo} alt="conditionalaccess.tech" width={156} height={156} priority className="absolute -left-[30px] -top-[15px] max-w-none" />
+        </div>
         <h2 className="text-2xl font-bold text-white mb-2">
           Ready to Analyze
         </h2>
@@ -500,7 +502,7 @@ export default function Home() {
 
             <button
               onClick={() => runAnalysis(includeSignInLogs)}
-              className="mt-5 flex items-center gap-2 rounded-lg bg-blue-600 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-blue-500"
+              className="mt-5 flex items-center gap-2 rounded-lg bg-[#286e6a] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#337e79]"
             >
               <Play className="h-4 w-4" />
               {includeSignInLogs ? "Run Analysis with sign-in logs" : "Run Analysis"}
