@@ -33,6 +33,7 @@ import { Play, Download, RefreshCw, LayoutDashboard, FileText, AlertTriangle, La
 import Link from "next/link";
 import Image from "next/image";
 import brandLogo from "../../public/conditionalaccess-tech.png";
+import loadingEmblem from "../../public/policy-analyzer-zero-trust-icon.png";
 import { cn } from "@/lib/utils";
 
 type ViewTab = "dashboard" | "policies" | "findings" | "templates" | "baseline" | "cis" | "locations" | "personas" | "ms-learn" | "policyPlans";
@@ -348,7 +349,11 @@ export default function Home() {
   if (!isAuthenticated && !result) {
     return (
       <div className="flex flex-col items-center justify-center py-12 text-center sm:py-20">
-        <Image src={brandLogo} alt="conditionalaccess.tech" width={220} height={220} priority className="-mb-6" />
+        {loading ? (
+          <Image src={loadingEmblem} alt="" width={128} height={128} priority className="my-[34px] rounded-2xl" />
+        ) : (
+          <Image src={brandLogo} alt="conditionalaccess.tech" width={220} height={220} priority className="-mb-6" />
+        )}
         <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-gray-400">
           Conditional Access, made clearer
         </p>
@@ -462,9 +467,13 @@ export default function Home() {
   if (isAuthenticated && !result) {
     return (
       <div className="flex flex-col items-center justify-center py-24 text-center">
-        <div className="relative mb-5 h-24 w-24 overflow-hidden rounded-full bg-gray-900">
-          <Image src={brandLogo} alt="conditionalaccess.tech" width={156} height={156} priority className="absolute -left-[30px] -top-[15px] max-w-none" />
-        </div>
+        {loading ? (
+          <Image src={loadingEmblem} alt="" width={96} height={96} priority className="mb-5 rounded-2xl" />
+        ) : (
+          <div className="relative mb-5 h-24 w-24 overflow-hidden rounded-full bg-gray-900">
+            <Image src={brandLogo} alt="conditionalaccess.tech" width={156} height={156} priority className="absolute -left-[30px] -top-[15px] max-w-none" />
+          </div>
+        )}
         <h2 className="text-2xl font-bold text-white mb-2">
           Ready to Analyze
         </h2>

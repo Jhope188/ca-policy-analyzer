@@ -1,6 +1,6 @@
 # Policy Analyzer
 
-![Policy Analyzer](docs/screenshots/Policy%20Analyzer%20Tech%20Shield.png)
+![Policy Analyzer](docs/screenshots/policy-analyzer-zero-trust-emblem.png)
 
 Analyze Microsoft Entra Conditional Access policies for configuration risks, FOCI token sharing, known bypasses, CIS v7.0 alignment, and Microsoft Learn exclusion guidance. The app runs in your browser without an installation.
 
