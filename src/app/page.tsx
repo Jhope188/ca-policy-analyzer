@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useMemo, useEffect } from "react";
 import { useIsAuthenticated, useMsal } from "@azure/msal-react";
-import { loadTenantContext, TenantContext } from "@/lib/graph-client";
+import { loadTenantContext, TenantContext, POLICY_SIGNIN_WINDOW_DAYS } from "@/lib/graph-client";
 import { analyzeAllPolicies, AnalysisResult, calculateCompositeScore, CompositeScoreResult, withExtraFindings } from "@/lib/analyzer";
 import { analyzeTemplates, TemplateAnalysisResult } from "@/lib/template-matcher";
 import { fetchGitHubTemplates, fetchLayeredGitHubTemplates } from "@/lib/github-templates";
@@ -24,14 +24,17 @@ import { TemplateCategory } from "@/data/policy-templates";
 import { BaselineGapView } from "@/components/baseline-gap-view";
 import { PolicyPlansView } from "@/components/policy-plans-view";
 import { exportToExcel, exportToPowerPoint, loadDefaultLogo } from "@/lib/export-utils";
-import { buildTenantContextFromOfflineExport, OfflineExportPayload } from "@/lib/offline-import";
+import { buildTenantContextFromOfflineExport, isAnalysisResultsExport, OfflineExportPayload } from "@/lib/offline-import";
 import { scopesFor } from "@/lib/msal-config";
-import { buildGuidNameMap } from "@/lib/role-names";
+import { buildAnalysisExport } from "@/lib/analysis-export";
 import { RUN_STEPS, liveStepList, offlineStepList } from "@/lib/run-steps";
 import { RunProgress } from "@/components/run-progress";
 import { ScanComplete } from "@/components/scan-complete";
-import { Shield, Play, Download, RefreshCw, LayoutDashboard, FileText, AlertTriangle, Layers, CheckSquare, BookOpen, FileSpreadsheet, Presentation, MapPin, Users, GitCompareArrows, ScanSearch, FlaskConical } from "lucide-react";
+import { Play, Download, RefreshCw, LayoutDashboard, FileText, AlertTriangle, Layers, CheckSquare, BookOpen, FileSpreadsheet, Presentation, MapPin, Users, GitCompareArrows, ScanSearch, FlaskConical } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
+import brandLogo from "../../public/conditionalaccess-tech.png";
+import loadingEmblem from "../../public/policy-analyzer-zero-trust-icon.png";
 import { cn } from "@/lib/utils";
 
 type ViewTab = "dashboard" | "policies" | "findings" | "templates" | "baseline" | "cis" | "locations" | "personas" | "ms-learn" | "policyPlans";
@@ -57,6 +60,7 @@ interface Completion {
   /** First run: panel takes over full-screen. Re-scan: renders as a card, so
    * the results view isn't yanked away for three seconds. */
   takeover: boolean;
+  signInScanRequested?: boolean;
 }
 
 export default function Home() {
@@ -82,6 +86,7 @@ export default function Home() {
   const [includeSignInLogs, setIncludeSignInLogs] = useState(true);
   const [runPlan, setRunPlan] = useState<RunPlan | null>(null);
   const [completion, setCompletion] = useState<Completion | null>(null);
+  const [signInScanRequested, setSignInScanRequested] = useState(false);
 
   useEffect(() => {
     if (!completion) return;
@@ -231,19 +236,34 @@ export default function Home() {
     setCompletion(null);
     setRunPlan({
       steps,
-      note: withSignInLogs ? undefined : "sign-in log scan skipped",
+      note: withSignInLogs ? `scanning available sign-ins for the last ${POLICY_SIGNIN_WINDOW_DAYS} days` : "sign-in log scan skipped",
     });
 
     try {
       setAppMode("live");
-      const ctx = await loadTenantContext(instance, accounts[0], setProgress, {
+      const ctx = await loadTenantContext(instance, accounts[0], (step) => {
+        setProgress(step);
+        if (step === RUN_STEPS.signInLogs) {
+          setRunPlan((plan) => plan && { ...plan, note: "checking sign-in apps" });
+        }
+      }, {
         includeSignInLogs: withSignInLogs,
+        onSignInProgress: (scan) => {
+          setRunPlan((plan) => plan && {
+            ...plan,
+            note: `${scan.rowsScanned} sign-ins read · ${
+              scan.recentWindowComplete ? `latest 7 days retrieved; continuing through ${POLICY_SIGNIN_WINDOW_DAYS} days` : "scanning the latest 7 days first"
+            }`,
+          });
+        },
       });
       await executeAnalysis(ctx);
+      setSignInScanRequested(withSignInLogs);
       setCompletion({
         steps: steps.length,
         seconds: elapsedSeconds(startedAt),
         takeover: result === null,
+        signInScanRequested: withSignInLogs,
       });
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : "Unknown error occurred";
@@ -261,6 +281,7 @@ export default function Home() {
     // Turning the scan on later triggers incremental consent from the auth
     // provider.
     instance.loginRedirect({ scopes: scopesFor(includeSignInLogs) }).catch((e) => {
+      setError(e instanceof Error ? e.message : "Sign-in failed.");
       console.error("Login failed:", e);
     });
   }, [instance, setAppMode, includeSignInLogs]);
@@ -282,8 +303,7 @@ export default function Home() {
       const text = await file.text();
       const parsed = JSON.parse(text) as OfflineExportPayload;
 
-      const asAny = parsed as Record<string, unknown>;
-      if (asAny.policyResults !== undefined || asAny.findings !== undefined || asAny.overallScore !== undefined) {
+      if (isAnalysisResultsExport(parsed)) {
         throw new Error(
           "This looks like an analysis results export, not a raw policy export. " +
           "To use offline mode, export your policies directly from PowerShell using " +
@@ -297,6 +317,7 @@ export default function Home() {
       }
       setAppMode("offline");
       await executeAnalysis(ctx);
+      setSignInScanRequested(false);
       setCompletion({
         steps: offlineStepList.length,
         seconds: elapsedSeconds(startedAt),
@@ -315,26 +336,9 @@ export default function Home() {
 
   const exportResults = useCallback(() => {
     if (!result) return;
-    // Existing top-level keys are kept unchanged for backward compatibility.
-    // The additional keys expose the same data the PowerPoint export uses.
-    const resolverMaps = context
-      ? { directoryObjects: context.directoryObjects, servicePrincipals: context.servicePrincipals }
-      : undefined;
-    const exportData = {
-      ...result,
-      compositeScore: compositeScore ?? undefined,
-      exportSchemaVersion: 2,
-      exportedAt: new Date().toISOString(),
-      tenant: {
-        displayName: context?.tenantDisplayName ?? accounts[0]?.username?.split("@")[1] ?? undefined,
-        id: context?.tenantId ?? accounts[0]?.tenantId ?? undefined,
-      },
-      cisResult: cisResult ?? undefined,
-      scorecard: scorecard ?? undefined,
-      personaResult: personaResult ?? undefined,
-      baselineGap: baselineGapResult ?? undefined,
-      guidNames: buildGuidNameMap(result.policyResults.map((pr) => pr.policy), resolverMaps),
-    };
+    const exportData = buildAnalysisExport(
+      result, context, compositeScore, cisResult, scorecard, personaResult, baselineGapResult,
+    );
     const blob = new Blob([JSON.stringify(exportData, null, 2)], {
       type: "application/json",
     });
@@ -344,7 +348,7 @@ export default function Home() {
     a.download = `ca-analysis-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-  }, [result, compositeScore, context, accounts, cisResult, scorecard, personaResult, baselineGapResult]);
+  }, [result, compositeScore, context, cisResult, scorecard, personaResult, baselineGapResult]);
 
   const completionPanel =
     completion && result ? (
@@ -354,7 +358,13 @@ export default function Home() {
         grade={compositeScore?.grade}
         steps={completion.steps}
         seconds={completion.seconds}
-        signInScanRan={!!context?.unregisteredSignInApps}
+        signInScanRan={!!completion.signInScanRequested || !!context?.unregisteredSignInApps}
+        signInScanIncomplete={!!completion.signInScanRequested && (
+          !context?.unregisteredSignInApps ||
+          !context?.policySignInMatches ||
+          context.policySignInMatches.scanTruncated ||
+          context.policySignInMatches.rowsMissingCaData > 0
+        )}
         onRescanWithSignInLogs={
           isAuthenticated ? () => void runAnalysis(true) : null
         }
@@ -365,10 +375,17 @@ export default function Home() {
   // ── Not Authenticated and no offline result yet ──────────────────────
   if (!isAuthenticated && !result) {
     return (
-      <div className="flex flex-col items-center justify-center py-32 text-center">
-        <Shield className="h-16 w-16 text-blue-500 mb-6" />
-        <h2 className="text-3xl font-bold text-white mb-3">
-          CA Policy Analyzer
+      <div className="flex flex-col items-center justify-center py-12 text-center sm:py-20">
+        {loading ? (
+          <Image src={loadingEmblem} alt="" width={128} height={128} priority className="my-[34px] rounded-2xl" />
+        ) : (
+          <Image src={brandLogo} alt="conditionalaccess.tech" width={220} height={220} priority className="-mb-6" />
+        )}
+        <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-gray-400">
+          Conditional Access, made clearer
+        </p>
+        <h2 className="mb-3 text-3xl font-bold text-white sm:text-4xl">
+          Policy Analyzer
         </h2>
         <p className="max-w-lg text-gray-400 mb-2">
           Analyze Conditional Access policies for best practices, FOCI token-sharing risks, and known bypasses.
@@ -377,13 +394,13 @@ export default function Home() {
             href="https://www.entrascopes.com"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-blue-400 underline hover:text-blue-300"
+            className="text-teal-400 underline hover:text-teal-300"
           >
             Fabian Bader / EntraScopes
           </a>.
         </p>
         <div className="mt-8 grid w-full max-w-4xl gap-4 text-left md:grid-cols-2">
-          <div className="rounded-xl border border-blue-500/30 bg-blue-500/5 p-5">
+          <div className="rounded-2xl border border-gray-700/70 bg-gray-900 p-6">
             <p className="text-sm font-medium text-gray-100">Offline export import</p>
             <p className="mt-1 text-xs text-gray-400">
               Default mode for least privilege and fully offline analysis. Export once, then upload JSON.
@@ -394,7 +411,7 @@ export default function Home() {
             <div className="mt-4 flex flex-wrap gap-2">
               <label
                 htmlFor="offline-import"
-                className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm text-white hover:bg-blue-500"
+                className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#286e6a] px-3 py-2 text-sm text-white hover:bg-[#337e79]"
               >
                 <Download className="h-4 w-4" />
                 Import Offline Export
@@ -422,13 +439,14 @@ export default function Home() {
             />
           </div>
 
-          <div className="rounded-xl border border-gray-800 bg-gray-900 p-5">
+          <div className="rounded-2xl border border-gray-700/70 bg-gray-900 p-6">
             <p className="text-sm font-medium text-gray-200">Direct tenant connection</p>
             <p className="mt-1 text-xs text-gray-500">
               Connect live to Microsoft Graph for real-time reads using delegated permissions.
             </p>
             <p className="mt-2 text-xs text-gray-600">
               Requires <code className="text-gray-400">Policy.Read.All</code>,{" "}
+              <code className="text-gray-400">Policy.Read.ConditionalAccess</code>,{" "}
               <code className="text-gray-400">Application.Read.All</code> and{" "}
               <code className="text-gray-400">Directory.Read.All</code>
               {includeSignInLogs && (
@@ -437,7 +455,7 @@ export default function Home() {
                   sign-in log scan
                 </>
               )}
-              . All read-only.
+              . All read-only; administrator consent may be required.
             </p>
 
             <SignInScanToggle
@@ -445,7 +463,6 @@ export default function Home() {
               checked={includeSignInLogs}
               onChange={toggleSignInLogs}
             />
-
             <button
               onClick={handleLogin}
               className="mt-4 inline-flex items-center gap-2 rounded-lg bg-gray-800 px-3 py-2 text-sm font-medium text-white hover:bg-gray-700"
@@ -453,7 +470,7 @@ export default function Home() {
               <Play className="h-4 w-4" />
               Connect Tenant
               <span className="text-xs text-gray-500">
-                ({includeSignInLogs ? 4 : 3} permissions)
+                ({scopesFor(includeSignInLogs).length} permissions)
               </span>
             </button>
           </div>
@@ -477,7 +494,13 @@ export default function Home() {
   if (isAuthenticated && !result) {
     return (
       <div className="flex flex-col items-center justify-center py-24 text-center">
-        <Shield className="h-12 w-12 text-blue-500 mb-4" />
+        {loading ? (
+          <Image src={loadingEmblem} alt="" width={96} height={96} priority className="mb-5 rounded-2xl" />
+        ) : (
+          <div className="relative mb-5 h-24 w-24 overflow-hidden rounded-full bg-gray-900">
+            <Image src={brandLogo} alt="conditionalaccess.tech" width={156} height={156} priority className="absolute -left-[30px] -top-[15px] max-w-none" />
+          </div>
+        )}
         <h2 className="text-2xl font-bold text-white mb-2">
           Ready to Analyze
         </h2>
@@ -506,16 +529,15 @@ export default function Home() {
               checked={includeSignInLogs}
               onChange={toggleSignInLogs}
             />
-
             <p className="mt-3 text-xs text-gray-500">
               {includeSignInLogs
-                ? "Run time: slower - the sign-in log scan is the heaviest step"
+                ? "Results appear after the sign-in log scan finishes"
                 : "Run time: fastest - no audit log queries"}
             </p>
 
             <button
               onClick={() => runAnalysis(includeSignInLogs)}
-              className="mt-5 flex items-center gap-2 rounded-lg bg-blue-600 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-blue-500"
+              className="mt-5 flex items-center gap-2 rounded-lg bg-[#286e6a] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#337e79]"
             >
               <Play className="h-4 w-4" />
               {includeSignInLogs ? "Run Analysis with sign-in logs" : "Run Analysis"}
@@ -528,7 +550,6 @@ export default function Home() {
                 for consent once before the scan starts.
               </p>
             )}
-
             {/* A cached MSAL session (e.g. reused browser tab) lands a user
                 here even when they intend to use offline import instead - the
                 import control must stay reachable, not just on the signed-out
@@ -600,11 +621,42 @@ export default function Home() {
   if (!result) return null;
 
   return (
-    <div className="space-y-6">
+    <div className="lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start lg:gap-6">
+      <aside className="mb-6 min-w-0 rounded-2xl border border-gray-700/70 bg-gray-900 p-3 lg:sticky lg:top-24 lg:mb-0">
+        <p className="hidden px-3 pb-3 pt-2 text-xs font-semibold uppercase tracking-[0.16em] text-gray-500 lg:block">
+          Workspace
+        </p>
+        <nav aria-label="Analysis sections" className="overflow-x-auto scrollbar-hide">
+          <div className="flex w-max min-w-full gap-1 lg:w-auto lg:flex-col">
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setActiveTab(tab.key)}
+                  aria-current={activeTab === tab.key ? "page" : undefined}
+                  className={cn(
+                    "flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors",
+                    activeTab === tab.key
+                      ? "bg-teal-500/10 text-teal-300"
+                      : "text-gray-400 hover:bg-white/5 hover:text-white"
+                  )}
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+      </aside>
+
+      <div className="min-w-0 space-y-6">
       {/* Tenant Identity Banner */}
-      <div className="rounded-xl border border-gray-800 bg-gray-900 px-5 py-4">
-        <p className="text-sm text-gray-400">
-          CA Policy Analysis for
+      <div className="rounded-2xl border border-gray-700/70 bg-gray-900 px-5 py-5">
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gray-400">
+          Conditional Access analysis
         </p>
         <h2 className="text-xl font-bold text-white mt-0.5">
           {tenantName}
@@ -616,39 +668,14 @@ export default function Home() {
         )}
       </div>
 
-      {/* Tab Bar + Actions */}
-      <div className="space-y-2">
-        {/* Scrollable tab strip - icons only on mobile, icons + labels on sm+ */}
-        <div className="min-w-0 flex-1 overflow-x-auto scrollbar-hide">
-          <div className="inline-flex gap-1 rounded-lg bg-gray-900 p-1">
-            {tabs.map((tab) => {
-              const Icon = tab.icon;
-              return (
-                <button
-                  key={tab.key}
-                  onClick={() => setActiveTab(tab.key)}
-                  title={tab.label}
-                  className={cn(
-                    "flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-2 text-sm font-medium transition-colors sm:px-3",
-                    activeTab === tab.key
-                      ? "bg-gray-800 text-white"
-                      : "text-gray-400 hover:text-white"
-                  )}
-                >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span className="hidden sm:inline">{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Action buttons - icon-only on mobile */}
+      {/* Analysis actions */}
+      <div>
         <div className="flex flex-wrap gap-2">
           <button
             onClick={() => runAnalysis(includeSignInLogs)}
             disabled={loading}
             title="Re-scan"
+            aria-label="Re-scan"
             className="flex items-center gap-2 rounded-lg border border-gray-700 px-2.5 py-2 text-sm text-gray-300 hover:bg-gray-800 transition-colors sm:px-3"
           >
             <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
@@ -661,6 +688,7 @@ export default function Home() {
               onClick={() => runAnalysis(true)}
               disabled={loading}
               title="Re-scan with sign-in logs (requests AuditLog.Read.All)"
+              aria-label="Re-scan with sign-in logs"
               className="flex items-center gap-2 rounded-lg border border-gray-700 px-2.5 py-2 text-sm text-gray-300 hover:bg-gray-800 transition-colors sm:px-3"
             >
               <ScanSearch className="h-4 w-4" />
@@ -670,6 +698,7 @@ export default function Home() {
           <button
             onClick={exportResults}
             title="Export JSON"
+            aria-label="Export JSON"
             className="flex items-center gap-2 rounded-lg border border-gray-700 px-2.5 py-2 text-sm text-gray-300 hover:bg-gray-800 transition-colors sm:px-3"
           >
             <Download className="h-4 w-4" />
@@ -678,6 +707,7 @@ export default function Home() {
           <button
             onClick={() => result && exportToExcel(result, cisResult, compositeScore, { hideMicrosoftPolicies: hideMicrosoft, tenantDisplayName: tenantName, tenantId, resolverMaps: context ? { directoryObjects: context.directoryObjects, servicePrincipals: context.servicePrincipals } : undefined })}
             title="Export Excel"
+            aria-label="Export Excel"
             className="flex items-center gap-2 rounded-lg border border-gray-700 px-2.5 py-2 text-sm text-gray-300 hover:bg-gray-800 transition-colors sm:px-3"
           >
             <FileSpreadsheet className="h-4 w-4" />
@@ -704,6 +734,7 @@ export default function Home() {
               });
             }}
             title="Export PowerPoint"
+            aria-label="Export PowerPoint"
             className="flex items-center gap-2 rounded-lg border border-gray-700 px-2.5 py-2 text-sm text-gray-300 hover:bg-gray-800 transition-colors sm:px-3"
           >
             <Presentation className="h-4 w-4" />
@@ -727,6 +758,18 @@ export default function Home() {
       {error && (
         <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-400">
           {error}
+        </div>
+      )}
+
+      {!loading && signInScanRequested && context && (
+        !context.policySignInMatches ||
+        context.policySignInMatches.scanTruncated ||
+        context.policySignInMatches.rowsMissingCaData > 0 ||
+        !context.unregisteredSignInApps
+      ) && (
+        <div role="status" className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-200">
+          The sign-in scan is incomplete. Check the policy and findings details before relying on its results.
+          {context.policySignInMatches?.scanError && ` ${context.policySignInMatches.scanError}`}
         </div>
       )}
 
@@ -759,7 +802,6 @@ export default function Home() {
         <PersonaView result={personaResult} />
       )}
       {activeTab === "ms-learn" && result && (
-
         <ExclusionsView findings={result.exclusionFindings} />
       )}
       {activeTab === "policyPlans" && context && (
@@ -770,6 +812,7 @@ export default function Home() {
           resolverMaps={{ directoryObjects: context.directoryObjects, servicePrincipals: context.servicePrincipals }}
         />
       )}
+      </div>
     </div>
   );
 }
@@ -794,7 +837,7 @@ function SignInScanToggle({
       className={cn(
         "flex w-full max-w-lg items-start gap-3 rounded-xl border p-4 text-left transition-colors",
         checked
-          ? "border-blue-500/40 bg-blue-500/5"
+          ? "border-teal-500/30 bg-teal-500/5"
           : "border-gray-800 bg-gray-900 hover:border-gray-700",
         className
       )}
@@ -802,7 +845,7 @@ function SignInScanToggle({
       <span
         className={cn(
           "relative mt-0.5 h-5 w-9 shrink-0 rounded-full transition-colors",
-          checked ? "bg-blue-600" : "bg-gray-700"
+          checked ? "bg-teal-700" : "bg-gray-700"
         )}
       >
         <span
@@ -825,9 +868,9 @@ function SignInScanToggle({
           </span>
         </span>
         <span className="mt-1 block text-xs text-gray-500">
-          Finds enterprise apps that sign in but have no service principal - those
-          sit outside every Conditional Access policy, so they never show up as a
-          gap. Needs <code className="text-gray-400">AuditLog.Read.All</code> (admin
+          Samples policy matches and finds apps without a service principal. The
+          analysis waits while available sign-ins from the last {POLICY_SIGNIN_WINDOW_DAYS} days are scanned.
+          Needs <code className="text-gray-400">AuditLog.Read.All</code> (admin
           consent) and Entra ID P1.
         </span>
       </span>

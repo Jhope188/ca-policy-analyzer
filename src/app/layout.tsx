@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "CA Policy Analyzer",
+  title: "Policy Analyzer",
   description:
     "Analyze Conditional Access policies for best practices, FOCI risks, and known bypasses.",
 };
@@ -74,7 +74,7 @@ export default function RootLayout({
       >
         <AuthProvider>
           <Header />
-          <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+          <main className="mx-auto max-w-[1600px] px-4 py-8 sm:px-6 lg:px-8">
             {children}
           </main>
         </AuthProvider>

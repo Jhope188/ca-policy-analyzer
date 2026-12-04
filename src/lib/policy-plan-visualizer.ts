@@ -21,6 +21,9 @@ import {
   ServicePrincipal,
 } from "./graph-client";
 import { WELL_KNOWN_APP_MAP } from "@/data/ca-bypass-database";
+import { describeUserAction } from "./user-actions";
+import { describeAuthenticationFlows, describeGuestsOrExternalUsers, describeTermsOfUse, summarizeGuestsOrExternalUsers } from "./condition-labels";
+import { resolveGuidList, resolveRoleList, type GuidResolverMaps } from "./role-names";
 
 export interface ConditionSetSummary {
   targetUsers: string | null;
@@ -45,7 +48,7 @@ export function summarizeConditionSet(
 ): ConditionSetSummary {
   if (!conditions) return { targetUsers: null, targetApps: null, conditions: [] };
 
-  const { users, applications, locations, platforms } = conditions;
+  const { users, applications, clientApplications, locations, platforms } = conditions;
 
   let targetUsers: string | null = null;
   if (users) {
@@ -56,15 +59,30 @@ export function summarizeConditionSet(
         (users.excludeRoles?.length ?? 0);
       targetUsers = excCount > 0 ? `All users (${excCount} exclusions)` : "All users";
     } else if (users.includeUsers?.includes("GuestsOrExternalUsers")) {
-      targetUsers = "Guests / External users";
+      targetUsers = summarizeGuestsOrExternalUsers(users.includeGuestsOrExternalUsers) ?? "Guests / External users";
     } else {
       const count =
-        (users.includeUsers?.length ?? 0) +
+        (users.includeUsers?.filter((user) => user !== "None").length ?? 0) +
         (users.includeGroups?.length ?? 0) +
         (users.includeRoles?.length ?? 0);
-      if (count > 0) targetUsers = `${count} specific user/group/role targets`;
+      const guests = summarizeGuestsOrExternalUsers(users.includeGuestsOrExternalUsers);
+      if (count > 0) targetUsers = `${count} specific user/group/role targets${guests ? ` + ${guests}` : ""}`;
+      else if (guests) targetUsers = guests;
+      else {
+        const excluded = (users.excludeUsers?.length ?? 0) +
+          (users.excludeGroups?.length ?? 0) + (users.excludeRoles?.length ?? 0) +
+          (describeGuestsOrExternalUsers(users.excludeGuestsOrExternalUsers) ? 1 : 0);
+        if (excluded > 0) targetUsers = `No shared identity targeting (${excluded} exclusions)`;
+      }
     }
   }
+
+  const identityTargets: string[] = [];
+  if (clientApplications?.includeAgentIdServicePrincipals?.length) identityTargets.push("Agent identities");
+  if (clientApplications?.agentIdServicePrincipalFilter) identityTargets.push("Agent identity filter");
+  if (clientApplications?.includeServicePrincipals?.length) identityTargets.push("Service principals");
+  if (clientApplications?.servicePrincipalFilter) identityTargets.push("Service principal filter");
+  if (identityTargets.length > 0) targetUsers = [targetUsers, ...identityTargets].filter(Boolean).join("; ");
 
   let targetApps: string | null = null;
   if (applications) {
@@ -72,7 +90,7 @@ export function summarizeConditionSet(
       const excCount = applications.excludeApplications?.length ?? 0;
       targetApps = excCount > 0 ? `All cloud apps (${excCount} exclusions)` : "All cloud apps";
     } else if ((applications.includeUserActions?.length ?? 0) > 0) {
-      targetApps = `User actions: ${applications.includeUserActions!.join(", ")}`;
+      targetApps = `User actions: ${applications.includeUserActions!.map(describeUserAction).join(", ")}`;
     } else if ((applications.includeApplications?.length ?? 0) > 0) {
       targetApps = applications
         .includeApplications!.map((id) => {
@@ -88,6 +106,25 @@ export function summarizeConditionSet(
   }
 
   const conditionList: string[] = [];
+  if (clientApplications) {
+    const principalLists = [
+      ["Include agent identities", clientApplications.includeAgentIdServicePrincipals],
+      ["Exclude agent identities", clientApplications.excludeAgentIdServicePrincipals],
+      ["Include service principals", clientApplications.includeServicePrincipals],
+      ["Exclude service principals", clientApplications.excludeServicePrincipals],
+    ] as const;
+    for (const [label, ids] of principalLists) {
+      if (ids?.length) conditionList.push(`${label}: ${ids.join(", ")}`);
+    }
+    if (clientApplications.agentIdServicePrincipalFilter) {
+      const filter = clientApplications.agentIdServicePrincipalFilter;
+      conditionList.push(`Agent identity filter (${filter.mode}): ${filter.rule}`);
+    }
+    if (clientApplications.servicePrincipalFilter) {
+      const filter = clientApplications.servicePrincipalFilter;
+      conditionList.push(`Service principal filter (${filter.mode}): ${filter.rule}`);
+    }
+  }
   if (locations?.includeLocations?.length) {
     const locNames = locations.includeLocations.map((id) => {
       if (id === "AllTrusted") return "All trusted locations";
@@ -119,6 +156,9 @@ export function summarizeConditionSet(
   if (conditions.signInRiskLevels?.length) {
     conditionList.push(`Sign-in risk: ${conditions.signInRiskLevels.join(", ")}`);
   }
+  if (conditions.servicePrincipalRiskLevels?.length) {
+    conditionList.push(`Service principal risk: ${conditions.servicePrincipalRiskLevels.join(", ")}`);
+  }
   if (conditions.clientAppTypes?.length) {
     conditionList.push(`Client apps: ${conditions.clientAppTypes.join(", ")}`);
   }
@@ -131,8 +171,32 @@ export function summarizeConditionSet(
   if (conditions.agentIdRiskLevels) {
     conditionList.push(`Agent risk: ${conditions.agentIdRiskLevels}`);
   }
+  const authFlows = describeAuthenticationFlows(conditions.authenticationFlows);
+  if (authFlows) conditionList.push(authFlows);
 
   return { targetUsers, targetApps, conditions: conditionList };
+}
+
+export function buildUserConditionRows(
+  users: ConditionalAccessConditionSet["users"],
+  maps?: GuidResolverMaps
+): [string, string][] {
+  if (!users) return [];
+  const rows: [string, string][] = [];
+  const included = (users.includeUsers ?? []).filter((id) => !["All", "None", "GuestsOrExternalUsers"].includes(id));
+  if (users.includeUsers?.includes("All")) rows.push(["Include Users", "All users"]);
+  if (included.length) rows.push(["Include Users", resolveGuidList(included, maps)]);
+  if (users.includeUsers?.includes("GuestsOrExternalUsers") && !describeGuestsOrExternalUsers(users.includeGuestsOrExternalUsers)) rows.push(["Include Guests", "Guests / External users"]);
+  if (users.excludeUsers?.length) rows.push(["Exclude Users", resolveGuidList(users.excludeUsers, maps)]);
+  if (users.includeGroups?.length) rows.push(["Include Groups", resolveGuidList(users.includeGroups, maps)]);
+  if (users.excludeGroups?.length) rows.push(["Exclude Groups", resolveGuidList(users.excludeGroups, maps)]);
+  if (users.includeRoles?.length) rows.push(["Include Roles", resolveRoleList(users.includeRoles, maps)]);
+  if (users.excludeRoles?.length) rows.push(["Exclude Roles", resolveRoleList(users.excludeRoles, maps)]);
+  const includeGuests = describeGuestsOrExternalUsers(users.includeGuestsOrExternalUsers);
+  const excludeGuests = describeGuestsOrExternalUsers(users.excludeGuestsOrExternalUsers);
+  if (includeGuests) rows.push(["Include Guests", includeGuests]);
+  if (excludeGuests) rows.push(["Exclude Guests", excludeGuests]);
+  return rows;
 }
 
 export function summarizeControls(
@@ -152,12 +216,16 @@ export function summarizeControls(
           case "approvedApplication": return "✅ Require approved app";
           case "compliantApplication": return "✅ Require app protection policy";
           case "passwordChange": return "🔑 Require password change";
+          case "verifiedID": return "Require identity verification";
+          case "riskRemediation": return "Require risk remediation";
           default: return c;
         }
       });
       if (g.authenticationStrength) {
         names.push(`🛡️ Auth strength: ${g.authenticationStrength.displayName}`);
       }
+      const termsOfUse = describeTermsOfUse(g.termsOfUse);
+      if (termsOfUse) names.push(termsOfUse);
       if (names.length > 0) grantControls.push(names.join(` ${g.operator} `));
     }
   }
@@ -173,6 +241,9 @@ export function summarizeControls(
     }
     if (s.cloudAppSecurity?.isEnabled) {
       sessionControls.push("Cloud App Security");
+    }
+    if (s.globalSecureAccessFilteringProfile?.isEnabled) {
+      sessionControls.push(`Global Secure Access filtering profile: ${s.globalSecureAccessFilteringProfile.profileId || "profile ID unavailable"}`);
     }
     if (s.continuousAccessEvaluation) {
       sessionControls.push(`CAE: ${s.continuousAccessEvaluation.mode}`);

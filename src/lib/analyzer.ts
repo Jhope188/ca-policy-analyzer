@@ -31,7 +31,10 @@ import {
   ExclusionFinding,
 } from "@/data/known-exclusions";
 import { ADMIN_ROLE_IDS } from "@/data/policy-templates";
+import { matchesManagedPolicyName } from "@/data/microsoft-managed-policies";
 import { policyUsesPhishingResistant } from "./phishing-resistant";
+import { describeUserAction, targetsAccountRecovery } from "./user-actions";
+import { describeAuthenticationFlows, describeTermsOfUse, summarizeGuestsOrExternalUsers } from "./condition-labels";
 
 // ─── Finding Types ───────────────────────────────────────────────────────────
 
@@ -69,6 +72,8 @@ export interface DiscoveredAppDetail {
   baselineNote?: string;
   phantomExclusionPolicies: string[];
   evidenceMissing: boolean;
+  /** Tenant-owned service principals with the same display name but a different app ID. */
+  sameNameServicePrincipals?: { appId: string; displayName: string }[];
   /** Set when the predicted severity was downgraded because the app's own
    * evidence row (conditionalAccessStatus / observedPolicies) contradicts the
    * prediction - e.g. Conditional Access already evaluated and passed this
@@ -216,7 +221,7 @@ export function analyzeAllPolicies(context: TenantContext): AnalysisResult {
   const casettings = context.conditionalAccessSettings;
   const advanced = casettings?.advancedSettings ?? null;
   const baselineScope = advanced?.baselineScopes?.resourceAppId ?? null;
-  if (casettings !== undefined && casettings !== null) {
+  if (casettings !== undefined && casettings !== null && "advancedSettings" in casettings) {
     let title = "Conditional Access baseline enforcement";
     let desc = "Baseline enforcement setting not present (not collected).";
     let severity: Severity = "info";
@@ -258,7 +263,7 @@ export function analyzeAllPolicies(context: TenantContext): AnalysisResult {
 
   // MS Learn documented exclusion checks
   const exclusionFindings: ExclusionFinding[] = context.policies.flatMap((p) =>
-    checkPolicyExclusions(p, context.authStrengthPolicies, context.eamState)
+    checkPolicyExclusions(p, context.authStrengthPolicies, context.eamState, context)
   );
 
   // Convert critical/high exclusion findings into the main findings list AND
@@ -764,10 +769,13 @@ export function checkBaselineEnforcement(
   // "no evidence" either way, and the user can't tell whether the tenant
   // setting is truly the last word here or just unverified.
   const scanWasPerformed = context.policySignInMatches != null;
-  const scanTruncated = context.policySignInMatches?.scanTruncated ?? false;
+  const scanTruncated = !!context.policySignInMatches &&
+    (context.policySignInMatches.scanTruncated ||
+      !!context.policySignInMatches.scanError ||
+      context.policySignInMatches.rowsMissingCaData > 0);
   const evidenceStatusNote = scanWasPerformed
     ? scanTruncated
-      ? "A sign-in log scan ran but was truncated (time/row limits) before completing, so it could not confirm one way or the other whether baseline scopes are silently active for this policy."
+      ? "The sign-in log scan is incomplete (missing Conditional Access data or a request error), so it could not confirm one way or the other whether baseline scopes are silently active for this policy."
       : "A sign-in log scan ran for the selected window and found no evidence of this policy being evaluated against the Windows Azure Active Directory (Azure AD Graph) audience - so, as far as this scan can tell, baseline enforcement is NOT currently active for this policy."
     : "No sign-in log scan was performed for this analysis, so it's unverified either way whether Microsoft's silent baseline-scope rollout (MC1223829) has reached this tenant - the tenant setting alone cannot confirm it, since that field stays null/unset even after the rollout silently activates.";
 
@@ -780,7 +788,7 @@ export function checkBaselineEnforcement(
     title: "Deploy a separate policy targeting Windows Azure AD (Azure AD Graph) baseline scopes",
     description:
       `This policy targets "All" resources but has ${excluded.length} excluded app(s). ` +
-      `Tenant baseline enforcement does not currently cover the Windows Azure AD app (tenant setting: ${baselineScope ?? "unset/null"}). ` +
+      `Tenant baseline enforcement for the Windows Azure AD app could not be confirmed from the tenant setting (value: ${baselineScope ?? "unset/null"}). ` +
       `${evidenceStatusNote} ` +
       `Once Microsoft's Low-Privilege Scope Enforcement change is rolled out, "All resources" policies with exclusions no longer automatically cover low-privilege scopes (User.Read, openid, profile, email, offline_access) for the Windows Azure AD (Azure AD Graph) audience - the excluded apps can bypass protection unless a dedicated policy covers it.`,
     recommendation:
@@ -803,6 +811,9 @@ function checkMissingMFA(policy: ConditionalAccessPolicy): Finding[] {
   const requiresMfa =
     grant.builtInControls.includes("mfa") || grant.authenticationStrength != null;
   if (requiresMfa) return findings;
+  if (targetsAccountRecovery(policy.conditions.applications.includeUserActions) ||
+      (grant.builtInControls.includes("verifiedID") &&
+       policy.conditions.applications.includeUserActions.length > 0)) return findings;
 
   // Agent / workload-identity policies (e.g. `includeUsers: ["None"]` targeting
   // agent identities) cannot perform interactive MFA - requiring it of them is
@@ -1274,7 +1285,7 @@ const HIGH_PRIVILEGE_ROLE_IDS: Record<string, string> = {
   [ADMIN_ROLE_IDS.authenticationAdmin]: "Authentication Administrator",
   [ADMIN_ROLE_IDS.authenticationPolicyAdmin]: "Authentication Policy Administrator",
   [ADMIN_ROLE_IDS.hybridIdentityAdmin]: "Hybrid Identity Administrator",
-  [ADMIN_ROLE_IDS.intunAdmin]: "Intune Administrator",
+  [ADMIN_ROLE_IDS.intuneAdministrator]: "Intune Administrator",
 };
 
 /** Subset that is ultra-critical - Global Admin + Privileged Role Admin */
@@ -3103,23 +3114,7 @@ function checkTenantWideGaps(context: TenantContext): Finding[] {
 
   // Microsoft-managed CA policies awareness
   // Detect if tenant has policies matching known Microsoft-managed policy patterns
-  const MANAGED_POLICY_PATTERNS = [
-    { keyword: "block legacy authentication", category: "Legacy Auth Blocking" },
-    { keyword: "block device code flow", category: "Device Code Flow" },
-    { keyword: "multifactor authentication for admins", category: "Admin MFA" },
-    { keyword: "multifactor authentication for all users", category: "MFA for All" },
-    { keyword: "multifactor authentication for per-user", category: "Per-User MFA Migration" },
-    { keyword: "reauthentication for risky sign-ins", category: "Risky Sign-In MFA" },
-    { keyword: "block access for high-risk users", category: "High-Risk User Blocking" },
-    { keyword: "block all high risk agents", category: "Agent Risk Blocking" },
-  ];
-
-  const managedPolicies = context.policies.filter((p) => {
-    const name = p.displayName.toLowerCase();
-    return MANAGED_POLICY_PATTERNS.some((pattern) =>
-      name.includes(pattern.keyword)
-    );
-  });
+  const managedPolicies = context.policies.filter((p) => matchesManagedPolicyName(p.displayName));
 
   if (managedPolicies.length > 0) {
     const managedNames = managedPolicies.map((p) => p.displayName);
@@ -3354,10 +3349,12 @@ function buildVisualization(
     const excCount = users.excludeUsers.length + users.excludeGroups.length + users.excludeRoles.length;
     targetUsers = excCount > 0 ? `All users (${excCount} exclusions)` : "All users";
   } else if (users.includeUsers.includes("GuestsOrExternalUsers")) {
-    targetUsers = "Guests / External users";
+    targetUsers = summarizeGuestsOrExternalUsers(users.includeGuestsOrExternalUsers) ?? "Guests / External users";
   } else {
-    const count = users.includeUsers.length + users.includeGroups.length + users.includeRoles.length;
-    targetUsers = `${count} specific user/group/role targets`;
+    const count = users.includeUsers.filter((user) => user !== "None").length + users.includeGroups.length + users.includeRoles.length;
+    const guests = summarizeGuestsOrExternalUsers(users.includeGuestsOrExternalUsers);
+    targetUsers = count > 0 ? `${count} specific user/group/role targets${guests ? ` + ${guests}` : ""}` :
+      guests ?? "0 specific user/group/role targets";
   }
 
   // Apps summary
@@ -3366,7 +3363,7 @@ function buildVisualization(
     const excCount = applications.excludeApplications.length;
     targetApps = excCount > 0 ? `All cloud apps (${excCount} exclusions)` : "All cloud apps";
   } else if (applications.includeUserActions.length > 0) {
-    targetApps = `User actions: ${applications.includeUserActions.join(", ")}`;
+    targetApps = `User actions: ${applications.includeUserActions.map(describeUserAction).join(", ")}`;
   } else {
     const appNames = applications.includeApplications.map((id) => {
       const lower = id.toLowerCase();
@@ -3418,6 +3415,8 @@ function buildVisualization(
   if (policy.conditions.devices?.deviceFilter) {
     conditions.push(`Device filter: ${policy.conditions.devices.deviceFilter.rule}`);
   }
+  const authFlows = describeAuthenticationFlows(policy.conditions.authenticationFlows);
+  if (authFlows) conditions.push(authFlows);
 
   // Grant controls
   const grantControls: string[] = [];
@@ -3434,13 +3433,17 @@ function buildVisualization(
           case "approvedApplication": return "✅ Require approved app";
           case "compliantApplication": return "✅ Require app protection policy";
           case "passwordChange": return "🔑 Require password change";
+          case "verifiedID": return "Require identity verification";
+          case "riskRemediation": return "Require risk remediation";
           default: return c;
         }
       });
       if (g.authenticationStrength) {
         controls.push(`🛡️ Auth strength: ${g.authenticationStrength.displayName}`);
       }
-      grantControls.push(`${controls.join(` ${g.operator} `)}`);
+      const termsOfUse = describeTermsOfUse(g.termsOfUse);
+      if (termsOfUse) controls.push(termsOfUse);
+      if (controls.length) grantControls.push(controls.join(` ${g.operator} `));
     }
   }
 
@@ -3456,6 +3459,9 @@ function buildVisualization(
     }
     if (s.cloudAppSecurity?.isEnabled) {
       sessionControls.push("Cloud App Security");
+    }
+    if (s.globalSecureAccessFilteringProfile?.isEnabled) {
+      sessionControls.push(`Global Secure Access filtering profile: ${s.globalSecureAccessFilteringProfile.profileId || "profile ID unavailable"}`);
     }
     if (s.continuousAccessEvaluation) {
       sessionControls.push(`CAE: ${s.continuousAccessEvaluation.mode}`);

@@ -127,6 +127,40 @@ function controlsKeySet(controls: ConditionalAccessPolicy["grantControls"]): Set
   return s;
 }
 
+function clientAppTypesKeySet(types: string[] | undefined): Set<string> {
+  return new Set((types ?? []).map((t) => t.toLowerCase()));
+}
+
+function riskLevelsKeySet(conditions: {
+  userRiskLevels?: string[];
+  signInRiskLevels?: string[];
+}): Set<string> {
+  const s = new Set<string>();
+  conditions.userRiskLevels?.forEach((r) => s.add(`user:${r.toLowerCase()}`));
+  conditions.signInRiskLevels?.forEach((r) => s.add(`signin:${r.toLowerCase()}`));
+  return s;
+}
+
+function authFlowsKey(flows: ConditionalAccessConditionSet["authenticationFlows"]): string {
+  return (flows?.transferMethods ?? "").split(",").map((value) => value.trim().toLowerCase())
+    .filter((value) => value && value !== "none").sort().join(",");
+}
+
+function canonicalSet(values: string[] | undefined, defaultAll = false): string {
+  const normalized = [...new Set((values ?? []).map((value) => value.toLowerCase()))].sort();
+  return defaultAll && (normalized.length === 0 || normalized.includes("all")) ? "all" : normalized.join(",");
+}
+
+function definingConditionsMatch(rule: ConditionalAccessConditionSet, policy: ConditionalAccessPolicy["conditions"]): boolean {
+  return canonicalSet(rule.clientAppTypes, true) === canonicalSet(policy.clientAppTypes, true) &&
+    authFlowsKey(rule.authenticationFlows) === authFlowsKey(policy.authenticationFlows) &&
+    canonicalSet(rule.platforms?.includePlatforms, true) === canonicalSet(policy.platforms?.includePlatforms, true) &&
+    canonicalSet(rule.platforms?.excludePlatforms) === canonicalSet(policy.platforms?.excludePlatforms) &&
+    canonicalSet(rule.userRiskLevels) === canonicalSet(policy.userRiskLevels) &&
+    canonicalSet(rule.signInRiskLevels) === canonicalSet(policy.signInRiskLevels) &&
+    canonicalSet(rule.servicePrincipalRiskLevels) === canonicalSet(policy.servicePrincipalRiskLevels);
+}
+
 function jaccard(a: Set<string>, b: Set<string>): number {
   if (a.size === 0 && b.size === 0) return 1;
   const intersection = [...a].filter((x) => b.has(x)).length;
@@ -143,24 +177,34 @@ function setSimilarityWithAllHandling(a: Set<string>, b: Set<string>): number {
   return jaccard(a, b);
 }
 
+/**
+ * Structural similarity between a plan rule's effective conditions and a standalone policy.
+ *
+ * `clientAppTypes` and `authenticationFlows` carry real weight here even though they're easy to
+ * overlook: two rules that are otherwise identical ("All users" -> "All cloud apps" -> "Block
+ * access") can target completely different scenarios - legacy authentication vs. device code
+ * flow, for example - and without these fields in the score, both would tie against whichever
+ * policy happens to be scored first, falsely "matching" the same policy to two different rules.
+ */
 function scoreStructuralMatch(
   effectiveConditions: ConditionalAccessConditionSet,
   ruleControls: ConditionalAccessPolicyRuleControls | undefined,
   policy: ConditionalAccessPolicy
 ): number {
+  if (!definingConditionsMatch(effectiveConditions, policy.conditions)) return 0;
   let totalWeight = 0;
   let matchedWeight = 0;
 
   if (effectiveConditions.users) {
-    totalWeight += 30;
+    totalWeight += 25;
     matchedWeight +=
-      30 * setSimilarityWithAllHandling(usersKeySet(effectiveConditions.users), usersKeySet(policy.conditions.users));
+      25 * setSimilarityWithAllHandling(usersKeySet(effectiveConditions.users), usersKeySet(policy.conditions.users));
   }
 
   if (effectiveConditions.applications) {
-    totalWeight += 30;
+    totalWeight += 25;
     matchedWeight +=
-      30 *
+      25 *
       setSimilarityWithAllHandling(
         appsKeySet(effectiveConditions.applications),
         appsKeySet(policy.conditions.applications)
@@ -168,20 +212,43 @@ function scoreStructuralMatch(
   }
 
   if (ruleControls?.grantControls) {
-    totalWeight += 25;
-    matchedWeight += 25 * jaccard(controlsKeySet(ruleControls.grantControls), controlsKeySet(policy.grantControls));
+    totalWeight += 20;
+    matchedWeight += 20 * jaccard(controlsKeySet(ruleControls.grantControls), controlsKeySet(policy.grantControls));
+  }
+
+  if (effectiveConditions.clientAppTypes?.length) {
+    totalWeight += 15;
+    matchedWeight +=
+      15 *
+      jaccard(
+        clientAppTypesKeySet(effectiveConditions.clientAppTypes),
+        clientAppTypesKeySet(policy.conditions.clientAppTypes)
+      );
   }
 
   if (effectiveConditions.locations?.includeLocations?.length) {
-    totalWeight += 15;
+    totalWeight += 10;
     const ruleLocs = new Set(effectiveConditions.locations.includeLocations.map((l) => l.toLowerCase()));
     const policyLocs = new Set((policy.conditions.locations?.includeLocations ?? []).map((l) => l.toLowerCase()));
-    matchedWeight += 15 * jaccard(ruleLocs, policyLocs);
+    matchedWeight += 10 * jaccard(ruleLocs, policyLocs);
+  }
+
+  const ruleAuthFlow = authFlowsKey(effectiveConditions.authenticationFlows);
+  if (ruleAuthFlow) {
+    totalWeight += 10;
+    matchedWeight += ruleAuthFlow === authFlowsKey(policy.conditions.authenticationFlows) ? 10 : 0;
+  }
+
+  const ruleRisk = riskLevelsKeySet(effectiveConditions);
+  if (ruleRisk.size > 0) {
+    totalWeight += 5;
+    matchedWeight += 5 * jaccard(ruleRisk, riskLevelsKeySet(policy.conditions));
   }
 
   if (totalWeight === 0) return 0;
   return Math.round((matchedWeight / totalWeight) * 100);
 }
+
 
 /** Whether a policy/rule state actively does something (as opposed to "disabled", which is inert). */
 function isActive(state: ConditionalAccessPolicy["state"]): boolean {
@@ -201,20 +268,20 @@ function buildConflict(
   let title: string;
   if (rule.state === "enabled" && policy.state === "enabled") {
     severity = "high";
-    title = "Rule is On and the original policy is still On";
+    title = "Rule and potentially overlapping policy are both On";
   } else if (rule.state === "enabled" && policy.state === "enabledForReportingButNotEnforced") {
     severity = "medium";
-    title = "Rule is On but the original policy is still active (Report-only)";
+    title = "Rule is On and a potentially overlapping policy is in Report-only";
   } else if (rule.state === "enabledForReportingButNotEnforced" && policy.state === "enabled") {
     severity = "medium";
-    title = "Original policy is still enforcing access while the rule is in Report-only";
+    title = "A potentially overlapping policy is On while the rule is in Report-only";
   } else if (rule.state === "enabledForReportingButNotEnforced") {
     severity = "low";
-    title = "Rule and original policy are both active in Report-only mode";
+    title = "Rule and potentially overlapping policy are both in Report-only";
   } else {
     // rule.state === "disabled" - the rule isn't acting yet, so this is informational only.
     severity = "info";
-    title = "Original policy for this (currently Off) rule is still active";
+    title = "An active standalone policy may overlap with this Off rule";
   }
 
   const description =
@@ -223,13 +290,11 @@ function buildConflict(
     `"${policy.displayName}" (${policyLabel}), ${
       matchType === "exact-name" ? "which has the same name" : "based on overlapping users, apps, and controls"
     }. ` +
-    `Because every applicable policy and every applicable plan rule must be satisfied for access to be granted, ` +
-    `both are still evaluated independently during sign-in.`;
+    `Active policies and plan rules are evaluated independently; this match does not establish that their coverage is equivalent.`;
 
   const recommendation =
-    rule.state === "enabled"
-      ? `Turn off (or delete, per your retention policy) the original "${policy.displayName}" policy now that its plan rule is On - see Microsoft Learn's "Decommission the original policies" guidance.`
-      : `Before turning this rule On, validate it in Report-only, then turn off the original "${policy.displayName}" policy so the plan rule is the sole source of enforcement.`;
+    `Review "${policy.displayName}" and this rule's complete targeting and controls to confirm whether they overlap. ` +
+    `Validate changes in Report-only and keep the standalone policy enabled until equivalent coverage is verified.`;
 
   return {
     planId: plan.id,
@@ -254,39 +319,100 @@ function buildConflict(
  * likely migrated from (if any) and reports a conflict when that original
  * policy is still active (enabled or report-only) instead of turned off.
  * Policies already disabled are considered decommissioned and are skipped.
+ *
+ * Matching is global, not per-rule: a standalone policy can only be the
+ * likely origin of *one* rule. Scoring each rule against every policy in
+ * isolation let two distinct rules that happen to share a shape (e.g. two
+ * "All users -> All cloud apps -> Block access" rules for legacy auth and
+ * device code flow) both pick the same highest-scoring policy as "their"
+ * match. Exact-name matches are resolved first since they're near-certain,
+ * then every remaining (rule, policy) structural candidate is sorted by
+ * confidence and assigned greedily, so the strongest match in the whole set
+ * wins before a weaker, merely-plausible one can claim the same policy.
  */
 export function detectPlanRulePolicyConflicts(
   plans: ConditionalAccessPolicyPlanWithRules[],
   policies: ConditionalAccessPolicy[]
 ): PlanRulePolicyConflict[] {
-  const conflicts: PlanRulePolicyConflict[] = [];
-
+  interface RuleRef {
+    plan: ConditionalAccessPolicyPlanWithRules;
+    rule: ConditionalAccessPolicyRule;
+  }
+  const ruleRefs: RuleRef[] = [];
   for (const plan of plans) {
-    for (const rule of plan.rules) {
-      const effectiveConditions = effectiveRuleConditions(plan.sharedConditions, rule.conditions);
-      const normalizedRuleName = normalizeName(rule.displayName);
+    for (const rule of plan.rules) ruleRefs.push({ plan, rule });
+  }
 
-      let best: { policy: ConditionalAccessPolicy; confidence: number; matchType: PlanRulePolicyMatchType } | null =
-        null;
+  const ruleKey = (ref: RuleRef) => `${ref.plan.id}:${ref.rule.id}`;
+  const matches = new Map<
+    string,
+    { policy: ConditionalAccessPolicy; confidence: number; matchType: PlanRulePolicyMatchType }
+  >();
+  const claimedPolicyIds = new Set<string>();
+  const ambiguousRuleKeys = new Set<string>();
 
-      for (const policy of policies) {
-        if (normalizeName(policy.displayName) === normalizedRuleName) {
-          // An exact name match is strong evidence of common origin - keep the most "active" one if several match.
-          if (!best || best.matchType !== "exact-name" || isActive(policy.state)) {
-            best = { policy, confidence: NAME_MATCH_CONFIDENCE, matchType: "exact-name" };
-          }
-          continue;
-        }
-        if (best?.matchType === "exact-name") continue; // never downgrade an exact-name match to a structural guess
-        const score = scoreStructuralMatch(effectiveConditions, rule.controls, policy);
-        if (score >= STRUCTURAL_MATCH_THRESHOLD && (!best || score > best.confidence)) {
-          best = { policy, confidence: score, matchType: "structural" };
-        }
-      }
-
-      if (!best || !isActive(best.policy.state)) continue; // no match, or already decommissioned - nothing to report
-      conflicts.push(buildConflict(plan, rule, best));
+  // Pass 1: exact (normalized) name matches - strong enough evidence to claim their policy
+  // outright, before any structural guesswork runs.
+  for (const ref of ruleRefs) {
+    const normalizedRuleName = normalizeName(ref.rule.displayName);
+    const sameName = policies.filter((policy) => normalizeName(policy.displayName) === normalizedRuleName);
+    if (sameName.length === 1) {
+      matches.set(ruleKey(ref), { policy: sameName[0], confidence: NAME_MATCH_CONFIDENCE, matchType: "exact-name" });
+      claimedPolicyIds.add(sameName[0].id);
+    } else if (sameName.length > 1) {
+      // Do not fall back to a structural guess when the name itself is ambiguous.
+      sameName.forEach((policy) => claimedPolicyIds.add(policy.id));
+      ambiguousRuleKeys.add(ruleKey(ref));
     }
+  }
+
+  // Pass 2: structural candidates for every rule still unmatched, scored against every
+  // not-yet-claimed policy, then assigned globally strongest-first.
+  interface Candidate {
+    key: string;
+    policy: ConditionalAccessPolicy;
+    confidence: number;
+  }
+  const candidates: Candidate[] = [];
+  for (const ref of ruleRefs) {
+    const key = ruleKey(ref);
+    if (matches.has(key) || ambiguousRuleKeys.has(key)) continue;
+    const effectiveConditions = effectiveRuleConditions(ref.plan.sharedConditions, ref.rule.conditions);
+    for (const policy of policies) {
+      if (claimedPolicyIds.has(policy.id)) continue;
+      const score = scoreStructuralMatch(effectiveConditions, ref.rule.controls, policy);
+      if (score >= STRUCTURAL_MATCH_THRESHOLD) candidates.push({ key, policy, confidence: score });
+    }
+  }
+  const bestByRule = new Map<string, { score: number; count: number }>();
+  const bestByPolicy = new Map<string, { score: number; count: number }>();
+  const recordBest = (index: Map<string, { score: number; count: number }>, key: string, score: number) => {
+    const best = index.get(key);
+    if (!best || score > best.score) index.set(key, { score, count: 1 });
+    else if (score === best.score) best.count++;
+  };
+  for (const candidate of candidates) {
+    recordBest(bestByRule, candidate.key, candidate.confidence);
+    recordBest(bestByPolicy, candidate.policy.id, candidate.confidence);
+  }
+  const uniqueCandidates = candidates.filter((candidate) => {
+    const ruleBest = bestByRule.get(candidate.key);
+    const policyBest = bestByPolicy.get(candidate.policy.id);
+    return ruleBest?.score === candidate.confidence && ruleBest.count === 1 &&
+      policyBest?.score === candidate.confidence && policyBest.count === 1;
+  });
+  uniqueCandidates.sort((a, b) => b.confidence - a.confidence);
+  for (const candidate of uniqueCandidates) {
+    if (matches.has(candidate.key) || claimedPolicyIds.has(candidate.policy.id)) continue;
+    matches.set(candidate.key, { policy: candidate.policy, confidence: candidate.confidence, matchType: "structural" });
+    claimedPolicyIds.add(candidate.policy.id);
+  }
+
+  const conflicts: PlanRulePolicyConflict[] = [];
+  for (const ref of ruleRefs) {
+    const best = matches.get(ruleKey(ref));
+    if (!best || !isActive(best.policy.state)) continue;
+    conflicts.push(buildConflict(ref.plan, ref.rule, best));
   }
 
   return conflicts.sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);

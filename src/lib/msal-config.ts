@@ -10,7 +10,7 @@ import { Configuration, LogLevel, RedirectRequest } from "@azure/msal-browser";
 // The client ID for a multi-tenant SPA (register in Entra ID → App registrations)
 // Override via NEXT_PUBLIC_MSAL_CLIENT_ID env var if you fork this project
 const CLIENT_ID =
-  process.env.NEXT_PUBLIC_MSAL_CLIENT_ID || "b8fe9cbf-f32d-4af7-87ae-0781bc0126c7";
+  process.env.NEXT_PUBLIC_MSAL_CLIENT_ID || "65b4183c-d528-495f-bec8-341a5f434701";
 
 // Auto-detect redirect URI at runtime so it works on both localhost and GitHub Pages
 const REDIRECT_URI =
@@ -58,6 +58,8 @@ export const msalConfig: Configuration = {
 export const graphScopes = {
   /** Read Conditional Access policies */
   policyRead: "Policy.Read.All",
+  /** Read tenant-wide Conditional Access settings */
+  policySettingsRead: "Policy.Read.ConditionalAccess",
   /** Read service principal metadata (to describe excluded apps) */
   applicationRead: "Application.Read.All",
   /** Read directory objects (groups, roles, users referenced in policies) */
@@ -73,6 +75,7 @@ export const graphScopes = {
  */
 const baseScopes = [
   graphScopes.policyRead,
+  graphScopes.policySettingsRead,
   graphScopes.applicationRead,
   graphScopes.directoryRead,
 ];

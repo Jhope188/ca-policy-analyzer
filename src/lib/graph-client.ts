@@ -63,6 +63,7 @@ export interface ConditionalAccessPolicy {
       /** Agent identity principal scoping (Preview) */
       includeAgentIdServicePrincipals?: string[];
       excludeAgentIdServicePrincipals?: string[];
+      agentIdServicePrincipalFilter?: { mode: string; rule: string };
     };
     /** Agent identity risk levels (Preview) - separate from signInRiskLevels */
     agentIdRiskLevels?: string;
@@ -94,6 +95,7 @@ export interface ConditionalAccessPolicy {
     continuousAccessEvaluation?: { mode: string };
     disableResilienceDefaults?: boolean;
     secureSignInSession?: { isEnabled: boolean };
+    globalSecureAccessFilteringProfile?: { isEnabled: boolean; profileId?: string | null };
   };
 }
 
@@ -204,7 +206,7 @@ export interface UnregisteredSignInAppsResult {
   apps: UnregisteredSignInApp[];
   /** Hit the endpoint's 1000-row ceiling - the list may be incomplete. */
   truncated: boolean;
-  /** Beyond the enrichment cap: listed, but without an evidence row. */
+  /** Apps listed without a usable evidence row. */
   evidenceCapped: number;
   windowStart: string;
 }
@@ -238,21 +240,20 @@ export interface PolicySignInLogResult {
   /** Keyed by Conditional Access policy ID */
   byPolicy: Map<string, PolicySignInMatches>;
   windowStart: string;
-  /** Hit the overall scan row cap - some recent sign-ins may not be reflected. */
+  /** The scan stopped before covering the requested window. */
   scanTruncated: boolean;
+  /** All pages for the most recent seven days were retrieved. */
+  recentWindowComplete?: boolean;
   /** Total sign-in rows actually read from Graph across all pages fetched -
    * surfaced so "0 matches" is distinguishable from "the scan barely ran". */
   rowsScanned: number;
   /** Of rowsScanned, how many came back with appliedConditionalAccessPolicies
-   * missing/empty. Per Microsoft's docs Graph silently omits this field (no
+   * missing or invalid. Per Microsoft's docs Graph silently omits this field (no
    * error) when the caller can read sign-ins but not CA data - if this equals
    * rowsScanned, every policy will show 0 matches regardless of what actually
    * happened in the tenant, and that's a permissions problem, not a bug here. */
   rowsMissingCaData: number;
-  /** Set when a request failed/errored and ended the scan early (timeout,
-   * permission error, throttling, etc). Undefined when the scan ran to
-   * completion (row cap and time budget are reported via scanTruncated,
-   * not this field - only unexpected failures set it). */
+  /** Set when a request failed/errored and ended the scan early. */
   scanError?: string;
   /**
    * Empirical evidence that a policy is already being evaluated against the
@@ -332,8 +333,7 @@ export interface TenantContext {
   policySignInMatches?: PolicySignInLogResult;
   /**
    * Tenant-wide Conditional Access settings (identity/conditionalAccess/settings).
-   * Null when the tenant has no advancedSettings saved, or when the fetch
-   * failed/was not permitted (e.g. missing Policy.Read.All).
+   * Null or undefined when unavailable or not collected.
    */
   conditionalAccessSettings?: ConditionalAccessSettings | null;
   /**
@@ -356,11 +356,16 @@ export interface TenantContext {
  *   - advancedSettings: null => no selection has ever been saved
  */
 export interface ConditionalAccessSettings {
-  advancedSettings: {
+  advancedSettings?: {
     baselineScopes?: {
       resourceAppId?: string | null;
     } | null;
     [key: string]: unknown;
+  } | null;
+  exclusions?: {
+    allResourcesExclusions?: {
+      userActionExclusions?: Array<{ userAction: string; state: string }> | null;
+    } | null;
   } | null;
   modifiedDateTime?: string | null;
   [key: string]: unknown;
@@ -432,9 +437,13 @@ async function fetchAllPages<T>(
     if (apiVersion === "beta") {
       req = req.header("Prefer", "include-unknown-enum-members");
     }
-    const response = timeoutMs
-      ? await withTimeout(req.get(), timeoutMs)
-      : await req.get();
+    let response;
+    if (timeoutMs) {
+      const controller = new AbortController();
+      response = await withTimeout(req.option("signal", controller.signal).get(), timeoutMs, () => controller.abort());
+    } else {
+      response = await req.get();
+    }
     results.push(...(response.value ?? []));
     nextLink = response["@odata.nextLink"];
   }
@@ -459,7 +468,8 @@ export async function fetchNamedLocations(
 ): Promise<NamedLocation[]> {
   return fetchAllPages<NamedLocation>(
     client,
-    "/identity/conditionalAccess/namedLocations"
+    "/identity/conditionalAccess/namedLocations",
+    "beta"
   );
 }
 
@@ -607,11 +617,12 @@ const NULL_GUID = "00000000-0000-0000-0000-000000000000";
 /** signInEventsAppSummary tops out at 1000 rows and covers a fixed 30 days. */
 const APP_SUMMARY_MAX_ROWS = 1000;
 const DISCOVERY_WINDOW_DAYS = 30;
+export const POLICY_SIGNIN_WINDOW_DAYS = 14;
 
 // ponytail: fixed evidence cap, surfaced as `evidenceCapped` so the UI never
 // implies full coverage. Make it a user control if anyone actually hits it.
 const EVIDENCE_LOOKUP_CAP = 60;
-const EVIDENCE_BATCH_SIZE = 20;
+const EVIDENCE_BATCH_SIZE = 5;
 
 /**
  * `/auditLogs/signIns` returns `interactiveUser` unless another type is named
@@ -792,7 +803,7 @@ export const ENTRA_SIGNIN_LOGS_PATH =
 function normalizeAppliedPolicies(
   raw: unknown
 ): AppliedCaPolicy[] | undefined {
-  if (!Array.isArray(raw) || raw.length === 0) return undefined;
+  if (!Array.isArray(raw)) return undefined;
   return raw.map((entry) => {
     const p = (entry ?? {}) as Partial<AppliedCaPolicy>;
     return {
@@ -850,13 +861,17 @@ const APP_EVIDENCE_TIME_BUDGET_MS = 60_000;
 async function fetchAppEvidence(
   client: Client,
   appId: string,
-  windowStart: string
+  windowStart: string,
+  deadline: number
 ): Promise<Partial<UnregisteredSignInApp>> {
   for (const eventType of EVIDENCE_PROBE_ORDER) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) break;
     let filter = `appId eq '${appId}' and createdDateTime ge ${windowStart}`;
     if (eventType !== "interactiveUser") {
       filter += ` and signInEventTypes/any(t: t eq '${eventType}')`;
     }
+    const controller = new AbortController();
     try {
       const response = await withTimeout(
         client
@@ -866,8 +881,10 @@ async function fetchAppEvidence(
           .filter(filter)
           .select(EVIDENCE_SELECT)
           .top(1)
+          .option("signal", controller.signal)
           .get(),
-        APP_EVIDENCE_REQUEST_TIMEOUT_MS
+        Math.min(APP_EVIDENCE_REQUEST_TIMEOUT_MS, remaining),
+        () => controller.abort()
       );
 
       const row = response?.value?.[0];
@@ -893,8 +910,9 @@ async function fetchAppEvidence(
           !row.userPrincipalName,
         logQueryUrl: buildSignInLogQueryUrl(appId, windowStart, eventType),
       };
-    } catch {
-      // Not fatal - the app is still listed, without evidence
+    } catch (error) {
+      console.warn("[fetchAppEvidence] sign-in evidence could not be read:", error);
+      if (isTimeoutError(error)) break;
     }
   }
 
@@ -961,7 +979,7 @@ export async function fetchUnregisteredSignInApps(
     }
     const batch = toEnrich.slice(i, i + EVIDENCE_BATCH_SIZE);
     const results = await Promise.allSettled(
-      batch.map((app) => fetchAppEvidence(client, app.appId, windowStart))
+      batch.map((app) => fetchAppEvidence(client, app.appId, windowStart, enrichmentStart + APP_EVIDENCE_TIME_BUDGET_MS))
     );
     results.forEach((result, index) => {
       if (result.status === "fulfilled") {
@@ -974,52 +992,29 @@ export async function fetchUnregisteredSignInApps(
   return {
     apps,
     truncated: summary.length >= APP_SUMMARY_MAX_ROWS,
-    evidenceCapped: Math.max(0, apps.length - enrichedCount),
+    evidenceCapped: apps.filter((app) => !app.lastSeen).length,
     windowStart,
   };
 }
 
-/** Cap on total sign-in rows scanned per run - bounds request volume for tenants
- * with heavy sign-in traffic. Surfaced as `scanTruncated`. */
-const POLICY_SIGNIN_SCAN_ROW_CAP = 500;
-/**
- * `appliedConditionalAccessPolicies` is documented-expensive to populate per
- * row - Graph evaluates every applicable policy against the sign-in to fill
- * it in. That cost scales with how many CA policies the tenant has, not just
- * the page size: a tenant with 50+ policies can blow past the per-request
- * timeout on the very first page even at 100 rows (observed in production -
- * "Request timed out after 15000ms" on row 1, 0 rows scanned). 100 was only
- * ever validated against tenants with far fewer policies. Dropped to 50 and
- * paired with a per-request retry (see fetchWithRetry below) that halves the
- * page size on a timeout instead of giving up outright, so heavier tenants
- * degrade to smaller/slower pages rather than reporting zero matches.
- */
+/** Start with the production page size so useful matches arrive before a slow continuation. */
 const POLICY_SIGNIN_PAGE_SIZE = 50;
 /** Floor for the retry-with-smaller-page-size fallback - below this it's not
  * worth halving again, just let the timeout end the scan. */
 const POLICY_SIGNIN_MIN_PAGE_SIZE = 10;
 /** Cap on matches kept per policy - the UI only needs a representative sample. */
 const POLICY_SIGNIN_MATCHES_PER_POLICY_CAP = 25;
-/**
- * Wall-clock budget for the whole scan and a per-request timeout, so a slow
- * tenant (this endpoint's `appliedConditionalAccessPolicies` select is
- * documented-expensive) can't leave the run stuck on this step indefinitely.
- * Either limit hitting ends the scan early with `scanTruncated: true`.
- * Both raised alongside the smaller page size above - a tenant with enough
- * policies to make 50 rows expensive needs more per-request headroom than
- * 15s, and the retry-on-timeout fallback needs room in the overall budget
- * to actually get a second attempt in before giving up.
- */
-const POLICY_SIGNIN_SCAN_TIME_BUDGET_MS = 45_000;
+/** Bound each individual request without limiting the requested history. */
 const POLICY_SIGNIN_REQUEST_TIMEOUT_MS = 25_000;
+const POLICY_SIGNIN_CONTINUATION_TIMEOUT_MS = 40_000;
 
 /** Rejects if `promise` hasn't settled within `ms` - bounds a single Graph call. */
-function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+function withTimeout<T>(promise: Promise<T>, ms: number, onTimeout?: () => void): Promise<T> {
   return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(
-      () => reject(new Error(`Request timed out after ${ms}ms`)),
-      ms
-    );
+    const timer = setTimeout(() => {
+      onTimeout?.();
+      reject(new Error(`Request timed out after ${ms}ms`));
+    }, ms);
     promise.then(
       (value) => {
         clearTimeout(timer);
@@ -1039,10 +1034,7 @@ function isTimeoutError(error: unknown): boolean {
   return error instanceof Error && /timed out after \d+ms/.test(error.message);
 }
 
-/** Rewrites (or adds) `$top=N` on a request URL - used to retry a page at a
- * smaller size. Works on both the initial hand-built URL and a Graph
- * `@odata.nextLink` (which already carries its own `$top` alongside an
- * opaque `$skiptoken` that must be left untouched). */
+/** Rewrites `$top` only on the initial request, before Graph issues a skip token. */
 function withPageSize(url: string, pageSize: number): string {
   if (/([?&])\$top=\d+/.test(url)) {
     return url.replace(/([?&])\$top=\d+/, `$1$top=${pageSize}`);
@@ -1061,49 +1053,40 @@ interface SignInPageResponse {
  * scales with how many CA policies a tenant has, so a page size tuned for
  * most tenants can still be too slow for a heavier one - this lets that case
  * degrade to smaller/slower pages rather than reporting zero matches.
- * `urlForPageSize` rebuilds the request URL for a given page size (needed
- * because a `nextLink` from Graph already has its own `$top` baked in).
- *
- * `allowRetry` must be false for every page after the first. A `nextLink`
- * Graph hands back carries an opaque `$skiptoken` that encodes the entire
- * original query context - including `$top` - and Graph rejects any request
- * that changes a query parameter while continuing from one with
- * "Invalid Skip Token, query context has changed" (observed in production).
- * Only the first page's URL is one this function built itself with no
- * skiptoken yet, so only it is safe to retry at a smaller page size.
+ * A continuation URL must be sent unchanged, including on retry.
  */
 async function fetchSignInPageWithRetry(
   client: Client,
-  urlForPageSize: (pageSize: number) => string,
-  pageSize: number,
-  allowRetry: boolean
-): Promise<{ response: SignInPageResponse; pageSizeUsed: number }> {
-  let currentPageSize = pageSize;
-  // eslint-disable-next-line no-constant-condition
+  url: string,
+  isFirstPage: boolean
+): Promise<SignInPageResponse> {
+  let currentPageSize = POLICY_SIGNIN_PAGE_SIZE;
+  let continuationRetries = 0;
   while (true) {
+    const timeout = isFirstPage ? POLICY_SIGNIN_REQUEST_TIMEOUT_MS : POLICY_SIGNIN_CONTINUATION_TIMEOUT_MS;
+    const controller = new AbortController();
     try {
       const request = client
-        .api(urlForPageSize(currentPageSize))
+        .api(isFirstPage ? withPageSize(url, currentPageSize) : url)
         .version("beta")
         .header("Prefer", "include-unknown-enum-members")
+        .option("signal", controller.signal)
         .get();
-      const response = await withTimeout(request, POLICY_SIGNIN_REQUEST_TIMEOUT_MS);
-      return { response, pageSizeUsed: currentPageSize };
+      return await withTimeout(request, timeout, () => controller.abort());
     } catch (error) {
-      if (
-        allowRetry &&
-        isTimeoutError(error) &&
-        currentPageSize > POLICY_SIGNIN_MIN_PAGE_SIZE
-      ) {
-        const halved = Math.max(
-          POLICY_SIGNIN_MIN_PAGE_SIZE,
-          Math.floor(currentPageSize / 2)
-        );
+      if (isTimeoutError(error) && isFirstPage &&
+          currentPageSize > POLICY_SIGNIN_MIN_PAGE_SIZE) {
+        const halved = Math.max(POLICY_SIGNIN_MIN_PAGE_SIZE, Math.floor(currentPageSize / 2));
         console.warn(
           `[fetchPolicySignInMatches] page of ${currentPageSize} timed out after ` +
-            `${POLICY_SIGNIN_REQUEST_TIMEOUT_MS}ms - retrying at ${halved} rows`
+            `${timeout}ms - retrying at ${halved} rows`
         );
         currentPageSize = halved;
+        continue;
+      }
+      if (isTimeoutError(error) && !isFirstPage && continuationRetries < 1) {
+        console.warn("[fetchPolicySignInMatches] continuation timed out - retrying the same URL.");
+        continuationRetries++;
         continue;
       }
       throw error;
@@ -1153,7 +1136,7 @@ function formatSignInLocation(location: unknown): string | undefined {
 function describeFailureReason(
   applied: AppliedCaPolicy
 ): { reason?: string; detail?: string } {
-  if (applied.conditionsNotSatisfied) {
+  if (applied.conditionsNotSatisfied && applied.conditionsNotSatisfied.toLowerCase() !== "none") {
     const first = applied.conditionsNotSatisfied.split(",")[0]?.trim();
     return {
       reason: first ? `${first} condition not satisfied` : undefined,
@@ -1178,20 +1161,21 @@ function describeFailureReason(
  * include in `$select` - Microsoft Graph evaluates every applicable policy
  * per row to populate it, so this endpoint can be materially slower per page
  * than a typical sign-in log query, especially in tenants with heavy sign-in
- * volume. Two safeguards bound the wait so this step can never hang the run:
- * a wall-clock time budget across the whole scan, and a per-request timeout
- * so a single slow/stalled page can't block indefinitely. Either one hitting
- * ends the scan early with whatever was collected and sets `scanTruncated`.
+ * volume. Each request is bounded and retried on timeout; if it still fails,
+ * the scan returns the collected results with `scanTruncated` set.
  */
 export async function fetchPolicySignInMatches(
   client: Client,
-  policies: ConditionalAccessPolicy[]
+  policies: ConditionalAccessPolicy[],
+  options?: { onProgress?: (progress: { rowsScanned: number; recentWindowComplete: boolean }) => void }
 ): Promise<PolicySignInLogResult> {
-  const windowStart = new Date(
-    Date.now() - DISCOVERY_WINDOW_DAYS * 24 * 60 * 60 * 1000
-  )
+  const scanStart = Date.now();
+  const windowStart = new Date(scanStart - POLICY_SIGNIN_WINDOW_DAYS * 24 * 60 * 60 * 1000)
     .toISOString()
     .replace(/\.\d{3}Z$/, ".000Z");
+  const windowEnd = new Date(scanStart).toISOString();
+  const recentWindowStart = new Date(scanStart - 7 * 24 * 60 * 60 * 1000)
+    .toISOString().replace(/\.\d{3}Z$/, ".000Z");
 
   const knownPolicyIds = new Set(policies.map((p) => p.id));
   const byPolicy = new Map<string, PolicySignInMatches>();
@@ -1199,42 +1183,36 @@ export async function fetchPolicySignInMatches(
   let scanTruncated = false;
   let scanError: string | undefined;
   let rowsScanned = 0;
-  // Rows where appliedConditionalAccessPolicies came back missing/empty -
+  // Rows where appliedConditionalAccessPolicies came back missing or invalid -
   // per Microsoft's docs this happens when the caller has AuditLog.Read.All
   // (can read sign-ins) but not Policy.Read.All/Policy.Read.ConditionalAccess
   // (can't read CA data), in which case Graph *silently omits* the field
   // instead of erroring. If this equals rowsScanned, that's the real story
   // behind an all-zero result, not a logic bug in this scan.
   let rowsMissingCaData = 0;
-  const scanStart = Date.now();
-  let nextLink: string | undefined =
+  let recentWindowComplete = false;
+  const seenBoundaryIds = new Set<string>();
+  const firstPage = (start: string, end: string) =>
     `/auditLogs/signIns?$filter=${encodeURIComponent(
-      `createdDateTime ge ${windowStart}`
+      `createdDateTime ge ${start} and createdDateTime le ${end}`
     )}&$select=${POLICY_SIGNIN_SELECT}&$top=${POLICY_SIGNIN_PAGE_SIZE}`;
-  // Only the first page's URL is hand-built with no skiptoken - see
-  // fetchSignInPageWithRetry's allowRetry doc comment for why every page
-  // after that must not attempt the page-halving retry.
+  let nextLink: string | undefined = firstPage(recentWindowStart, windowEnd);
   let isFirstPage = true;
+  let scanningRecent = true;
+  const reportProgress = () => options?.onProgress?.({ rowsScanned, recentWindowComplete });
+  reportProgress();
 
-  while (
-    nextLink &&
-    rowsScanned < POLICY_SIGNIN_SCAN_ROW_CAP &&
-    Date.now() - scanStart < POLICY_SIGNIN_SCAN_TIME_BUDGET_MS
-  ) {
+  while (nextLink) {
     let response: SignInPageResponse | undefined;
     try {
       const currentLink = nextLink;
-      const result = await fetchSignInPageWithRetry(
-        client,
-        (pageSize) => withPageSize(currentLink, pageSize),
-        POLICY_SIGNIN_PAGE_SIZE,
-        isFirstPage
-      );
-      response = result.response;
+      response = await fetchSignInPageWithRetry(client, currentLink, isFirstPage);
+      if (!Array.isArray(response.value)) {
+        throw new Error("Microsoft Graph returned a sign-in page without a value array.");
+      }
     } catch (error) {
       // Either a real error (e.g. an unsupported $filter clause returning
-      // 400) or a timeout that persisted even after retrying at the minimum
-      // page size - stop rather than hang or retry indefinitely; whatever
+      // 400) or a timeout after retry - stop rather than hang; whatever
       // was collected so far is still valid. Logged (not swallowed) so this
       // is visible in the console instead of silently producing a scan that
       // looks like "zero matches everywhere".
@@ -1247,6 +1225,13 @@ export async function fetchPolicySignInMatches(
 
     const rows: Array<Record<string, unknown>> = response?.value ?? [];
     for (const row of rows) {
+      const id = typeof row.id === "string" ? row.id : undefined;
+      const onBoundary = typeof row.createdDateTime === "string" &&
+        Date.parse(row.createdDateTime) === Date.parse(recentWindowStart);
+      if (id && onBoundary) {
+        if (seenBoundaryIds.has(id)) continue;
+        seenBoundaryIds.add(id);
+      }
       rowsScanned++;
       const applied = normalizeAppliedPolicies(
         row.appliedConditionalAccessPolicies
@@ -1312,17 +1297,16 @@ export async function fetchPolicySignInMatches(
 
     nextLink = response?.["@odata.nextLink"];
     isFirstPage = false;
-    if (rowsScanned >= POLICY_SIGNIN_SCAN_ROW_CAP && nextLink) {
-      scanTruncated = true;
+    if (!nextLink && scanningRecent) {
+      recentWindowComplete = true;
+      scanningRecent = false;
+      nextLink = firstPage(windowStart, recentWindowStart);
+      isFirstPage = true;
     }
-    if (
-      nextLink &&
-      Date.now() - scanStart >= POLICY_SIGNIN_SCAN_TIME_BUDGET_MS
-    ) {
-      scanTruncated = true;
-    }
+    reportProgress();
   }
 
+  if (nextLink) scanTruncated = true;
   // Always logged (not just on error) so a "why is everything 0" report can
   // be diagnosed from the browser console without adding instrumentation
   // after the fact - this step has broken silently more than once.
@@ -1345,20 +1329,16 @@ export async function fetchPolicySignInMatches(
   }
 
   return {
-    byPolicy,
-    windowStart,
-    scanTruncated,
-    rowsScanned,
-    rowsMissingCaData,
-    scanError,
-    baselineAudienceEvidence,
+    byPolicy, windowStart, scanTruncated, recentWindowComplete, rowsScanned,
+    rowsMissingCaData, scanError, baselineAudienceEvidence,
   };
 }
 
 /**
  * GET /identity/conditionalAccess/settings (beta) - returns a single $entity
  * describing tenant-wide baseline enforcement (Low-Privilege Scope
- * Enforcement) status. Requires Policy.Read.All. No query params/paging.
+ * Enforcement) status. The documented beta settings permission is
+ * Policy.Read.ConditionalAccess. No query params/paging.
  */
 export async function fetchConditionalAccessSettings(
   client: Client
@@ -1402,6 +1382,20 @@ function collectObjectIds(policies: ConditionalAccessPolicy[]): Set<string> {
     });
   }
 
+  return ids;
+}
+
+export function collectPlanUserIds(plans: ConditionalAccessPolicyPlanWithRules[]): string[] {
+  const ids: string[] = [];
+  for (const plan of plans) {
+    for (const conditions of [plan.sharedConditions, ...plan.rules.map((rule) => rule.conditions)]) {
+      const users = conditions?.users;
+      if (!users) continue;
+      ids.push(...(users.includeUsers ?? []), ...(users.excludeUsers ?? []),
+        ...(users.includeGroups ?? []), ...(users.excludeGroups ?? []),
+        ...(users.includeRoles ?? []), ...(users.excludeRoles ?? []));
+    }
+  }
   return ids;
 }
 
@@ -1593,7 +1587,10 @@ export async function loadTenantContext(
   msalInstance: IPublicClientApplication,
   account: AccountInfo,
   onProgress?: (step: string) => void,
-  options?: { includeSignInLogs?: boolean }
+  options?: {
+    includeSignInLogs?: boolean;
+    onSignInProgress?: (progress: { rowsScanned: number; recentWindowComplete: boolean }) => void;
+  }
 ): Promise<TenantContext> {
   const includeSignInLogs = options?.includeSignInLogs ?? false;
   const client = createGraphClient(
@@ -1629,9 +1626,9 @@ export async function loadTenantContext(
   let conditionalAccessSettings: ConditionalAccessSettings | null = null;
   try {
     conditionalAccessSettings = await fetchConditionalAccessSettings(client);
-  } catch {
-    // Permission may not be granted (Policy.Read.All) or tenant doesn't
-    // expose this preview endpoint - degrade gracefully to null.
+  } catch (error) {
+    // The preview endpoint may be unavailable even with consent.
+    console.warn("Conditional Access settings could not be read; exclusion status is unverified.", error);
   }
 
   onProgress?.(RUN_STEPS.policyPlans);
@@ -1666,6 +1663,16 @@ export async function loadTenantContext(
   let unregisteredSignInApps: UnregisteredSignInAppsResult | undefined;
   let policySignInMatches: PolicySignInLogResult | undefined;
   if (includeSignInLogs) {
+    onProgress?.(RUN_STEPS.signInPolicyMatches);
+    try {
+      policySignInMatches = await fetchPolicySignInMatches(client, policies, { onProgress: options?.onSignInProgress });
+    } catch (e) {
+      // Needs AuditLog.Read.All - degrade, don't fail the run
+      console.warn(
+        "Could not scan sign-in logs for per-policy matches - skipping that check.",
+        e
+      );
+    }
     onProgress?.(RUN_STEPS.signInLogs);
     try {
       unregisteredSignInApps = await fetchUnregisteredSignInApps(
@@ -1679,21 +1686,13 @@ export async function loadTenantContext(
         e
       );
     }
-    onProgress?.(RUN_STEPS.signInPolicyMatches);
-    try {
-      policySignInMatches = await fetchPolicySignInMatches(client, policies);
-    } catch (e) {
-      // Needs AuditLog.Read.All - degrade, don't fail the run
-      console.warn(
-        "Could not scan sign-in logs for per-policy matches - skipping that check.",
-        e
-      );
-    }
   }
 
   onProgress?.(RUN_STEPS.directoryObjects);
   const planOwnerIds = (policyPlans ?? []).flatMap((p) => p.owners ?? []);
-  const directoryObjects = await resolveDirectoryObjects(client, policies, planOwnerIds);
+  const directoryObjects = await resolveDirectoryObjects(client, policies, [
+    ...planOwnerIds, ...collectPlanUserIds(policyPlans ?? []),
+  ]);
 
   onProgress?.(RUN_STEPS.licenses);
   let licenses: TenantLicenses;

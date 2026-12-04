@@ -1,25 +1,25 @@
-# CA Policy Analyzer
+# Policy Analyzer
 
-![CA Policy Analyzer](docs/screenshots/CA%20Policy%20Anaylzer.png)
+![Policy Analyzer](docs/screenshots/policy-analyzer-zero-trust-emblem.png)
 
-> Analyze your Entra ID Conditional Access policies for best practices, FOCI token-sharing risks, known CA bypasses, CIS v7.0 benchmark alignment, and MS Learn documented exclusions — **directly in your browser, no install required.**
+Analyze Microsoft Entra Conditional Access policies for configuration risks, FOCI token sharing, known bypasses, CIS v7.0 alignment, and Microsoft Learn exclusion guidance. The app runs in your browser without an installation.
 
-[![Live App](https://img.shields.io/badge/Launch%20App-GitHub%20Pages-blue?logo=github)](https://jhope188.github.io/ca-policy-analyzer)
+[![Live App](https://img.shields.io/badge/Launch%20App-Policy%20Analyzer-teal)](https://policyanalyzer.conditionalaccess.tech/)
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js) ![TypeScript](https://img.shields.io/badge/TypeScript-5-blue?logo=typescript) ![Tailwind CSS](https://img.shields.io/badge/Tailwind-4-38bdf8?logo=tailwindcss)
 
-## 🚀 Try It Now
+## Try It Now
 
-**No download. No install. No server.**
-
-👉 **[https://jhope188.github.io/ca-policy-analyzer](https://jhope188.github.io/ca-policy-analyzer)**
+Open **[Policy Analyzer](https://policyanalyzer.conditionalaccess.tech/)**.
 
 1. Click **Connect Tenant**
 2. Sign in with your Entra ID credentials
 3. Click **Run Analysis**
 4. Explore the analysis tabs: Dashboard, Policies, Findings, Templates, Baseline Gap, CIS, Locations, Personas, MS Learn, and the experimental Policy Plans (Preview) tab
-5. Click **Export JSON** to download the full analysis results
+5. Use **JSON**, **Excel**, or **PPTX** to download results
 
-The app runs **100% in your browser** — your data never leaves your machine. It connects directly to Microsoft Graph using your own credentials (delegated permissions).
+The app runs in your browser and connects directly to Microsoft Graph using delegated permissions. It has no application backend.
+
+![Start screen with offline import and direct tenant connection](docs/screenshots/guide/getting-started.png)
 
 
 ### Offline Mode (No Direct Tenant Access)
@@ -48,7 +48,14 @@ Connect-MgGraph -Scopes `
   "Organization.Read.All"
 
 $tenant = Get-MgOrganization -Top 1
-$policies = Get-MgBetaIdentityConditionalAccessPolicy -All
+$policies = Get-MgBetaIdentityConditionalAccessPolicy -All -Headers @{ Prefer = "include-unknown-enum-members" }
+$conditionalAccessSettings = $null
+try {
+  $conditionalAccessSettings = Invoke-MgGraphRequest -Method GET `
+    -Uri "https://graph.microsoft.com/beta/identity/conditionalAccess/settings" -ErrorAction Stop
+} catch {
+  Write-Warning "Conditional Access settings could not be collected: $_"
+}
 $namedLocations = Get-MgBetaIdentityConditionalAccessNamedLocation -All
 $servicePrincipals = Get-MgServicePrincipal -All -Property "id,appId,displayName,servicePrincipalType,appOwnerOrganizationId,tags"
 $authStrengthPolicies = Get-MgBetaPolicyAuthenticationStrengthPolicy -All
@@ -71,6 +78,7 @@ $export = [ordered]@{
   tenantId                      = $tenant.Id
   tenantDisplayName             = $tenant.DisplayName
   conditionalAccessPolicies     = $policies
+  conditionalAccessSettings     = $conditionalAccessSettings
   namedLocations                = $namedLocations
   servicePrincipals             = $servicePrincipals
   directoryObjects              = $directoryObjects
@@ -83,10 +91,10 @@ $export | ConvertTo-Json -Depth 25 | Out-File ".\ca-offline-export.json" -Encodi
 
 #### 2) Import offline
 
-1. Open CA Policy Analyzer.
+1. Open Policy Analyzer.
 2. On the sign-in screen, click **Import Offline Export**.
 3. Select `ca-offline-export.json`.
-4. Run analysis normally (Dashboard, Findings, Templates, CIS, Personas, Baseline Gap, exports all work).
+4. The app runs the analysis after the import. Explore the results and exports.
 
 #### Regression fixture (PowerShell export shape)
 
@@ -106,72 +114,76 @@ This fixture intentionally includes edge cases that previously caused offline/li
 
 ## Recent Changes
 
-> Showing the last 5 major updates. Full version history lives in [CHANGELOG.md](CHANGELOG.md).
+The latest updates are summarized below. See [CHANGELOG.md](CHANGELOG.md) for the full history.
+
+### Account Onboarding and Recovery
+
+- **Engine:** Microsoft Learn checks review account onboarding and recovery targeting, identity verification grants, supported clients and controls, GPS locations, and emergency access exclusions. The global All resources recovery exclusion is read from Microsoft Graph beta when available; the result is unverified if it cannot be read. Profile eligibility, journey setup, and effective coverage still need manual review.
+- **Interface:** The scan screen displays the Zero Trust icon, progress steps, and completion summary for live and offline analysis. The MS Learn tab shows the recovery review and its documentation.
+- **Permissions:** Live sign-in requests the read-only `Policy.Read.ConditionalAccess` scope for tenant settings. Existing tenants may need additional consent, depending on their consent policies. No tenant settings are changed.
+- **GSA:** Enabled Global Secure Access filtering-profile session controls are displayed and considered for policy-plan grouping. Compliant-network named locations are read through Microsoft Graph beta.
+- **Credential assurance:** Microsoft describes high, medium, and low credential assurance as passkey provenance reporting in preview, separate from Conditional Access enforcement. Policy Analyzer cannot determine a passkey's assurance from a CA policy. See [Microsoft's passkey guidance](https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-passkeys-fido2#credential-provenance-preview).
+
+### Deployed December 3, 2026 - Policy Plan Migration Recommender (Preview)
+
+- **Recommends draft policy plans from your standalone policies.** Auto separates agent identities, workload identities and GSA scenarios before P2/risk, named ZTCA and core Foundation, then considers existing plans, naming, persona and structural fallbacks. Candidates for an existing plan require manual scope review and do not produce a create-plan payload. Drafts retain each rule's targeting and controls; nothing is created automatically.
 
 ### v1.19.5 - Policy Plan Rule / Original Policy Conflict Detection (November 10, 2026)
 
-- **Flags plan rules whose migrated-from standalone policy is still active.** The biggest real-world hurdle teams hit migrating to policy plans: migration doesn't touch the original standalone policy, so it keeps evaluating independently alongside its new plan rule until someone turns it off (per [Microsoft's migration guide](https://learn.microsoft.com/entra/identity/conditional-access/how-to-migrate-conditional-access-policy-plan#decommission-the-original-policies)). The Policy Plans tab now matches each rule back to its likely source policy (exact name, or a structural match on users/apps/grant controls) and reports it - with a severity that scales by how "live" the overlap is - whenever that original policy is still On or Report-only instead of Off, along with a recommendation to decommission it. New `src/lib/policy-plan-conflict-detector.ts`.
+- Flags plan rules whose likely source policy remains enabled or in report-only mode. Matches can be based on a name or policy configuration and should be reviewed before decommissioning the original. See [Microsoft's migration guide](https://learn.microsoft.com/entra/identity/conditional-access/how-to-migrate-conditional-access-policy-plan#decommission-the-original-policies).
 
 ### v1.19.4 - Sign-In Scan Skip Token Fix (November 5, 2026)
 
-- **Per-policy "Sign-in log matches" scan could fail with "Invalid Skip Token, query context has changed"** - the v1.18.1 retry-on-timeout fallback rewrote `$top` on Graph's own `@odata.nextLink` to shrink the page size, but a nextLink carries an opaque `$skiptoken` that encodes the entire original query - changing `$top` on it breaks Graph's pagination contract. The page-halving retry now only runs on the first page (the one URL this scan builds itself, before any skiptoken exists); every later page that times out ends the scan cleanly with whatever matches were already collected, instead of a doomed retry that always failed with this error.
+- Fixed an invalid skip token error in the per-policy sign-in scan. Page-size retries now apply only to the initial request; Graph's subsequent `@odata.nextLink` URLs are left unchanged.
 
 ### v1.19.3 - Break-Glass Name Detection Fix (November 4, 2026)
 
-- **Break-glass detection now recognizes a named group, not just the most-frequently-excluded one** (issue #44) - previously picked whichever user/group was excluded from the most "All users" policies, with no regard for naming. A tenant whose actual break-glass group was excluded from fewer policies than some other, unrelated group (e.g. a broad "GlobalExclusions" group) would have that other group incorrectly reported as break-glass. Now prefers any excluded candidate whose directory display name matches "Breakglass" / "Break-glass" / "Break glass" over pure exclusion frequency.
+- Break-glass detection now prefers excluded users or groups whose names indicate emergency access, rather than relying only on exclusion frequency (issue #44).
 
 ### v1.19.2 - Sign-In Scan Hang Fix + Info Tier Label Fix (November 4, 2026)
 
-- **"Scanning sign-in logs for unregistered apps" could hang indefinitely on large tenants** - the summary fetch and each per-app evidence lookup had no timeout at all, so a slow Graph response on a heavy tenant just never settled instead of degrading to "not scanned." Added a 30s timeout on the summary fetch, a 15s timeout per evidence probe, and a 60s wall-clock budget across the whole evidence-enrichment phase.
-- **Discovered-apps "Info" tier label contradicted its own evidence grading** ([@dermo-blast](https://github.com/dermo-blast), [PR #42](https://github.com/Jhope188/ca-policy-analyzer/pull/42)) - an app graded info because Conditional Access *already* evaluated it was filed under a heading claiming "No policy would reach them," the exact inverse. Relabeled to the neutral "No action needed."
-
-### v1.19.0 - Conditional Access Policy Plans (Preview) (October 29, 2026)
-
-- **Read-only support for the new [Conditional Access policy plans](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-policy-plans) Graph beta resource.** New "Policy Plans (Preview)" tab lists every plan in the tenant with its shared conditions, tags, owners, and each rule's own conditions/grant/session controls - reuses the existing `Policy.Read.All` scope, no new consent required. Tenants without the preview, or missing permission, degrade to "not scanned."
-- **Deliberately kept isolated** - plan rules don't yet feed Findings, Templates, CIS, or scoring, and offline export/import doesn't carry plan data yet. First pass for tenant testing, not the final integration.
-
-
-See [CHANGELOG.md](CHANGELOG.md) for the full version history including v1.18.0 (Per-Policy Sign-In Log Matches), v1.17.1 (False Positive & Offline Bug Fixes), v1.17.0 (Missing Service Principals), v1.16.x (Baseline Enforcement, Template Fixes, Offline Mode), v1.15.21 (Joey Verlinden 2026.6.1), v1.15 (Lewis Barry baseline), v1.14.7 (layered GitHub baselines), v1.14.0 (Deployment Plans), v1.13.0 (Baseline Gap Analysis), v1.12.0 (Zero Trust Scorecard) and earlier.
-
-
-
+- Added time limits to the unregistered-app sign-in scan.
+- Corrected the label for discovered apps that require no action ([@dermo-blast](https://github.com/dermo-blast), [PR #42](https://github.com/Jhope188/ca-policy-analyzer/pull/42)).
 
 ---
 
-## Screenshots
+## Analysis Sections
 
-### Dashboard — Security Posture at a Glance
+The screenshots use a fictitious tenant and policies. Your results depend on the data available in your tenant or offline export.
+
+### Dashboard - Security Posture at a Glance
 
 The dashboard shows your overall security score (0–100), policy counts by state, and a severity breakdown of all findings.
 
-<!-- Replace with actual screenshot: open the app → run analysis → Dashboard tab -->
-![Dashboard](docs/screenshots/dashboard.png)
+![Dashboard with sample scores and policy counts](docs/screenshots/guide/dashboard.png)
 
-### Policies — Visual Flow Cards
+### Policies - Visual Flow Cards
 
 Every CA policy is rendered as an expandable flow card showing Users → Conditions → Apps → Grant/Session Controls. Critical and high-severity policies are highlighted with coloured borders.
+Authentication flows, guest targeting, and terms-of-use grants are shown when configured. Expanded policy and plan cards also show the users, groups, roles, and guest types they include or exclude.
 
-<!-- Replace with actual screenshot: open the app → Policies tab → expand a policy -->
-![Policies](docs/screenshots/policies.png)
-![Policies](docs/screenshots/policies2.png)
+![Policies list with sample policy flows](docs/screenshots/guide/policies.png)
 
-### Findings — Severity-Ranked Issues
+With **Scan sign-in logs** enabled, expand a policy to see sign-ins it blocked or, in report-only mode, would have blocked. Use these examples to identify affected users and investigate the reasons before enabling a policy. The scan covers up to 14 days of available logs and retains up to 25 matches per policy; incomplete scans are flagged, so an absence of matches is not a guarantee of no impact.
+
+![Example report-only policy showing sign-ins that would be blocked](docs/screenshots/guide/policy-sign-in-matches.png)
+
+### Findings - Severity-Ranked Issues
 
 All detected issues ranked Critical → Info. Expand any finding to see the full description, affected policy, and a remediation recommendation.
 
-<!-- Replace with actual screenshot: open the app → Findings tab → expand a finding -->
-![Findings](docs/screenshots/findings.png)
+![Findings grouped by severity](docs/screenshots/guide/findings.png)
 
-### Templates — Gap Analysis & Persona Baselines
+### Templates - Gap Analysis & Persona Baselines
 
-42 best-practice templates (including Workload Identity and P2 Risk Remediation) compared against your tenant. Each template shows whether you have a matching policy, a partial match, or a gap.
+Compare built-in policy templates, including workload identity and P2 risk scenarios, against your policies. Each template shows whether a match is present, partial, missing, or not applicable.
 
-**Two built-in Zero Trust persona baselines** load with one click — each follows [Claus Jespersen's persona framework](https://github.com/microsoft/ConditionalAccessforZeroTrustResources):
+**Two built-in Zero Trust persona baselines** load with one click - each follows [Claus Jespersen's persona framework](https://github.com/microsoft/ConditionalAccessforZeroTrustResources):
 
-- **Kenneth van Surksum — Baseline 2025.10** — community-maintained Zero Trust persona baseline, refreshed quarterly. Strong reference for production-grade tenants. ([github.com/kennethvs/cabaseline202510](https://github.com/kennethvs/cabaseline202510))
-- **Joey Verlinden — Conditional Access Baseline 2026.6.1** — persona-based baseline aligned with Microsoft's Zero Trust guidance. The loader pulls the full DCToolbox-style restore bundle from the repo's `Config/` root: 38 ConditionalAccess policies + 36 exclusion groups + named-locations allow-lists + migration table. ([github.com/j0eyv/ConditionalAccessBaseline](https://github.com/j0eyv/ConditionalAccessBaseline/tree/2026.6.1/Config))
+- **Kenneth van Surksum - Baseline 2025.10** - community-maintained Zero Trust persona baseline. ([github.com/kennethvs/cabaseline202510](https://github.com/kennethvs/cabaseline202510))
+- **Joey Verlinden - Conditional Access Baseline 2026.6.1** - persona-based baseline aligned with Microsoft's Zero Trust guidance. The loader pulls the full DCToolbox-style restore bundle from the repo's `Config/` root: 38 ConditionalAccess policies + 36 exclusion groups + named-locations allow-lists + migration table. ([github.com/j0eyv/ConditionalAccessBaseline](https://github.com/j0eyv/ConditionalAccessBaseline/tree/2026.6.1/Config))
 
-**Compare against any public GitHub repo** — the **Compare Custom Repo** button accepts:
+**Compare against any public GitHub repo** - the **Compare Custom Repo** button accepts:
 
 - a full GitHub URL (e.g. `https://github.com/owner/repo`)
 - a branch/path deep link (e.g. `https://github.com/owner/repo/tree/main/policies`)
@@ -179,89 +191,101 @@ All detected issues ranked Critical → Info. Expand any finding to see the full
 
 The loader auto-detects JSON files, converts Graph-format CA policy exports into templates with auto-generated fingerprints, and matches them against your tenant. Results group by detected Zero Trust persona (Global / Admins / Internals / Externals / GuestAdmins / Developers / CorpServiceAccounts / WorkloadIdentities / M365ServiceAccounts) when persona naming is detected, falling back to CAD/CAL/CAP prefix grouping otherwise.
 
-Claus Jespersen's [original Microsoft persona framework repo](https://github.com/microsoft/ConditionalAccessforZeroTrustResources) is credited as the canonical reference but is no longer wired as a one-click baseline — it is no longer actively maintained as a deployable bundle.
+Claus Jespersen's [original Microsoft persona framework repo](https://github.com/microsoft/ConditionalAccessforZeroTrustResources) is credited as the canonical reference but is no longer wired as a one-click baseline - it is no longer actively maintained as a deployable bundle.
 
-<!-- Open the app → Templates tab -->
-![Templates](docs/screenshots/templates.png)
-![Templates](docs/screenshots/templates2.png)
+![Template comparison](docs/screenshots/guide/templates.png)
 
-### Personas — Zero Trust Persona × Control Coverage
+### Personas - Zero Trust Persona × Control Coverage
 
-The Personas tab scores your tenant against the required-control matrix for each Zero Trust persona (Global, Admins, Internals, Externals, GuestAdmins, Developers, CorpServiceAccounts, WorkloadIdentities, M365ServiceAccounts). Each persona card lists the 10 expected controls — MFA, phishing-resistant MFA, compliant device, sign-in/user risk, sign-in frequency, legacy auth block, country block, non-corp network block, high-risk app block — and resolves each one to **Present** / **Report-only** / **Missing** with the actual policies that satisfy it. Critical gaps (e.g. Admins missing MFA, Internals missing user-risk) also feed into the Findings tab and exports.
+The Personas tab checks the controls expected for each Zero Trust persona. Controls vary by persona and can include MFA, device compliance, risk, session, and location controls. Each is marked **Present**, **Report-only**, or **Missing**; expand a matched control to see its policies. Critical gaps also appear in Findings and exports.
 
-<!-- Open the app → run analysis → Personas tab -->
-![Personas](docs/screenshots/Personas.png)
+![Persona coverage](docs/screenshots/guide/personas.png)
 
-### Baseline Gap — Diff Against a Zero Trust Baseline
+### Baseline Gap - Diff Against a Zero Trust Baseline
 
-The Baseline Gap tab diffs your live tenant against a loaded Zero Trust baseline (Kenneth van Surksum, Joey Verlinden, Claus Jespersen, or any custom GitHub repo) and groups every difference by persona. Three buckets: **Missing** (baseline has it, tenant doesn't), **Drift** (both sides have it but the configuration differs), **Tenant-only** (enabled tenant policies with no baseline equivalent). Coverage score is `(present + 0.5 × partial) / applicable_templates`. Each entry expands to show the closest tenant policy name and the concrete configuration differences, and the **Download deployment bundle** button packages every missing/drift policy as a ZIP with a criticality-ordered README plus one Graph-ready JSON per policy under `policies/<persona>/<template>.json` for direct import via Graph PowerShell, DCToolbox, `Invoke-MgGraphRequest`, or curl.
+Baseline Gap compares analyzed policies with the built-in templates or a loaded baseline. Results are grouped as **Missing**, **Drift**, or **Tenant-only**. Expand an entry to review its closest match and configuration differences. **Download deployment bundle** creates a ZIP of suggested policies and instructions; review the contents before deploying them.
 
-<!-- Open the app → load a baseline → Baseline Gap tab -->
-![Baseline Gap Analysis](docs/screenshots/BaselineGapAnalysis.png)
+![Baseline gap analysis](docs/screenshots/guide/baseline-gap.png)
 
-### CIS v7.0 — Benchmark Alignment
+### CIS v7.0 - Benchmark Alignment
 
 17 Conditional Access controls from the CIS Microsoft 365 Foundations Benchmark v7.0.0 §5.2.2 (plus the §1.3.2 idle-session control) with an alignment score ring. Each control shows pass/fail status, matching policies, and remediation guidance. Five v6 controls with no v7 equivalent are retained as supplementary hardening (shown but not scored).
 
-<!-- Replace with actual screenshot: open the app → CIS tab -->
-![CIS Benchmark](docs/screenshots/cis.png)
+![CIS benchmark alignment](docs/screenshots/guide/cis.png)
 
-### MS Learn — Documented Exclusion Checks
+### MS Learn - Documented Exclusion Checks
 
-17 checks sourced from Microsoft Learn flag policies that are missing required exclusions or using deprecated grant controls. Findings are grouped by check type — similar policies are consolidated under a single card showing all affected policies.
+Checks based on Microsoft Learn flag policies with potentially missing exclusions or deprecated controls. Findings are grouped by check type; expand a card to review the affected policies and guidance.
 
-<!-- Replace with actual screenshot: open the app → MS Learn tab -->
-![MS Learn Exclusions](docs/screenshots/mslearn.png)
+Identity verification checks cover unsupported client-app selections. Policies targeting `urn:user:accountrecovery` receive an onboarding and recovery review, including grant controls, GPS locations, and emergency-access exclusions. The review reports the global All resources recovery exclusion as enabled, disabled, report-only, or unverified when available from Microsoft Graph beta. This exclusion does not exempt policies targeting the user action itself. Review its tenant-wide impact before enabling it.
 
-### Locations — Named Location Cross-Reference
+The action identifier comes from a supplied Microsoft Graph beta template example; the Graph reference does not yet list it. The analyzer cannot verify profile eligibility, journey configuration or emergency-account membership, or prove effective coverage. Confirm these manually using [Microsoft's identity verification guidance](https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-require-identity-verification). Live settings collection requires the documented `Policy.Read.ConditionalAccess` permission; if unavailable, or if an older offline export omits the settings, the state is unverified. Beta APIs can change.
 
-The Locations tab maps every named location (IP ranges, countries, compliant networks) to the Conditional Access policies that reference it — showing whether each location is used as an include or exclude condition. It flags orphaned references, untrusted locations used with "All Trusted Locations", empty country lists, and overly broad IP ranges.
+![Microsoft Learn exclusion checks](docs/screenshots/guide/ms-learn.png)
 
-<!-- Replace with actual screenshot: open the app → Locations tab -->
-![Locations](docs/screenshots/Locations.png)
+### Locations - Named Location Cross-Reference
 
-### Policy Plans — Preview
+The Locations tab maps every named location (IP ranges, countries, compliant networks) to the Conditional Access policies that reference it - showing whether each location is used as an include or exclude condition. It flags orphaned references, untrusted locations used with "All Trusted Locations", empty country lists, and overly broad IP ranges.
 
-Early, read-only support for [Microsoft Entra Conditional Access policy plans](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-policy-plans) (preview) — the new Microsoft Graph beta resource that lets admins group shared targeting/exclusions and per-scenario rules under one plan. The tab lists every plan in the tenant with its shared conditions, tags, owners, and rules (each rule's own conditions and grant/session controls), using the same `Policy.Read.All` permission already requested for standalone policies — no extra consent needed.
+![Named location analysis](docs/screenshots/guide/locations.png)
 
-This is intentionally isolated in its own tab for now: plan rules don't yet feed the Findings, Templates, CIS, or scoring logic, and offline export/import doesn't carry plan data yet. The tenant must have the preview enabled and at least one plan configured; otherwise the tab shows a "not scanned" message rather than an error. Expect this to evolve once we decide how plans should fold into the rest of the analysis.
+### Policy Plans - Preview
 
-**Original-policy conflict detection.** The single biggest migration hurdle per [Microsoft's own migration guide](https://learn.microsoft.com/entra/identity/conditional-access/how-to-migrate-conditional-access-policy-plan#decommission-the-original-policies): migrating a policy into a plan doesn't touch the original standalone policy — it keeps evaluating independently unless and until someone turns it off. The tab now matches each plan rule back to the standalone policy it was most likely migrated from (by exact display name, falling back to a structural match on targeted users/apps/grant controls) and flags it when that original policy is still **On** or **Report-only** instead of **Off**. Each flagged rule shows which policy it matches, their states, and a recommendation to decommission the original policy — the severity scales with how "live" the overlap is (both enforcing = high, one report-only = medium, both report-only = low). Policies already turned off are treated as decommissioned and aren't flagged.
+The deployed Policy Plans tab provides early, read-only support for [Microsoft Entra Conditional Access policy plans](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-policy-plans) (preview) - a Microsoft Graph beta resource that lets admins group shared targeting/exclusions and per-scenario rules under one plan. The tab lists plans in the tenant with their shared conditions, tags, owners, and rules (each rule's own conditions and grant/session controls), using the same `Policy.Read.All` permission already requested for standalone policies - no extra consent needed.
+
+![Policy Plans preview with sample migration recommendations](docs/screenshots/guide/policy-plans.png)
+
+Plan rules don't yet feed the Findings, Templates, CIS, or scoring logic, and offline export/import doesn't carry existing plan data yet. If plan data can't be collected, the tab shows "not scanned"; an empty tenant shows that no plans were found. Recommendations from standalone policies are also available after offline import.
+
+**Policy overlap detection.** Migrating a policy into a plan does not change the original standalone policy. The tab flags possible overlaps by name or configuration, including client app types, authentication flows, platforms, and risk conditions. Ambiguous structural matches are not attributed. These are advisory matches, not proof of equivalent coverage: review the complete configurations and validate changes before turning off any policy. See [Microsoft's migration guide](https://learn.microsoft.com/entra/identity/conditional-access/how-to-migrate-conditional-access-policy-plan#decommission-the-original-policies).
+
+**Recommended plan migrations.** Graph has no "recommend a plan" endpoint, so the tab triages *standalone* policies into advisory drafts:
+
+Select **Auto**, **By Tier**, or **By Persona** to change the grouping. Expand a draft to inspect its rules and suggested rollout. For a new-plan candidate, **Copy Graph API JSON** copies draft request bodies for review; it does not create a plan.
+
+1. Group agent-identity policies (including agent risk), workload-identity policies (including service-principal risk), and GSA policies in separate plans. Identity signals take precedence when a policy also has GSA signals. GSA candidates require an explicit GSA or compliant-network policy name, a recognized GSA resource target, or a reference to a compliant-network named location. A country or ordinary trusted/IP location, including AllTrusted, does not by itself indicate GSA. Recognizing resource targets depends on their names being available, and name-based matches require review; missing metadata may prevent detection.
+2. Group remaining policies carrying user/sign-in risk conditions or an explicit P2 category together, then keep explicitly named ZTCA policies together.
+3. Group admin-targeted MFA and authentication-strength policies in Admins. Group core all-resource Foundation scenarios separately: general MFA for all users, legacy authentication, authentication-flow blocks and country-named location blocks. Specialized authentication-strength and location scenarios do not become Foundation solely because they target all users and apps. A Foundation name only qualifies when the policy targets all users and all cloud apps.
+4. Use unambiguous exact-name matches in recognized existing plans, then explicit Baseline names, persona naming and structural fallbacks. An existing GSA rule match alone does not classify a policy as GSA. The **By Tier** and **By Persona** modes also keep the identity, GSA, risk, ZTCA and Foundation groups separate from their remaining groups.
+
+An unambiguous existing plan with a matching objective is shown for review. Existing-rule matches may be structural guesses; they are not proof of equivalence. Candidates without a detected match are possible additions, not automatically safe to add. Compare the existing plan's shared conditions and exclusions against every candidate. A create-plan JSON payload is not offered for existing-plan candidates.
+
+Per Microsoft's [plan behavior](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-policy-plans#how-shared-conditions-affect-rules), All users and All resources belong on rules, not shared conditions, and shared conditions cannot mix identity types. The recommender keeps user, agent, workload and resource targeting on each rule and moves an emergency-access group to the plan only if its resolved name indicates break-glass/emergency access and every source policy already excludes it. Other exclusions stay on their rules; no new exclusions are invented. Rules retain their grant and session controls. Potentially Microsoft-managed policies are identified heuristically and listed separately. All copied Graph beta request bodies remain unvalidated drafts: compare them with the originals and validate in report-only before enforcement. Nothing is created automatically.
 
 ---
 
 ## What It Does
 
-CA Policy Analyzer connects to your Entra ID tenant via Microsoft Graph and:
+Policy Analyzer connects to your Entra ID tenant via Microsoft Graph and:
 
 1. **Reads all Conditional Access policies** including users, apps, conditions, and grant/session controls
 2. **Checks for best-practice violations** using research from [Fabian Bader](https://cloudbrothers.info/en/conditional-access-bypasses/) and [EntraScopes.com](https://entrascopes.com)
-3. **Detects FOCI risks** — if a policy excludes one FOCI app, ALL 45+ family members can share tokens
+3. **Detects FOCI risks** - if a policy excludes one FOCI app, ALL 45+ family members can share tokens
 4. **Flags known CA bypasses** including CA-immune resources, Device Registration Service bypass, resource exclusion scope leaks, and more
 5. **Generates a Security Posture Score** (0-100) with severity-ranked findings and actionable recommendations
 6. **Visualizes each policy** showing the flow: Users → Conditions → Apps → Grant Controls
-7. **Detects Microsoft-managed CA policies** — identifies Microsoft-managed policies in your tenant (legacy auth block, device code flow block, admin MFA, etc.) and flags potential overlap with custom policies
-8. **Surfaces active advisories** — CIS controls display relevant M365 Message Center and MS Learn advisories including the approved client app retirement (March 2026), legacy ID Protection risk policy retirement (October 2026), SPO OTP → Entra B2B migration, and Baseline Security Mode policy drafts
+7. **Detects Microsoft-managed CA policies** - identifies Microsoft-managed policies in your tenant (legacy auth block, device code flow block, admin MFA, etc.) and flags potential overlap with custom policies
+8. **Surfaces active advisories** - CIS controls display relevant M365 Message Center and MS Learn advisories including the approved client app retirement (March 2026), legacy ID Protection risk policy retirement (October 2026), SPO OTP → Entra B2B migration, and Baseline Security Mode policy drafts
 9. **Finds enterprise apps outside every policy** - diffs your sign-in logs against your service principals. An app with no service principal isn't in the CA app picker, so it can be neither included nor excluded ([Microsoft docs](https://learn.microsoft.com/entra/identity/conditional-access/concept-conditional-access-cloud-apps#microsoft-admin-portals)). Shows the impact of registering it and generates the PowerShell to do so
 
 ## Security Posture Scoring
 
-The Security Posture Score is a **composite 0–100 score** built from three weighted pillars. This ensures the score reflects CIS compliance, best-practice coverage, and real configuration quality — not just one dimension.
+The Security Posture Score is a **composite 0–100 score** built from three weighted pillars. This ensures the score reflects CIS compliance, best-practice coverage, and real configuration quality - not just one dimension.
 
 ### Three-Pillar Model
 
 | Pillar | Max Points | What It Measures |
 |---|---|---|
 | **CIS Alignment** | 50 | Weighted pass rate of CIS L1/L2 benchmark controls |
-| **Template Coverage** | 25 | How well your policies match the 42 best-practice templates |
+| **Template Coverage** | 25 | How well your policies match the applicable templates |
 | **Configuration Quality** | 25 | Deductions based on severity of detected findings |
 
 ### Pillar 1: CIS Alignment (50 points)
 
 The CIS component is the dominant factor. Each of the scored CIS v7.0.0 §5.2.2 controls is weighted by level:
 
-- **L1 (Essential) controls** carry **3× weight** — these are baseline controls every tenant must have
-- **L2 (Defense-in-depth) controls** carry **1× weight** — hardening measures for advanced security
+- **L1 (Essential) controls** carry **3× weight** - these are baseline controls every tenant must have
+- **L2 (Defense-in-depth) controls** carry **1× weight** - hardening measures for advanced security
 - Controls marked **N/A** (missing license) are excluded from the calculation
 
 | CIS Result | Points Earned |
@@ -274,7 +298,7 @@ The formula: `cisScore = (weightEarned / weightTotal) × 50`
 
 ### Pillar 2: Template Coverage (25 points)
 
-Uses a priority-weighted coverage score across the 42 best-practice policy templates. High-priority templates (MFA, legacy auth block, device compliance) contribute more to this score than optional hardening templates.
+Uses a priority-weighted coverage score across the policy templates. High-priority templates (MFA, legacy auth block, device compliance) contribute more to this score than optional hardening templates.
 
 The formula: `templateScore = (coverageScore / 100) × 25`
 
@@ -311,57 +335,50 @@ Configuration Quality: 18 / 25  (2 critical, 1 high finding)
 Overall Score:         79 / 100  → Grade: C
 ```
 
----
-7. **Suggests missing policy templates** from [Jhope188/ConditionalAccessPolicies](https://github.com/Jhope188/ConditionalAccessPolicies) — 42 best-practice templates matched against your existing policies
-8. **Measures CIS v7.0 alignment** — 17 §5.2.2 Conditional Access controls from CIS Microsoft 365 Foundations Benchmark v7.0.0 with pass/fail scoring and active advisories from M365 Message Center
-9. **Flags MS Learn documented exclusions** — 17 checks for missing exclusions that Microsoft documents as required (Surface Hub, Teams Rooms, break-glass accounts, token protection prerequisites, Azure VM sign-in, Directory Sync accounts, External Authentication Methods, approved client app retirement, etc.)
-10. **Exports full analysis as JSON** — download your results for offline review or integration with other tools
-11. **License-aware scoring** — detects your tenant's Entra ID P1, P2, Intune Plan 1, and Workload Identities Premium licenses via the `/subscribedSkus` endpoint and adjusts scoring accordingly. Templates and CIS controls that require licenses you don't have are marked N/A and excluded from gap/pass-fail calculations, so your score reflects only what is achievable with your current licensing.
-12. **Workload Identity policy templates** — recommends CA policies for service principals (Entra Connect sync, risky workload identities) that require Workload Identities Premium
-13. **Entra ID sync attack database** — 8 attack vectors sourced from [Cloud-Architekt/AzureAD-Attack-Defense](https://github.com/Cloud-Architekt/AzureAD-Attack-Defense) covering credential extraction, certificate backdoors, token replay, and soft/hard match takeover with MITRE ATT&CK TTP mappings
-
 ## Interface
 
-The app has nine tabs accessible after running an analysis:
+The app has ten sections accessible after an analysis:
 
 | Tab | What It Shows |
 |---|---|
-| **Dashboard** | **Zero Trust Scorecard** (Verify Explicitly / Use Least Privilege / Assume Breach — 15 weighted signals across 3 pillars), composite security posture score (0–100), severity breakdown, risk category distribution, and at-a-glance stats |
-| **Policies** | Every CA policy visualized as a flow card: Users → Conditions → Apps → Grant/Session Controls. Search, sort by **Most Findings / Name / State**, and expand any policy to see its findings inline, plus a collapsible **Sign-in log matches** section showing real sign-ins the policy blocked or would have blocked in the last 30 days (when the sign-in log scan is on) |
+| **Dashboard** | **Zero Trust Scorecard** (Verify Explicitly / Use Least Privilege / Assume Breach - 15 weighted signals across 3 pillars), composite security posture score (0–100), severity breakdown, risk category distribution, and at-a-glance stats |
+| **Policies** | Every CA policy visualized as a flow card: Users → Conditions → Apps → Grant/Session Controls. Search, sort by **Most Findings / Name / State**, and expand any policy to see its findings inline, plus a collapsible **Sign-in log matches** section showing real sign-ins the policy blocked or would have blocked in the last 14 days (when the sign-in log scan is on) |
 | **Findings** | All detected issues grouped by category and ranked by severity (Critical → Info) with affected policies and remediation guidance. Filter chips for All / Critical / High / Medium / Low / Info |
-| **Templates** | 42 best-practice policy templates compared against your tenant. **One-click load** of two persona-aligned Zero Trust baselines (Kenneth van Surksum 2025.10, Joey Verlinden Conditional Access Baseline 2026.6.1 including the full DCToolbox Config/ restore bundle) or compare against any public GitHub repo via URL / `owner/repo` shorthand |
-| **Baseline Gap** | Diff the live tenant against the loaded baseline grouped by Zero Trust persona — **Missing** / **Drift** / **Tenant-only** buckets, coverage score, and a **Download deployment bundle** button that ships a ZIP of criticality-ordered README + per-policy Graph-ready JSONs for direct import |
-| **CIS** | CIS Microsoft 365 Foundations Benchmark v7.0.0 alignment — 17 Conditional Access controls in §5.2.2 (plus §1.3.2 idle session) with M365 Message Center advisories surfaced inline |
+| **Templates** | Compare policies against built-in templates, Kenneth van Surksum's or Joey Verlinden's baseline, or a public GitHub repository |
+| **Baseline Gap** | Diff the live tenant against the loaded baseline grouped by Zero Trust persona - **Missing** / **Drift** / **Tenant-only** buckets, coverage score, and a **Download deployment bundle** button that ships a ZIP of criticality-ordered README + per-policy Graph-ready JSONs for direct import |
+| **CIS** | CIS Microsoft 365 Foundations Benchmark v7.0.0 alignment - 17 Conditional Access controls in §5.2.2 (plus §1.3.2 idle session) with M365 Message Center advisories surfaced inline |
 | **Locations** | Cross-references every named location (IP ranges, countries, compliant networks) with the CA policies that include or exclude it; flags orphaned references, untrusted locations used with "All Trusted Locations", empty country lists, and overly broad IP ranges |
-| **Personas** | Tenant scored against the required-control matrix per Zero Trust persona (Global, Admins, Internals, Externals, GuestAdmins, Developers, CorpServiceAccounts, WorkloadIdentities, M365ServiceAccounts) with 10 controls each resolving to **Present** / **Report-only** / **Missing** |
-| **MS Learn** | Documented exclusion checks sourced from Microsoft Learn — flags policies missing required exclusions for token protection, Surface Hub, Teams Rooms, break-glass, CAE, External Authentication Methods, and more |
+| **Personas** | Coverage of the controls applicable to each Zero Trust persona, marked **Present**, **Report-only**, or **Missing** |
+| **MS Learn** | Documented exclusion checks sourced from Microsoft Learn - flags policies missing required exclusions for token protection, Surface Hub, Teams Rooms, break-glass, CAE, External Authentication Methods, and more |
+| **Policy Plans (Preview)** | Inspect collected plans and possible original-policy overlaps, and review advisory migration recommendations for standalone policies |
 
 ### Export / Download
 
-- **Export JSON** — complete analysis as a JSON file (findings, CIS results, exclusion checks, persona coverage, scorecard, baseline gaps, raw policies)
-- **Export PowerPoint** — executive deck including Zero Trust Scorecard, Persona × Control Coverage, per-persona detail slides, baseline gap summary, top findings, and CIS summary
-- **Download deployment bundle** (Baseline Gap tab) — ZIP with criticality-ordered README + one Graph-ready JSON per missing/drift policy under `policies/<persona>/<template>.json` and four auto-import recipes (Microsoft Graph PowerShell SDK, DCToolbox, `Invoke-MgGraphRequest`, Bash + curl + jq)
+- **Export JSON** - policy results, findings, exclusion findings, tenant summary, and scores
+- **Export Excel** - spreadsheet of the analysis results
+- **Export PowerPoint** - executive deck including Zero Trust Scorecard, Persona × Control Coverage, per-persona detail slides, baseline gap summary, top findings, and CIS summary
+- **Download deployment bundle** (Baseline Gap tab) - ZIP with criticality-ordered README + one Graph-ready JSON per missing/drift policy under `policies/<persona>/<template>.json` and four auto-import recipes (Microsoft Graph PowerShell SDK, DCToolbox, `Invoke-MgGraphRequest`, Bash + curl + jq)
 
 ## Key Checks
 
 | Category | What It Detects |
 |---|---|
-| **MFA Coverage** | No enabled MFA-for-all-users policy. **Report-only aware** — if a report-only policy already covers MFA for All Users, the finding is downgraded from *critical* to *medium* and rewritten as "MFA for All Users exists but is Report-only" with guidance to promote after 7–14 days of telemetry |
-| **FOCI Token Sharing** | Excluded apps that belong to the Family of Client IDs — tokens interchangeable across 45+ Microsoft apps |
+| **MFA Coverage** | No enabled MFA-for-all-users policy. **Report-only aware** - if a report-only policy already covers MFA for All Users, the finding is downgraded from *critical* to *medium* and rewritten as "MFA for All Users exists but is Report-only" with guidance to promote after 7–14 days of telemetry |
+| **FOCI Token Sharing** | Excluded apps that belong to the Family of Client IDs - tokens interchangeable across 45+ Microsoft apps |
 | **Resource Exclusion Bypass** | Excluding ANY app from "All cloud apps" leaks Azure AD Graph & MS Graph basic scopes |
 | **CA-Immune Resources** | 6 Microsoft resources completely excluded from CA enforcement (always notApplied) |
-| **Device Registration Bypass** | Device Registration Service (`01cb2876-7ebd-4aa4-9cc9-d28bd4d359a9`) ignores location and device compliance — only MFA is actually enforced (Bader/Mollema, TROOPERS25 VULN-153600) |
+| **Device Registration Bypass** | Device Registration Service (`01cb2876-7ebd-4aa4-9cc9-d28bd4d359a9`) ignores location and device compliance - only MFA is actually enforced (Bader/Mollema, TROOPERS25 VULN-153600) |
 | **Swiss Cheese Model** | Grant controls using OR instead of AND, missing MFA baseline layer |
 | **Legacy Authentication** | Legacy auth clients targeted but not blocked |
 | **Known CA Bypass Apps** | Apps with documented CA bypass capabilities (Azure CLI, PowerShell, AAD Connect, etc.) |
-| **Phishing-Resistant MFA Detection** | Resolves the policy's `authenticationStrength.id` against the tenant's auth-strength catalog and inspects `allowedCombinations` (FIDO2, Windows Hello for Business, x509 cert MFA, device-bound passkey, hardware OATH) — catches custom strengths whose displayName doesn't include "phishing-resistant" |
+| **Phishing-Resistant MFA Detection** | Resolves the policy's `authenticationStrength.id` against the tenant's auth-strength catalog and inspects `allowedCombinations` (FIDO2, Windows Hello for Business, x509 cert MFA, device-bound passkey, hardware OATH) - catches custom strengths whose displayName doesn't include "phishing-resistant" |
 | **Guest Authentication Strength** | Detects policies requiring auth strength for guests/externals; flags High when phishing-resistant, Medium when standard MFA |
 | **Break-Glass Coverage** | Locates break-glass accounts/groups and flags any enabled policy that does NOT exclude them |
-| **Persona × Control Matrix** | Per-persona presence of MFA, phishing-resistant MFA, compliant device, sign-in/user risk, sign-in frequency, legacy auth block, country block, non-corp network block, high-risk app block (10 controls × 9 personas) |
-| **Zero Trust Scorecard** | 15 weighted signals across Verify Explicitly / Use Least Privilege / Assume Breach — rolled up from existing analyzer + persona-coverage evidence (no extra Graph calls) |
-| **Baseline Drift** | Diff against a loaded Zero Trust baseline (Kenneth / Joey / custom GitHub) — categorizes every difference into Missing / Drift / Tenant-only with concrete configuration deltas |
+| **Persona × Control Matrix** | Per-persona coverage of applicable MFA, device, risk, session, and location controls |
+| **Zero Trust Scorecard** | 15 weighted signals across Verify Explicitly / Use Least Privilege / Assume Breach - rolled up from existing analyzer + persona-coverage evidence (no extra Graph calls) |
+| **Baseline Drift** | Diff against a loaded Zero Trust baseline (Kenneth / Joey / custom GitHub) - categorizes every difference into Missing / Drift / Tenant-only with concrete configuration deltas |
 | **Tenant-Wide Gaps** | Missing MFA-for-all (report-only aware), no legacy auth block, no break-glass accounts |
-| **Missing Service Principals** | Apps in your sign-in logs with no service principal. Without one they aren't in the CA app picker, so they can be neither included nor excluded - only *All resources* reaches them. Shows the evidence from your own logs, which policies would apply once registered, and a PowerShell script to register them |
+| **Missing Service Principals** | Apps in your sign-in logs with no service principal. Without one they aren't in the CA app picker, so they can be neither included nor excluded - only *All resources* reaches them. Shows sign-in evidence, policy impact, and a registration script. Highlights tenant-owned service principals with the same normalized name but a different app ID; a name match does not prove an app was recreated. |
 | **Phantom Exclusions** | Policies excluding an app by ID that has no service principal. The exclusion protects nothing today and silently becomes live if the app is ever created |
 
 ## CIS Benchmark Controls (v7.0.0)
@@ -403,30 +420,32 @@ These controls existed in CIS v6 but have no direct v7 §5.2.2 equivalent. They 
 
 ## MS Learn Documented Exclusion Checks
 
-16 checks sourced from Microsoft Learn documentation:
+Examples of checks sourced from Microsoft Learn documentation:
 
 | Check | Severity | What It Flags |
 |---|---|---|
-| Token Protection — Apps | High | Targeting "All apps" instead of only Exchange/SPO/Teams/AVD/W365 |
-| Token Protection — Platform | High | Not restricting to Windows-only + desktop clients |
-| Token Protection — Devices | High | Missing Surface Hub, Teams Rooms, Cloud PC device exclusions |
+| Token Protection - Apps | High | Targeting "All apps" instead of only Exchange/SPO/Teams/AVD/W365 |
+| Token Protection - Platform | High | Not restricting to Windows-only + desktop clients |
+| Token Protection - Devices | High | Missing Surface Hub, Teams Rooms, Cloud PC device exclusions |
 | Break-glass accounts | Critical | All Users enforcement policies with no user exclusions |
-| Surface Hub — MFA | Medium | MFA/compliance policies without Surface Hub exclusion |
-| Teams Rooms — MFA | Medium | MFA/auth strength policies without Teams Rooms exclusion |
-| Teams Rooms — Sign-in frequency | Medium | Sign-in frequency causing periodic sign-outs |
-| Device code flow — Teams Android | Medium | Blocking device code breaks Teams Android remote sign-in |
+| Identity verification - Client apps | High | Unconfigured, all-client, or unsupported client types in identity verification policies |
+| Account onboarding and recovery | Info/High | Recovery grant and location checks, plus a review of the global exclusion state when available |
+| Surface Hub - MFA | Medium | MFA/compliance policies without Surface Hub exclusion |
+| Teams Rooms - MFA | Medium | MFA/auth strength policies without Teams Rooms exclusion |
+| Teams Rooms - Sign-in frequency | Medium | Sign-in frequency causing periodic sign-outs |
+| Device code flow - Teams Android | Medium | Blocking device code breaks Teams Android remote sign-in |
 | Defender Mobile | Medium | Restrictive policies without Defender ATP exclusion |
-| Azure VM Sign-In — MFA | Medium | MFA/compliance policies without Azure VM Sign-In app exclusion |
+| Azure VM Sign-In - MFA | Medium | MFA/compliance policies without Azure VM Sign-In app exclusion |
 | CAE disabled | High | Policies explicitly disabling continuous access evaluation |
-| Sign-in frequency — Individual services | Medium | Targeting individual M365 services breaks Teams |
+| Sign-in frequency - Individual services | Medium | Targeting individual M365 services breaks Teams |
 | Resilience disabled | Medium | Policies disabling resilience defaults |
 | All Resources scope change | High | Low-privilege scope exemption ending March 2026 |
-| Directory Sync Account | Medium | MFA policy excluding DirSync role — Entra Connect v2.5.76.0+ supports app-based auth ([version history](https://learn.microsoft.com/entra/identity/hybrid/connect/reference-connect-version-history)) |
+| Directory Sync Account | Medium | MFA policy excluding DirSync role - Entra Connect v2.5.76.0+ supports app-based auth ([version history](https://learn.microsoft.com/entra/identity/hybrid/connect/reference-connect-version-history)) |
 | External Auth Method (EAM) | High | EAM (DUO, RSA) on All Users policy blocks guests and external vendors who can't enroll |
 
 ## Examples
 
-### Example: Finding — FOCI Token Sharing Risk
+### Example: Finding - FOCI Token Sharing Risk
 
 When the analyzer detects a policy that excludes a FOCI app, it produces a finding like this:
 
@@ -449,31 +468,31 @@ When the analyzer detects a policy that excludes a FOCI app, it produces a findi
 └──────────────────────────────────────────────────────────────┘
 ```
 
-### Example: CIS Control — Pass vs Fail
+### Example: CIS Control - Pass vs Fail
 
 The CIS tab shows each of the v7.0 §5.2.2 controls with a pass/fail badge, matched policies, and remediation if failing:
 
 ```
-✅ 5.2.2.2 — Ensure multifactor authentication is enabled for all users    [L1]
+✅ 5.2.2.2 - Ensure multifactor authentication is enabled for all users    [L1]
    Found 2 policy(ies) requiring MFA for all users and all apps.
-   Policies: "CA001 — Require MFA for all users", "Baseline — MFA"
+   Policies: "CA001 - Require MFA for all users", "Baseline - MFA"
 
-❌ 5.2.2.5 — Ensure 'Phishing-resistant MFA strength' is required for Administrators [L2]
+❌ 5.2.2.5 - Ensure 'Phishing-resistant MFA strength' is required for Administrators [L2]
    No policy enforces phishing-resistant authentication strength for admin roles.
    Remediation: Create a CA policy targeting admin roles with authentication
    strength set to "Phishing-resistant MFA" (FIDO2, CBA, Windows Hello).
 
-✅ 5.3.10 — Ensure continuous access evaluation is not disabled  [Supplementary]
+✅ 5.3.10 - Ensure continuous access evaluation is not disabled  [Supplementary]
    No policy disables continuous access evaluation. CAE is active.
 ```
 
-### Example: MS Learn Exclusion — Token Protection Misconfiguration
+### Example: MS Learn Exclusion - Token Protection Misconfiguration
 
 If a token protection policy targets "All cloud apps" instead of only the supported services, the MS Learn tab flags it:
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│ 🔴 Critical — Token Protection: Unsupported App Scope        │
+│ 🔴 Critical - Token Protection: Unsupported App Scope        │
 │                                                              │
 │ Policy: "Require token protection"                           │
 │                                                              │
@@ -495,26 +514,26 @@ If a token protection policy targets "All cloud apps" instead of only the suppor
 └──────────────────────────────────────────────────────────────┘
 ```
 
-### Example: Template Gap — Missing Policy
+### Example: Template Gap - Missing Policy
 
 The Templates tab highlights best-practice policies you haven't implemented yet:
 
 ```
-❌ Missing — Block legacy authentication
+❌ Missing - Block legacy authentication
    Template: CA006-Global-BlockLegacyAuthentication
    No matching policy found in your tenant.
    Description: Block Exchange ActiveSync and other legacy
    auth clients for all users.
 
-🟡 Partial match — Require compliant device for mobile
+🟡 Partial match - Require compliant device for mobile
    Template: CA012-Global-RequireCompliantDevice-Mobile
-   Your policy "Device compliance — iOS" covers iOS but
+   Your policy "Device compliance - iOS" covers iOS but
    does not include Android. Match score: 62%
 ```
 
 ### Example: Exported JSON Structure
 
-The **Export JSON** button downloads the full analysis. The JSON follows this structure:
+The **JSON** button downloads policy results, findings, the tenant summary, and scores. The following excerpt shows the structure:
 
 ```jsonc
 {
@@ -538,7 +557,7 @@ The **Export JSON** button downloads the full analysis. The JSON follows this st
       "policyName": "Block all except core apps",
       "severity": "critical",
       "category": "FOCI Token Sharing",
-      "title": "FOCI app excluded — entire family can bypass this policy",
+      "title": "FOCI app excluded - entire family can bypass this policy",
       "description": "...",
       "recommendation": "..."
     }
@@ -563,29 +582,31 @@ The **Export JSON** button downloads the full analysis. The JSON follows this st
 }
 ```
 
-Since export schema version 2, the JSON also carries the data used by the PowerPoint export. Existing keys are unchanged.
+Export schema version 2 adds the report data below. Existing keys are unchanged; unavailable analysis results are omitted.
 
 | Key | Content |
 |---|---|
 | `exportSchemaVersion` | `2` |
 | `exportedAt` | ISO 8601 timestamp of the export |
-| `tenant` | `{ displayName, id }` |
-| `cisResult` | CIS alignment results |
+| `tenant` | `{ displayName, id }` from the analyzed tenant context, when available |
+| `cisResult` | CIS alignment results and control details (executable check functions are not serialized) |
 | `scorecard` | Zero Trust scorecard |
 | `personaResult` | Persona x control coverage |
 | `baselineGap` | Baseline gap analysis (when a baseline is loaded) |
-| `guidNames` | Flat `guid -> displayName` map for users, groups, roles and apps referenced by the policies |
+| `guidNames` | Flat lowercase `guid -> displayName` map for resolved users, groups, roles and apps referenced by the policies; unresolved IDs are omitted |
 
 > `guidNames` contains display names of users and groups (including exclusion groups). Treat the export as sensitive tenant data.
+> This is an analysis report, not a raw policy export; it cannot be uploaded to offline mode.
 
 ---
 
 ## Privacy & Security
 
-- **No backend server** — the app is static HTML/JS/CSS hosted on GitHub Pages
-- **No data collection** — your policies, tokens, and tenant data stay in your browser session
-- **Delegated auth only** — the app can only do what your signed-in user can do
-- **Open source** — review every line of code in this repo
+- **No application backend** - the static app runs in the browser, Graph requests go directly to Microsoft, and exports are saved locally
+- **Delegated auth only** - the app can only do what your signed-in user can do
+- **Settings are read-only** - the analyzer reads Conditional Access settings through Microsoft Graph beta; it does not enable or change the recovery exclusion. Microsoft notes that beta APIs can change and are not supported for production applications
+- **Offline exports contain tenant data** - protect exported JSON and share it only with authorized people
+- **Open source** - review every line of code in this repo
 
 ### Required Permissions
 
@@ -594,20 +615,33 @@ The app requests these Microsoft Graph **delegated** permissions when you sign i
 | Permission | Required? | Why |
 |---|---|---|
 | `Policy.Read.All` | Always | Read Conditional Access policies |
+| `Policy.Read.ConditionalAccess` | Always | Read tenant-wide Conditional Access settings, including the recovery exclusion |
 | `Application.Read.All` | Always | Resolve service principal names referenced in policies |
 | `Directory.Read.All` | Always | Resolve groups, roles, and users referenced in policies |
 | `AuditLog.Read.All` | Only with the sign-in log scan | Read sign-in logs to find enterprise apps that have no service principal |
 
-All are read-only, and all require **admin consent** — regular users cannot self-consent.
+All are read-only. Microsoft lists `Policy.Read.ConditionalAccess` as not inherently requiring admin consent for delegated access; tenant consent policies may still require it. The other listed permissions require admin consent. See the [Microsoft Graph permissions reference](https://learn.microsoft.com/en-us/graph/permissions-reference).
+
+The app requests `Policy.Read.ConditionalAccess` automatically on sign-in or when an existing session requests a new token. If consent is required but unavailable, live sign-in or scanning may be blocked until it is granted. After successful authentication, an unavailable beta settings endpoint is reported as an unverified recovery exclusion state. Offline exports without settings also report it as unverified.
 
 > **The sign-in log scan is optional.** It is on by default, and the *Scan sign-in logs*
 > switch on the connect and Run Analysis screens turns it off. With it off, the app only
-> ever asks for the three base scopes and skips the heaviest step of the run; the
+> ever asks for the four base scopes and skips the heaviest step of the run; the
 > *Missing Service Principals* category then reports itself as not scanned. The preference
 > is remembered per browser.
 >
 > `AuditLog.Read.All` also requires **Entra ID P1 or higher** (sign-in logs are a P1
 > feature), so in tenants without P1 there is nothing to gain by leaving the scan on.
+>
+> Per-policy matches scan available interactive sign-ins from the last 14 days,
+> starting with the latest seven days. The analysis waits for this scan and the app
+> discovery check; each policy retains up to 25 matching events for display. The app
+> discovery summary separately covers a fixed 30-day window. Large tenants may take
+> longer to scan. App evidence can be unavailable because of lookup caps or timeouts;
+> affected apps remain listed without those details. Microsoft Entra's retention limits determine which sign-ins are
+> available. A request failure or missing Conditional Access data
+> marks the scan incomplete; zero matches in that case does not mean no sign-ins were
+> blocked. Use the sign-in logs for a full investigation.
 
 #### Admin Consent
 
@@ -621,9 +655,9 @@ Before non-admin users can sign in, an admin must grant tenant-wide consent to t
 | **Privileged Role Administrator** | ❌ No | Cannot consent to app permissions |
 | **Security Administrator** | ❌ No | Cannot consent to app permissions |
 
-> **How to consent:** A Cloud Application Administrator (or above) should navigate to the app URL, sign in, and approve the permissions on the consent screen. This grants tenant-wide consent so all other users can use the app without seeing the "Need admin approval" prompt.
+> **How to consent:** A Cloud Application Administrator (or above) should navigate to the app URL, sign in, and approve the permissions on behalf of the organization on the consent screen.
 >
-> Alternatively, an admin can pre-consent via **Entra Admin Center → Enterprise Applications → ca-policy-analyzer → Permissions → Grant admin consent**.
+> The Enterprise Applications consent page grants permissions configured in the app registration; dynamically requested permissions may not be listed there. If the new settings permission is missing, use the app sign-in consent prompt or have the app owner add it to the registration before using the portal. See [Microsoft's consent guidance](https://learn.microsoft.com/en-us/entra/identity-platform/consent-types-developer#incremental-and-dynamic-user-consent).
 
 #### Minimum Role to Run the Tool
 
@@ -633,10 +667,10 @@ Once admin consent has been granted, the minimum Entra ID role a user needs to s
 |---|---|---|
 | **Security Reader** | ✅ Yes | **Least-privileged.** Read-only access to CA policies, directory objects, and apps. **Recommended.** |
 | **Global Reader** | ✅ Yes | Works but broader than necessary |
-| **Conditional Access Administrator** | ✅ Yes | Overprivileged — has write access the tool doesn't need |
+| **Conditional Access Administrator** | ✅ Yes | Overprivileged - has write access the tool doesn't need |
 | **Regular user (no role)** | ⚠️ Partial | Can read basic directory objects but may not read all CA policy details |
 
-The app uses a multi-tenant app registration — no per-tenant setup needed.
+The app uses a multi-tenant app registration. Each tenant must grant the required admin consent.
 
 ## For Developers
 
@@ -644,7 +678,7 @@ If you want to run locally, fork, or contribute:
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 20.9 or later
 - npm
 
 ### Local Development
@@ -672,32 +706,32 @@ The GitHub Actions workflow in `.github/workflows/deploy-pages.yml` automaticall
 
 ```
 src/
-├── app/            # Next.js App Router — main page with 6 tab views
+├── app/            # Next.js App Router and analysis sections
 ├── components/     # Auth provider, header, dashboard, policy list, findings,
 │                   #   templates view, CIS view, exclusions view, UI primitives
 ├── data/           # FOCI database (45 apps), CA bypass database (13 apps),
 │                   #   Entra sync attack vectors (8), CIS v7.0 benchmarks (17 controls),
-│                   #   policy templates (39), MS Learn documented exclusions (16 checks)
+│                   #   policy templates and MS Learn exclusion checks
 └── lib/            # MSAL config, Graph client, analyzer engine (13 checks),
                     #   template matcher
 ```
 
 ### Tech Stack
 
-- **Next.js 16** — Static export with App Router
-- **MSAL.js** — Entra ID authentication (redirect flow)
-- **Microsoft Graph** — Reads CA policies, service principals, named locations
-- **Tailwind CSS 4** — Dark theme UI
-- **TypeScript** — Full type safety across Graph responses and analysis results
+- **Next.js 16** - Static export with App Router
+- **MSAL.js** - Entra ID authentication (redirect flow)
+- **Microsoft Graph** - Reads CA policies, service principals, named locations
+- **Tailwind CSS 4** - Dark theme UI
+- **TypeScript** - Full type safety across Graph responses and analysis results
 
 ## Research Credits
 
-- **Fabian Bader** — Conditional Access bypasses (TROOPERS25)
-- **Dirk-jan Mollema & Fabian Bader** — EntraScopes.com
-- **Secureworks** — Family of Client IDs Research
-- **Cloud-Architekt (Thomas Naunheim)** — [AzureAD-Attack-Defense](https://github.com/Cloud-Architekt/AzureAD-Attack-Defense) playbook — Entra Connect sync attack vectors and mitigations
-- **Center for Internet Security (CIS)** — Microsoft 365 Foundations Benchmark v7.0.0
-- **Microsoft Learn** — Conditional Access documented exclusions, token protection, Teams Rooms & Surface Hub compatibility
+- **Fabian Bader** - Conditional Access bypasses (TROOPERS25)
+- **Dirk-jan Mollema & Fabian Bader** - EntraScopes.com
+- **Secureworks** - Family of Client IDs Research
+- **Cloud-Architekt (Thomas Naunheim)** - [AzureAD-Attack-Defense](https://github.com/Cloud-Architekt/AzureAD-Attack-Defense) playbook - Entra Connect sync attack vectors and mitigations
+- **Center for Internet Security (CIS)** - Microsoft 365 Foundations Benchmark v7.0.0
+- **Microsoft Learn** - Conditional Access documented exclusions, token protection, Teams Rooms & Surface Hub compatibility
 
 ---
 
@@ -709,12 +743,12 @@ If a template match or finding is reporting **Present**, **Missing**, or **Parti
 please [open an issue](https://github.com/Jhope188/ca-policy-analyzer/issues/new?template=incorrect-check-report.md)
 using the **Incorrect Check / Template Match Report** template.
 
-**Required information — PRs and issues will not be reviewed without these:**
+**Required information - PRs and issues will not be reviewed without these:**
 
 | # | What to provide | How to get it |
 | --- | --- | --- |
 | 1 | **Exact template / check name** as shown in the UI | Copy from Templates or Findings tab |
-| 2 | **Expected status** and why | e.g. "should be Missing — my policy has no app-enforced restrictions" |
+| 2 | **Expected status** and why | e.g. "should be Missing - my policy has no app-enforced restrictions" |
 | 3 | **Policy JSON** for the affected policy | `Get-MgBetaIdentityConditionalAccessPolicy -Filter "displayName eq 'NAME'" \| ConvertTo-Json -Depth 10` |
 | 4 | **Screenshot** showing the wrong result | From Templates or Findings tab |
 | 5 | **App version / date** | Visible in the app header |
@@ -723,9 +757,9 @@ Issues filed without the policy JSON and a screenshot will be closed pending mor
 
 ### Submitting a fix
 
-1. Read **[docs/FIXING-CHECKS.md](docs/FIXING-CHECKS.md)** — covers fingerprint fields, scorer weights, and the regression fixture workflow.
+1. Read **[docs/FIXING-CHECKS.md](docs/FIXING-CHECKS.md)** - covers fingerprint fields, scorer weights, and the regression fixture workflow.
 2. Create a minimal JSON fixture in `docs/fixtures/` to prevent regressions.
-3. Run `npx tsc --noEmit` and `npm run build` — both must be clean.
+3. Run `npx tsc --noEmit` and `npm run build` - both must be clean.
 4. Open a PR using the **PR template** (`.github/PULL_REQUEST_TEMPLATE.md`) and fill in every section, including before/after screenshots.
 5. Link the PR to the issue it resolves.
 

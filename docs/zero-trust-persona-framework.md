@@ -115,12 +115,38 @@ When you load any of these, CA Policy Analyzer auto-detects the persona naming c
 
 ---
 
+## Policy plan migration recommender
+
+The Policy Plans (Preview) tab's "Recommended plan migrations" section reuses this same persona framework - plus the Tier archetypes below - to suggest which standalone policies belong together as a plan. See [`src/lib/policy-plan-migration-recommender.ts`](../src/lib/policy-plan-migration-recommender.ts).
+
+Three grouping modes are available:
+
+- **By Tier** - fixed structural archetypes: agents, workload identities, GSA, risk-based/P2, ZTCA, Foundation, device compliance, privileged roles, guest/external access and legacy authentication.
+- **By Persona** - this page's persona taxonomy, applied to the tenant's *standalone* policies instead of a loaded baseline.
+- **Auto (default)** - classifies each policy individually by trying each lens in priority order and keeping the first that fits:
+  1. **Specialized identity and GSA signals** - group agents, workload identities and GSA policies separately, before risk/P2 and ZTCA. GSA requires explicit naming, a recognized GSA resource target or a compliant-network location; ordinary trusted/IP locations are not enough. Identity signals take precedence when a policy also has GSA signals.
+  2. **Core scenarios and naming** - admin MFA and Foundation, recognized existing-plan matches and explicit Baseline names, then Kenneth's / Joey's persona conventions and structural archetypes.
+  3. **Structural fallback** - consulted only when the earlier signals do not explain a policy:
+     - **Global** - targets "All users" (regardless of app/resource scoping) - the broadest tenant-wide reach left once every more specific signal has been tried.
+     - **Auth strength / phishing-resistant** - requires an authentication-strength grant control (MFA, Passwordless MFA, or Phishing-resistant MFA - built-in or custom); relabeled "Phishing-resistant MFA" when every policy in the group specifically requires that strength.
+     - **Block** - a plain Block grant control with no other distinguishing signal.
+     - **Grant (last resort)** - whatever's left, grouped by its exact shared grant-control signature (e.g. a dedicated "Grant: MFA" group vs. a dedicated "Grant: Approved client app" group), so dissimilar leftover policies are never merged together just because nothing else claimed them.
+
+**Microsoft-managed policies are never classified into a group, in any of the three modes.** Security Defaults, "Baseline Security Mode", and the other auto-created policies Microsoft Learn documents (see [`src/data/microsoft-managed-policies.ts`](../src/data/microsoft-managed-policies.ts)) are Microsoft's to manage, not a tenant's hand-authored convention - folding one into a custom draft plan would misrepresent it. They're always reported separately and still cross-checked against every group's members for likely duplicate enforcement (e.g. flagging a hand-authored "Block legacy auth" policy as a near-duplicate of Microsoft's managed "Block legacy authentication"), so they're surfaced, never silently ignored.
+
+---
+
 ## Implementation roadmap
 
 ### Phase 1 — Persona detection & one-click baselines ✅
 - Persona taxonomy + detection from `displayName` ([`src/lib/personas.ts`](../src/lib/personas.ts))
 - One-click buttons for Kenneth, Joey, and Claus baselines in Templates view
 - Persona-based grouping for custom repo templates (when persona signal is detected)
+
+### Phase 1.5 — Policy plan migration recommender ✅
+- Tier archetype, persona, and Auto-cascade grouping of standalone policies into draft plans ([`src/lib/policy-plan-migration-recommender.ts`](../src/lib/policy-plan-migration-recommender.ts))
+- Auto groups agents, workloads and GSA separately before risk/P2, named ZTCA and core Foundation, then considers existing-plan matches, Baseline naming, persona naming and structural fallback groups. Existing rule matches and candidate additions require review.
+- Microsoft-managed policies always reported separately, never folded into a recommended plan
 
 ### Phase 2 — Persona coverage analyzer (planned)
 - New tenant-wide finding: persona × required-control matrix

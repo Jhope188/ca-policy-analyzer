@@ -2,7 +2,9 @@
 
 import { useMsal, useIsAuthenticated } from "@azure/msal-react";
 import { loginRequest } from "@/lib/msal-config";
-import { LogIn, LogOut, Shield, User } from "lucide-react";
+import { LogIn, LogOut, User } from "lucide-react";
+import Image from "next/image";
+import brandLogo from "../../public/policy-analyzer-emblem-square.png";
 import { cn } from "@/lib/utils";
 
 export default function Header() {
@@ -22,17 +24,17 @@ export default function Header() {
   const account = accounts[0];
 
   return (
-    <header className="sticky top-0 z-50 border-b border-gray-800 bg-gray-950/80 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-50 border-b border-gray-700/70 bg-gray-950/95 backdrop-blur-md">
+      <div className="mx-auto flex h-20 max-w-[1600px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         {/* Logo / Title */}
         <div className="flex items-center gap-3">
-          <Shield className="h-7 w-7 text-blue-500" />
+          <Image src={brandLogo} alt="" width={48} height={48} priority className="h-12 w-12 shrink-0 rounded-md" />
           <div>
             <h1 className="text-lg font-semibold text-white">
-              CA Policy Analyzer
+              Policy Analyzer
             </h1>
-            <p className="text-xs text-gray-500">
-              Conditional Access Best-Practice Scanner
+            <p className="text-xs text-gray-400">
+              conditionalaccess.tech
             </p>
           </div>
         </div>
@@ -49,13 +51,14 @@ export default function Header() {
                   {account.tenantId?.slice(0, 8)}…
                 </p>
               </div>
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white">
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-700 text-xs font-bold text-white">
                 {(account.name ?? account.username)?.[0]?.toUpperCase() ?? (
                   <User className="h-4 w-4" />
                 )}
               </div>
               <button
                 onClick={handleLogout}
+                aria-label="Disconnect"
                 className={cn(
                   "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium",
                   "text-gray-400 hover:bg-gray-800 hover:text-white transition-colors"
@@ -70,7 +73,7 @@ export default function Header() {
               onClick={handleLogin}
               className={cn(
                 "flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium",
-                "bg-blue-600 text-white hover:bg-blue-500 transition-colors"
+                "bg-[#286e6a] text-white hover:bg-[#337e79] transition-colors"
               )}
             >
               <LogIn className="h-4 w-4" />

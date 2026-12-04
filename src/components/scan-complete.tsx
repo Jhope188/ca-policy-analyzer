@@ -23,6 +23,7 @@ interface ScanCompleteProps {
   steps: number;
   seconds: number;
   signInScanRan: boolean;
+  signInScanIncomplete?: boolean;
   /** Null hides the offer - an offline import has no live tenant to scan. */
   onRescanWithSignInLogs: (() => void) | null;
   onDismiss: () => void;
@@ -42,6 +43,7 @@ export function ScanComplete({
   steps,
   seconds,
   signInScanRan,
+  signInScanIncomplete,
   onRescanWithSignInLogs,
   onDismiss,
 }: ScanCompleteProps) {
@@ -135,6 +137,11 @@ export function ScanComplete({
             </button>
           )}
         </div>
+      )}
+      {signInScanIncomplete && (
+        <p className="mt-5 text-xs text-amber-400">
+          The sign-in scan is incomplete. Check the policy and findings details before relying on its results.
+        </p>
       )}
 
       <button

@@ -1,10 +1,12 @@
 "use client";
 
 import { PolicyResult, Finding, ExcludedAppDetail } from "@/lib/analyzer";
-import { PolicySignInLogResult, PolicySignInMatch, buildPolicySignInLogQueryUrl, buildSignInMatchLogQueryUrl } from "@/lib/graph-client";
+import { PolicySignInLogResult, PolicySignInMatch, POLICY_SIGNIN_WINDOW_DAYS, buildPolicySignInLogQueryUrl, buildSignInMatchLogQueryUrl } from "@/lib/graph-client";
 import { SeverityBadge, Card } from "./ui-primitives";
 import { cn } from "@/lib/utils";
-import { resolveRoleList, resolveGuidList, type GuidResolverMaps } from "@/lib/role-names";
+import { type GuidResolverMaps } from "@/lib/role-names";
+import { buildUserConditionRows } from "@/lib/policy-plan-visualizer";
+import { describeAuthenticationFlows } from "@/lib/condition-labels";
 import {
   Users,
   Cloud,
@@ -232,9 +234,9 @@ function FindingsGrouped({ findings }: { findings: Finding[] }) {
   );
 }
 
-function PolicySignInMatchesSection({ policyId, policyName, result }: { policyId: string; policyName: string; result?: PolicySignInLogResult }) {
+export function PolicySignInMatchesSection({ policyId, policyName, result }: { policyId: string; policyName: string; result?: PolicySignInLogResult }) {
   // Default collapsed when there's nothing to see - most policies in a
-  // healthy tenant show "0 in last 30 days", and expanding all of them by
+  // healthy tenant show zero matches, and expanding all of them by
   // default made cards taller than they needed to be. Policies that DID
   // catch something (blocked/would-block matches) still open by default so
   // the finding is visible without an extra click.
@@ -263,6 +265,7 @@ function PolicySignInMatchesSection({ policyId, policyName, result }: { policyId
   const blockedCount = matches.filter((m) => m.status === "blocked").length;
   const wouldBlockCount = matches.filter((m) => m.status === "wouldBlock").length;
   const totalCount = matches.length;
+  const incomplete = result.scanTruncated || !!result.scanError || result.rowsMissingCaData > 0;
 
   // The scan already caps matches per policy (POLICY_SIGNIN_MATCHES_PER_POLICY_CAP
   // = 25), and this trims the inline view further so a noisy policy doesn't
@@ -298,9 +301,13 @@ function PolicySignInMatchesSection({ policyId, policyName, result }: { policyId
                 ? `${blockedCount} blocked`
                 : `${wouldBlockCount} would be blocked`}
             </span>
+          ) : incomplete ? (
+            <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-400">
+              Scan incomplete
+            </span>
           ) : (
             <span className="rounded-full bg-green-500/10 px-2 py-0.5 text-[11px] font-bold text-green-400">
-              0 in last 30 days
+              0 in last {POLICY_SIGNIN_WINDOW_DAYS} days
             </span>
           )}
         </div>
@@ -316,21 +323,28 @@ function PolicySignInMatchesSection({ policyId, policyName, result }: { policyId
           {totalCount === 0 ? (
             <div className="rounded-lg border border-gray-800 py-4 text-center">
               <p className="text-xs italic text-gray-600">
-                No blocked or report-only-flagged sign-ins found for this policy in the last 30 days.
+                {incomplete
+                  ? "No matches were found in the available scan results; the full period was not verified."
+                  : `No blocked or report-only-flagged sign-ins found for this policy in the last ${POLICY_SIGNIN_WINDOW_DAYS} days.`}
               </p>
               {result.scanError ? (
                 <p className="mt-1.5 px-3 text-[11px] text-amber-500">
                   The scan hit an error and stopped early - this result may be incomplete: {result.scanError}
                 </p>
-              ) : result.rowsScanned > 0 && result.rowsMissingCaData === result.rowsScanned ? (
+              ) : result.rowsMissingCaData > 0 ? (
                 <p className="mt-1.5 px-3 text-[11px] text-amber-500">
-                  Scanned {result.rowsScanned} sign-in{result.rowsScanned !== 1 ? "s" : ""}, but none included Conditional Access data -
-                  the signed-in account may be missing the Entra role needed to read it (Global Reader, Security Reader,
-                  Security Administrator, or Conditional Access Administrator). This affects every policy, not just this one.
+                  {result.rowsMissingCaData} of {result.rowsScanned} scanned sign-ins lacked Conditional Access data -
+                  Graph may omit it when the signed-in account lacks a supported Entra role (Global Reader,
+                  Security Reader, Security Administrator, or Conditional Access Administrator). This affects
+                  every policy, not just this one.
+                </p>
+              ) : result.scanTruncated ? (
+                <p className="mt-1.5 px-3 text-[11px] text-amber-500">
+                  The scan stopped early after {result.rowsScanned} sign-ins.
                 </p>
               ) : result.rowsScanned === 0 ? (
                 <p className="mt-1.5 px-3 text-[11px] text-gray-600">
-                  No sign-ins at all were returned for the last 30 days - if you expect activity, check the account still has
+                  No sign-ins at all were returned for the last {POLICY_SIGNIN_WINDOW_DAYS} days - if you expect activity, check the account still has
                   AuditLog.Read.All consent and try again.
                 </p>
               ) : null}
@@ -338,10 +352,19 @@ function PolicySignInMatchesSection({ policyId, policyName, result }: { policyId
           ) : (
             <>
               <p className="mb-2 px-1 text-[11px] text-gray-500">
-                Last 30 days · <strong className="text-gray-400">{totalCount}</strong> matching sign-in{totalCount !== 1 ? "s" : ""}
+                Last {POLICY_SIGNIN_WINDOW_DAYS} days · <strong className="text-gray-400">{totalCount}</strong> matching sign-in{totalCount !== 1 ? "s" : ""}
                 {hiddenCount > 0 ? ` · showing first ${visibleMatches.length}` : ""}
                 {entry?.truncated ? " (sample - more exist beyond the scan cap)" : ""}
               </p>
+              {incomplete && (
+                <p className="mb-2 px-1 text-[11px] text-amber-500">
+                  The scan is incomplete; these matches are only a sample.
+                  {result.scanError ? ` ${result.scanError}` : ""}
+                  {result.rowsMissingCaData > 0
+                    ? ` Conditional Access data was unavailable for ${result.rowsMissingCaData} of ${result.rowsScanned} sign-ins.`
+                    : ""}
+                </p>
+              )}
               <div className="overflow-x-auto rounded-lg border border-gray-800">
                 <table className="w-full text-xs">
                   <thead>
@@ -366,7 +389,7 @@ function PolicySignInMatchesSection({ policyId, policyName, result }: { policyId
               </div>
             </>
           )}
-          {hasMoreToSee && (
+          {(hasMoreToSee || incomplete) && (
             <a
               href={logQueryUrl}
               target="_blank"
@@ -490,6 +513,12 @@ function PolicyCard({ result, resolverMaps, policySignInMatches }: { result: Pol
             <span>→</span>
             <span>{visualization.targetApps}</span>
             <span>→</span>
+            {describeAuthenticationFlows(policy.conditions.authenticationFlows) && (
+              <>
+                <span>{describeAuthenticationFlows(policy.conditions.authenticationFlows)}</span>
+                <span>→</span>
+              </>
+            )}
             <span>
               {visualization.grantControls.length > 0
                 ? visualization.grantControls.join(", ")
@@ -553,20 +582,7 @@ function PolicyCard({ result, resolverMaps, policySignInMatches }: { result: Pol
 
           {/* Condition Details - roles resolved to friendly names */}
           {(() => {
-            const u = policy.conditions.users;
-            const rows: [string, string][] = [];
-            if (u.includeUsers.length > 0 && !u.includeUsers.includes("All") && !u.includeUsers.includes("None") && !u.includeUsers.includes("GuestsOrExternalUsers"))
-              rows.push(["Include Users", resolveGuidList(u.includeUsers, resolverMaps)]);
-            if (u.excludeUsers.length > 0)
-              rows.push(["Exclude Users", resolveGuidList(u.excludeUsers, resolverMaps)]);
-            if (u.includeGroups.length > 0)
-              rows.push(["Include Groups", resolveGuidList(u.includeGroups, resolverMaps)]);
-            if (u.excludeGroups.length > 0)
-              rows.push(["Exclude Groups", resolveGuidList(u.excludeGroups, resolverMaps)]);
-            if (u.includeRoles.length > 0)
-              rows.push(["Include Roles", resolveRoleList(u.includeRoles, resolverMaps)]);
-            if (u.excludeRoles.length > 0)
-              rows.push(["Exclude Roles", resolveRoleList(u.excludeRoles, resolverMaps)]);
+            const rows = buildUserConditionRows(policy.conditions.users, resolverMaps);
             if (policy.conditions.clientAppTypes.length > 0)
               rows.push(["Client App Types", policy.conditions.clientAppTypes.join(", ")]);
             if (policy.conditions.platforms?.includePlatforms.length)
@@ -585,8 +601,8 @@ function PolicyCard({ result, resolverMaps, policySignInMatches }: { result: Pol
                 <div className="rounded-lg border border-gray-800 overflow-hidden">
                   <table className="w-full text-xs">
                     <tbody>
-                      {rows.map(([label, value]) => (
-                        <tr key={label} className="border-b border-gray-800 last:border-0">
+                      {rows.map(([label, value], index) => (
+                        <tr key={`${label}-${index}`} className="border-b border-gray-800 last:border-0">
                           <td className="px-3 py-1.5 text-gray-500 font-medium whitespace-nowrap w-36 bg-gray-900/50">
                             {label}
                           </td>

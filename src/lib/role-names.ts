@@ -54,6 +54,7 @@ export function resolveRoleName(
   return (
     ROLE_NAME_MAP[lower] ??
     maps?.directoryObjects?.get(lower)?.displayName ??
+    maps?.directoryObjects?.get(guid)?.displayName ??
     guid
   );
 }
@@ -84,6 +85,7 @@ export function resolveGuid(
   return (
     ROLE_NAME_MAP[lower] ??
     maps?.directoryObjects?.get(lower)?.displayName ??
+    maps?.directoryObjects?.get(guid)?.displayName ??
     maps?.servicePrincipals?.get(lower)?.displayName ??
     guid
   );
@@ -141,15 +143,25 @@ export function buildGuidNameMap(
 ): Record<string, string> {
   const out: Record<string, string> = {};
   const seen = new Set<string>();
+  const normalizedMaps = maps && {
+    directoryObjects: maps.directoryObjects && new Map(
+      Array.from(maps.directoryObjects, ([id, object]) => [id.toLowerCase(), object]),
+    ),
+    servicePrincipals: maps.servicePrincipals && new Map(
+      Array.from(maps.servicePrincipals, ([id, object]) => [id.toLowerCase(), object]),
+    ),
+  };
 
   const visit = (value: unknown): void => {
     if (typeof value === "string") {
       if (!GUID_RE.test(value)) return;
       const lower = value.toLowerCase();
       if (seen.has(lower)) return;
-      seen.add(lower);
-      const name = resolveGuid(value, maps);
-      if (name !== value) out[lower] = name;
+      const name = resolveGuid(value, normalizedMaps);
+      if (name !== value) {
+        seen.add(lower);
+        out[lower] = name;
+      }
       return;
     }
     if (Array.isArray(value)) {
