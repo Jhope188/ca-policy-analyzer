@@ -22,6 +22,8 @@ import {
 } from "./graph-client";
 import { WELL_KNOWN_APP_MAP } from "@/data/ca-bypass-database";
 import { describeUserAction } from "./user-actions";
+import { describeAuthenticationFlows, describeGuestsOrExternalUsers, describeTermsOfUse, summarizeGuestsOrExternalUsers } from "./condition-labels";
+import { resolveGuidList, resolveRoleList, type GuidResolverMaps } from "./role-names";
 
 export interface ConditionSetSummary {
   targetUsers: string | null;
@@ -57,16 +59,19 @@ export function summarizeConditionSet(
         (users.excludeRoles?.length ?? 0);
       targetUsers = excCount > 0 ? `All users (${excCount} exclusions)` : "All users";
     } else if (users.includeUsers?.includes("GuestsOrExternalUsers")) {
-      targetUsers = "Guests / External users";
+      targetUsers = summarizeGuestsOrExternalUsers(users.includeGuestsOrExternalUsers) ?? "Guests / External users";
     } else {
       const count =
-        (users.includeUsers?.length ?? 0) +
+        (users.includeUsers?.filter((user) => user !== "None").length ?? 0) +
         (users.includeGroups?.length ?? 0) +
         (users.includeRoles?.length ?? 0);
-      if (count > 0) targetUsers = `${count} specific user/group/role targets`;
+      const guests = summarizeGuestsOrExternalUsers(users.includeGuestsOrExternalUsers);
+      if (count > 0) targetUsers = `${count} specific user/group/role targets${guests ? ` + ${guests}` : ""}`;
+      else if (guests) targetUsers = guests;
       else {
         const excluded = (users.excludeUsers?.length ?? 0) +
-          (users.excludeGroups?.length ?? 0) + (users.excludeRoles?.length ?? 0);
+          (users.excludeGroups?.length ?? 0) + (users.excludeRoles?.length ?? 0) +
+          (describeGuestsOrExternalUsers(users.excludeGuestsOrExternalUsers) ? 1 : 0);
         if (excluded > 0) targetUsers = `No shared identity targeting (${excluded} exclusions)`;
       }
     }
@@ -166,8 +171,32 @@ export function summarizeConditionSet(
   if (conditions.agentIdRiskLevels) {
     conditionList.push(`Agent risk: ${conditions.agentIdRiskLevels}`);
   }
+  const authFlows = describeAuthenticationFlows(conditions.authenticationFlows);
+  if (authFlows) conditionList.push(authFlows);
 
   return { targetUsers, targetApps, conditions: conditionList };
+}
+
+export function buildUserConditionRows(
+  users: ConditionalAccessConditionSet["users"],
+  maps?: GuidResolverMaps
+): [string, string][] {
+  if (!users) return [];
+  const rows: [string, string][] = [];
+  const included = (users.includeUsers ?? []).filter((id) => !["All", "None", "GuestsOrExternalUsers"].includes(id));
+  if (users.includeUsers?.includes("All")) rows.push(["Include Users", "All users"]);
+  if (included.length) rows.push(["Include Users", resolveGuidList(included, maps)]);
+  if (users.includeUsers?.includes("GuestsOrExternalUsers") && !describeGuestsOrExternalUsers(users.includeGuestsOrExternalUsers)) rows.push(["Include Guests", "Guests / External users"]);
+  if (users.excludeUsers?.length) rows.push(["Exclude Users", resolveGuidList(users.excludeUsers, maps)]);
+  if (users.includeGroups?.length) rows.push(["Include Groups", resolveGuidList(users.includeGroups, maps)]);
+  if (users.excludeGroups?.length) rows.push(["Exclude Groups", resolveGuidList(users.excludeGroups, maps)]);
+  if (users.includeRoles?.length) rows.push(["Include Roles", resolveRoleList(users.includeRoles, maps)]);
+  if (users.excludeRoles?.length) rows.push(["Exclude Roles", resolveRoleList(users.excludeRoles, maps)]);
+  const includeGuests = describeGuestsOrExternalUsers(users.includeGuestsOrExternalUsers);
+  const excludeGuests = describeGuestsOrExternalUsers(users.excludeGuestsOrExternalUsers);
+  if (includeGuests) rows.push(["Include Guests", includeGuests]);
+  if (excludeGuests) rows.push(["Exclude Guests", excludeGuests]);
+  return rows;
 }
 
 export function summarizeControls(
@@ -195,6 +224,8 @@ export function summarizeControls(
       if (g.authenticationStrength) {
         names.push(`🛡️ Auth strength: ${g.authenticationStrength.displayName}`);
       }
+      const termsOfUse = describeTermsOfUse(g.termsOfUse);
+      if (termsOfUse) names.push(termsOfUse);
       if (names.length > 0) grantControls.push(names.join(` ${g.operator} `));
     }
   }

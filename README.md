@@ -160,6 +160,7 @@ The dashboard shows your overall security score (0–100), policy counts by stat
 ### Policies - Visual Flow Cards
 
 Every CA policy is rendered as an expandable flow card showing Users → Conditions → Apps → Grant/Session Controls. Critical and high-severity policies are highlighted with coloured borders.
+Authentication flows, guest targeting, and terms-of-use grants are shown when configured. Expanded policy and plan cards also show the users, groups, roles, and guest types they include or exclude.
 
 ![Policies list with sample policy flows](docs/screenshots/guide/policies.png)
 
@@ -236,7 +237,7 @@ The deployed Policy Plans tab provides early, read-only support for [Microsoft E
 
 Plan rules don't yet feed the Findings, Templates, CIS, or scoring logic, and offline export/import doesn't carry existing plan data yet. If plan data can't be collected, the tab shows "not scanned"; an empty tenant shows that no plans were found. Recommendations from standalone policies are also available after offline import.
 
-**Original-policy conflict detection.** Migrating a policy into a plan does not change the original standalone policy. It continues to evaluate until it is turned off. The tab matches plan rules to likely source policies by name or by users, apps, and grant controls, then flags active or report-only originals. Review each match before decommissioning the original; see [Microsoft's migration guide](https://learn.microsoft.com/entra/identity/conditional-access/how-to-migrate-conditional-access-policy-plan#decommission-the-original-policies).
+**Policy overlap detection.** Migrating a policy into a plan does not change the original standalone policy. The tab flags possible overlaps by name or configuration, including client app types, authentication flows, platforms, and risk conditions. Ambiguous structural matches are not attributed. These are advisory matches, not proof of equivalent coverage: review the complete configurations and validate changes before turning off any policy. See [Microsoft's migration guide](https://learn.microsoft.com/entra/identity/conditional-access/how-to-migrate-conditional-access-policy-plan#decommission-the-original-policies).
 
 **Recommended plan migrations.** Graph has no "recommend a plan" endpoint, so the tab triages *standalone* policies into advisory drafts:
 
@@ -377,7 +378,7 @@ The app has ten sections accessible after an analysis:
 | **Zero Trust Scorecard** | 15 weighted signals across Verify Explicitly / Use Least Privilege / Assume Breach - rolled up from existing analyzer + persona-coverage evidence (no extra Graph calls) |
 | **Baseline Drift** | Diff against a loaded Zero Trust baseline (Kenneth / Joey / custom GitHub) - categorizes every difference into Missing / Drift / Tenant-only with concrete configuration deltas |
 | **Tenant-Wide Gaps** | Missing MFA-for-all (report-only aware), no legacy auth block, no break-glass accounts |
-| **Missing Service Principals** | Apps in your sign-in logs with no service principal. Without one they aren't in the CA app picker, so they can be neither included nor excluded - only *All resources* reaches them. Shows the evidence from your own logs, which policies would apply once registered, and a PowerShell script to register them |
+| **Missing Service Principals** | Apps in your sign-in logs with no service principal. Without one they aren't in the CA app picker, so they can be neither included nor excluded - only *All resources* reaches them. Shows sign-in evidence, policy impact, and a registration script. Highlights tenant-owned service principals with the same normalized name but a different app ID; a name match does not prove an app was recreated. |
 | **Phantom Exclusions** | Policies excluding an app by ID that has no service principal. The exclusion protects nothing today and silently becomes live if the app is ever created |
 
 ## CIS Benchmark Controls (v7.0.0)

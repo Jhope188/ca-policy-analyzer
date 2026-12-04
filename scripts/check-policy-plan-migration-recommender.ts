@@ -6,6 +6,13 @@ import type { ConditionalAccessPolicy, ConditionalAccessPolicyPlanWithRules, Con
 import { buildTenantContextFromOfflineExport } from "../src/lib/offline-import";
 import { summarizeConditionSet, summarizeControls } from "../src/lib/policy-plan-visualizer";
 import { analyzeAllPolicies } from "../src/lib/analyzer";
+import { detectPlanRulePolicyConflicts } from "../src/lib/policy-plan-conflict-detector";
+import { collectPlanUserIds } from "../src/lib/graph-client";
+import { buildUserConditionRows } from "../src/lib/policy-plan-visualizer";
+import { resolveRoleName } from "../src/lib/role-names";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { PlanCard } from "../src/components/plan-card";
 
 // ─── Fixtures ────────────────────────────────────────────────────────────────
 
@@ -68,6 +75,111 @@ function membersOf(policies: ConditionalAccessPolicy[], archetypeId: string): Co
 // ─── Checks ──────────────────────────────────────────────────────────────────
 
 const checks: Array<[string, () => void]> = [
+  [
+    "plan matching distinguishes authentication flows, client apps, platforms and risk",
+    () => {
+      const base = policy("Standalone legacy", {
+        users: { includeUsers: ["All"] },
+        conditions: { clientAppTypes: ["exchangeActiveSync", "other"] },
+        grantControls: { builtInControls: ["block"] },
+      });
+      const device = policy("Standalone device code", {
+        users: { includeUsers: ["All"] },
+        conditions: { clientAppTypes: ["all"], authenticationFlows: { transferMethods: "deviceCodeFlow" } },
+        grantControls: { builtInControls: ["block"] },
+      });
+      const unknown = policy("Standalone unknown platforms", {
+        users: { includeUsers: ["All"] },
+        conditions: { clientAppTypes: ["all"], platforms: { includePlatforms: ["unknown"], excludePlatforms: [] } },
+        grantControls: { builtInControls: ["block"] },
+      });
+      const risky = policy("Standalone risky users", {
+        users: { includeUsers: ["All"] },
+        conditions: { clientAppTypes: ["all"], userRiskLevels: ["high"] },
+        grantControls: { builtInControls: ["block"] },
+      });
+      const rule = (id: string, p: ConditionalAccessPolicy): ConditionalAccessPolicyRule => ({
+        id, displayName: `Microsoft-managed ${id}`, state: "disabled", conditions: p.conditions,
+        controls: { grantControls: p.grantControls },
+      });
+      const plan: ConditionalAccessPolicyPlanWithRules = {
+        id: "plan", displayName: "Template", templateId: "template",
+        rules: [rule("device", device), rule("legacy", base), rule("unknown", unknown), rule("risk", risky)],
+      };
+      const matches = detectPlanRulePolicyConflicts([plan], [base, device, unknown, risky]);
+      assert.deepEqual(new Map(matches.map((m) => [m.ruleId, m.matchedPolicyId])),
+        new Map([["device", device.id], ["legacy", base.id], ["unknown", unknown.id], ["risk", risky.id]]));
+      assert.ok(matches.every((m) => /verify|verified/i.test(m.recommendation)));
+      assert.ok(matches.every((m) => !/turn off|delete/i.test(m.recommendation)));
+    },
+  ],
+  [
+    "ambiguous structural matches are not attributed and a disabled exact match stays silent",
+    () => {
+      const first = policy("First block", { users: { includeUsers: ["All"] }, grantControls: { builtInControls: ["block"] } });
+      const second = { ...first, id: "another", displayName: "Second block" };
+      const rule: ConditionalAccessPolicyRule = {
+        id: "rule", displayName: "Template block", state: "enabled",
+        conditions: first.conditions, controls: { grantControls: first.grantControls },
+      };
+      const plan = { id: "plan", displayName: "Plan", rules: [rule] };
+      assert.deepEqual(detectPlanRulePolicyConflicts([plan], [first, second]), []);
+      assert.deepEqual(detectPlanRulePolicyConflicts([
+        { ...plan, rules: [rule, { ...rule, id: "rule-2", displayName: "Another template block" }] },
+      ], [first]), []);
+      assert.deepEqual(detectPlanRulePolicyConflicts(
+        [{ ...plan, rules: [{ ...rule, displayName: first.displayName }] }],
+        [{ ...first, state: "disabled" }, second],
+      ), []);
+      assert.deepEqual(detectPlanRulePolicyConflicts(
+        [{ ...plan, rules: [{ ...rule, displayName: first.displayName }] }],
+        [first, { ...second, displayName: first.displayName }],
+      ), []);
+    },
+  ],
+  [
+    "policy and plan displays show guest targets, flows, terms and resolved plan identities",
+    () => {
+      const guest = { guestOrExternalUserTypes: "b2bCollaborationGuest", externalTenants: { membershipKind: "all" } };
+      const source = policy("Guest flow", {
+        users: { includeGuestsOrExternalUsers: guest, excludeGroups: ["group-1"] },
+        conditions: { authenticationFlows: { transferMethods: "deviceCodeFlow" } },
+        grantControls: { termsOfUse: ["terms-1"] },
+      });
+      const context = buildTenantContextFromOfflineExport({ policies: [source] });
+      const visual = analyzeAllPolicies(context).policyResults[0].visualization;
+      const planVisual = summarizeConditionSet(source.conditions, context);
+      assert.equal(visual.targetUsers, "B2B Collaboration guests");
+      assert.equal(planVisual.targetUsers, visual.targetUsers);
+      assert.ok(visual.conditions.includes("Authentication flows: Device code flow"));
+      assert.ok(planVisual.conditions.includes("Authentication flows: Device code flow"));
+      assert.deepEqual(visual.grantControls, ["📄 Accept terms of use"]);
+      assert.deepEqual(summarizeControls({ grantControls: source.grantControls }).grantControls, visual.grantControls);
+      const rows = buildUserConditionRows(source.conditions.users, {
+        directoryObjects: new Map([["group-1", { id: "group-1", displayName: "Emergency Access" }]]),
+      });
+      assert.ok(rows.some(([label, value]) => label === "Exclude Groups" && value === "Emergency Access"));
+      assert.ok(rows.some(([label, value]) => label === "Include Guests" && value.includes("B2B Collaboration")));
+      const plan: ConditionalAccessPolicyPlanWithRules = {
+        id: "p", displayName: "Plan", sharedConditions: { users: source.conditions.users },
+        rules: [{ id: "r", displayName: "Rule", state: "enabled", conditions: { users: { ...source.conditions.users, excludeGroups: ["group-2"] } } }],
+      };
+      assert.ok(collectPlanUserIds([plan]).includes("group-1"));
+      assert.ok(collectPlanUserIds([plan]).includes("group-2"));
+      assert.equal(resolveRoleName("3a2c62db-5318-420d-8d74-23affee5d9d5"), "Intune Administrator");
+      const card = renderToStaticMarkup(React.createElement(PlanCard, {
+        plan: { ...plan, sharedConditions: source.conditions }, context,
+        resolverMaps: { directoryObjects: new Map([["group-1", { id: "group-1", displayName: "Emergency Access" }]]) },
+        conflictsByRuleId: new Map(),
+      }));
+      assert.match(card, /Emergency Access/);
+      assert.match(card, /B2B Collaboration guests/);
+      assert.match(card, /Authentication flows: Device code flow/);
+      assert.equal(summarizeConditionSet({
+        users: { ...source.conditions.users, includeUsers: ["GuestsOrExternalUsers"], includeGuestsOrExternalUsers: { guestOrExternalUserTypes: "all" } },
+      }, context).targetUsers, "All guest / external user types");
+    },
+  ],
   [
     "enabled GSA filtering profiles are shown, grouped, and preserved in plan drafts",
     () => {

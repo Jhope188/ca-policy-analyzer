@@ -732,6 +732,20 @@ export function DiscoveredAppsBlock({
         </div>
       </div>
 
+      {apps.some((app) => app.sameNameServicePrincipals?.length) && (
+        <div className="rounded-lg border border-blue-500/30 bg-blue-500/5 p-3 text-xs text-gray-300">
+          <p className="font-medium text-blue-300">Same name, different app ID</p>
+          <p className="mt-1">These tenant-owned service principals share a name with a signing-in app, but policies scoped to their IDs do not target the other app ID. A name match alone does not establish that the app was recreated.</p>
+          <ul className="mt-2 space-y-1">
+            {apps.flatMap((app) => (app.sameNameServicePrincipals ?? []).map((sp) => (
+              <li key={`${app.appId}-${sp.appId}`}>
+                {app.displayName}: sign-in app ID <span className="font-mono">{app.appId}</span>; existing {sp.displayName} app ID <span className="font-mono">{sp.appId}</span>
+              </li>
+            )))}
+          </ul>
+        </div>
+      )}
+
       <div className="space-y-2">
         <div className="flex items-center gap-1.5">
           <PlugZap className="h-3.5 w-3.5 text-gray-500" />

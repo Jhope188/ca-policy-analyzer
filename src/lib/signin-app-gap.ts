@@ -281,6 +281,19 @@ export function analyzeSignInAppGap(
     };
   }
 
+  const ownedByName = new Map<string, { appId: string; displayName: string }[]>();
+  const normalizeName = (name: string) => name.toLowerCase().replace(/[-_]/g, " ").replace(/\s+/g, " ").trim();
+  if (context.tenantId) {
+    for (const sp of context.servicePrincipals.values()) {
+      if (!sp.appOwnerOrganizationId || sp.appOwnerOrganizationId.toLowerCase() !== context.tenantId.toLowerCase()) continue;
+      const name = normalizeName(sp.displayName);
+      if (!name) continue;
+      const sameName = ownedByName.get(name) ?? [];
+      sameName.push({ appId: sp.appId, displayName: sp.displayName });
+      ownedByName.set(name, sameName);
+    }
+  }
+
   const apps: DiscoveredAppDetail[] = scan.apps.map((app) => {
     const impact = evaluateAppImpact(
       {
@@ -320,6 +333,9 @@ export function analyzeSignInAppGap(
       baselineNote: buildBaselineNote(app.appId, templateResult),
       phantomExclusionPolicies,
       evidenceMissing: !app.lastSeen,
+      sameNameServicePrincipals: app.displayName
+        ? ownedByName.get(normalizeName(app.displayName))?.filter((sp) => sp.appId.toLowerCase() !== app.appId.toLowerCase())
+        : undefined,
     };
   });
 

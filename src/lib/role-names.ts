@@ -54,6 +54,7 @@ export function resolveRoleName(
   return (
     ROLE_NAME_MAP[lower] ??
     maps?.directoryObjects?.get(lower)?.displayName ??
+    maps?.directoryObjects?.get(guid)?.displayName ??
     guid
   );
 }
@@ -84,6 +85,7 @@ export function resolveGuid(
   return (
     ROLE_NAME_MAP[lower] ??
     maps?.directoryObjects?.get(lower)?.displayName ??
+    maps?.directoryObjects?.get(guid)?.displayName ??
     maps?.servicePrincipals?.get(lower)?.displayName ??
     guid
   );

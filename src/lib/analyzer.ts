@@ -34,6 +34,7 @@ import { ADMIN_ROLE_IDS } from "@/data/policy-templates";
 import { matchesManagedPolicyName } from "@/data/microsoft-managed-policies";
 import { policyUsesPhishingResistant } from "./phishing-resistant";
 import { describeUserAction, targetsAccountRecovery } from "./user-actions";
+import { describeAuthenticationFlows, describeTermsOfUse, summarizeGuestsOrExternalUsers } from "./condition-labels";
 
 // ─── Finding Types ───────────────────────────────────────────────────────────
 
@@ -71,6 +72,8 @@ export interface DiscoveredAppDetail {
   baselineNote?: string;
   phantomExclusionPolicies: string[];
   evidenceMissing: boolean;
+  /** Tenant-owned service principals with the same display name but a different app ID. */
+  sameNameServicePrincipals?: { appId: string; displayName: string }[];
   /** Set when the predicted severity was downgraded because the app's own
    * evidence row (conditionalAccessStatus / observedPolicies) contradicts the
    * prediction - e.g. Conditional Access already evaluated and passed this
@@ -1282,7 +1285,7 @@ const HIGH_PRIVILEGE_ROLE_IDS: Record<string, string> = {
   [ADMIN_ROLE_IDS.authenticationAdmin]: "Authentication Administrator",
   [ADMIN_ROLE_IDS.authenticationPolicyAdmin]: "Authentication Policy Administrator",
   [ADMIN_ROLE_IDS.hybridIdentityAdmin]: "Hybrid Identity Administrator",
-  [ADMIN_ROLE_IDS.intunAdmin]: "Intune Administrator",
+  [ADMIN_ROLE_IDS.intuneAdministrator]: "Intune Administrator",
 };
 
 /** Subset that is ultra-critical - Global Admin + Privileged Role Admin */
@@ -3346,10 +3349,12 @@ function buildVisualization(
     const excCount = users.excludeUsers.length + users.excludeGroups.length + users.excludeRoles.length;
     targetUsers = excCount > 0 ? `All users (${excCount} exclusions)` : "All users";
   } else if (users.includeUsers.includes("GuestsOrExternalUsers")) {
-    targetUsers = "Guests / External users";
+    targetUsers = summarizeGuestsOrExternalUsers(users.includeGuestsOrExternalUsers) ?? "Guests / External users";
   } else {
-    const count = users.includeUsers.length + users.includeGroups.length + users.includeRoles.length;
-    targetUsers = `${count} specific user/group/role targets`;
+    const count = users.includeUsers.filter((user) => user !== "None").length + users.includeGroups.length + users.includeRoles.length;
+    const guests = summarizeGuestsOrExternalUsers(users.includeGuestsOrExternalUsers);
+    targetUsers = count > 0 ? `${count} specific user/group/role targets${guests ? ` + ${guests}` : ""}` :
+      guests ?? "0 specific user/group/role targets";
   }
 
   // Apps summary
@@ -3410,6 +3415,8 @@ function buildVisualization(
   if (policy.conditions.devices?.deviceFilter) {
     conditions.push(`Device filter: ${policy.conditions.devices.deviceFilter.rule}`);
   }
+  const authFlows = describeAuthenticationFlows(policy.conditions.authenticationFlows);
+  if (authFlows) conditions.push(authFlows);
 
   // Grant controls
   const grantControls: string[] = [];
@@ -3434,7 +3441,9 @@ function buildVisualization(
       if (g.authenticationStrength) {
         controls.push(`🛡️ Auth strength: ${g.authenticationStrength.displayName}`);
       }
-      grantControls.push(`${controls.join(` ${g.operator} `)}`);
+      const termsOfUse = describeTermsOfUse(g.termsOfUse);
+      if (termsOfUse) controls.push(termsOfUse);
+      if (controls.length) grantControls.push(controls.join(` ${g.operator} `));
     }
   }
 

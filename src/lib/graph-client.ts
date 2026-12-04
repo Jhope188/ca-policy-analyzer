@@ -1385,6 +1385,20 @@ function collectObjectIds(policies: ConditionalAccessPolicy[]): Set<string> {
   return ids;
 }
 
+export function collectPlanUserIds(plans: ConditionalAccessPolicyPlanWithRules[]): string[] {
+  const ids: string[] = [];
+  for (const plan of plans) {
+    for (const conditions of [plan.sharedConditions, ...plan.rules.map((rule) => rule.conditions)]) {
+      const users = conditions?.users;
+      if (!users) continue;
+      ids.push(...(users.includeUsers ?? []), ...(users.excludeUsers ?? []),
+        ...(users.includeGroups ?? []), ...(users.excludeGroups ?? []),
+        ...(users.includeRoles ?? []), ...(users.excludeRoles ?? []));
+    }
+  }
+  return ids;
+}
+
 export async function resolveDirectoryObjects(
   client: Client,
   policies: ConditionalAccessPolicy[],
@@ -1676,7 +1690,9 @@ export async function loadTenantContext(
 
   onProgress?.(RUN_STEPS.directoryObjects);
   const planOwnerIds = (policyPlans ?? []).flatMap((p) => p.owners ?? []);
-  const directoryObjects = await resolveDirectoryObjects(client, policies, planOwnerIds);
+  const directoryObjects = await resolveDirectoryObjects(client, policies, [
+    ...planOwnerIds, ...collectPlanUserIds(policyPlans ?? []),
+  ]);
 
   onProgress?.(RUN_STEPS.licenses);
   let licenses: TenantLicenses;

@@ -142,7 +142,23 @@ function riskLevelsKeySet(conditions: {
 }
 
 function authFlowsKey(flows: ConditionalAccessConditionSet["authenticationFlows"]): string {
-  return flows?.transferMethods ?? "";
+  return (flows?.transferMethods ?? "").split(",").map((value) => value.trim().toLowerCase())
+    .filter((value) => value && value !== "none").sort().join(",");
+}
+
+function canonicalSet(values: string[] | undefined, defaultAll = false): string {
+  const normalized = [...new Set((values ?? []).map((value) => value.toLowerCase()))].sort();
+  return defaultAll && (normalized.length === 0 || normalized.includes("all")) ? "all" : normalized.join(",");
+}
+
+function definingConditionsMatch(rule: ConditionalAccessConditionSet, policy: ConditionalAccessPolicy["conditions"]): boolean {
+  return canonicalSet(rule.clientAppTypes, true) === canonicalSet(policy.clientAppTypes, true) &&
+    authFlowsKey(rule.authenticationFlows) === authFlowsKey(policy.authenticationFlows) &&
+    canonicalSet(rule.platforms?.includePlatforms, true) === canonicalSet(policy.platforms?.includePlatforms, true) &&
+    canonicalSet(rule.platforms?.excludePlatforms) === canonicalSet(policy.platforms?.excludePlatforms) &&
+    canonicalSet(rule.userRiskLevels) === canonicalSet(policy.userRiskLevels) &&
+    canonicalSet(rule.signInRiskLevels) === canonicalSet(policy.signInRiskLevels) &&
+    canonicalSet(rule.servicePrincipalRiskLevels) === canonicalSet(policy.servicePrincipalRiskLevels);
 }
 
 function jaccard(a: Set<string>, b: Set<string>): number {
@@ -175,6 +191,7 @@ function scoreStructuralMatch(
   ruleControls: ConditionalAccessPolicyRuleControls | undefined,
   policy: ConditionalAccessPolicy
 ): number {
+  if (!definingConditionsMatch(effectiveConditions, policy.conditions)) return 0;
   let totalWeight = 0;
   let matchedWeight = 0;
 
@@ -251,20 +268,20 @@ function buildConflict(
   let title: string;
   if (rule.state === "enabled" && policy.state === "enabled") {
     severity = "high";
-    title = "Rule is On and the original policy is still On";
+    title = "Rule and potentially overlapping policy are both On";
   } else if (rule.state === "enabled" && policy.state === "enabledForReportingButNotEnforced") {
     severity = "medium";
-    title = "Rule is On but the original policy is still active (Report-only)";
+    title = "Rule is On and a potentially overlapping policy is in Report-only";
   } else if (rule.state === "enabledForReportingButNotEnforced" && policy.state === "enabled") {
     severity = "medium";
-    title = "Original policy is still enforcing access while the rule is in Report-only";
+    title = "A potentially overlapping policy is On while the rule is in Report-only";
   } else if (rule.state === "enabledForReportingButNotEnforced") {
     severity = "low";
-    title = "Rule and original policy are both active in Report-only mode";
+    title = "Rule and potentially overlapping policy are both in Report-only";
   } else {
     // rule.state === "disabled" - the rule isn't acting yet, so this is informational only.
     severity = "info";
-    title = "Original policy for this (currently Off) rule is still active";
+    title = "An active standalone policy may overlap with this Off rule";
   }
 
   const description =
@@ -273,13 +290,11 @@ function buildConflict(
     `"${policy.displayName}" (${policyLabel}), ${
       matchType === "exact-name" ? "which has the same name" : "based on overlapping users, apps, and controls"
     }. ` +
-    `Because every applicable policy and every applicable plan rule must be satisfied for access to be granted, ` +
-    `both are still evaluated independently during sign-in.`;
+    `Active policies and plan rules are evaluated independently; this match does not establish that their coverage is equivalent.`;
 
   const recommendation =
-    rule.state === "enabled"
-      ? `Turn off (or delete, per your retention policy) the original "${policy.displayName}" policy now that its plan rule is On - see Microsoft Learn's "Decommission the original policies" guidance.`
-      : `Before turning this rule On, validate it in Report-only, then turn off the original "${policy.displayName}" policy so the plan rule is the sole source of enforcement.`;
+    `Review "${policy.displayName}" and this rule's complete targeting and controls to confirm whether they overlap. ` +
+    `Validate changes in Report-only and keep the standalone policy enabled until equivalent coverage is verified.`;
 
   return {
     planId: plan.id,
@@ -334,23 +349,20 @@ export function detectPlanRulePolicyConflicts(
     { policy: ConditionalAccessPolicy; confidence: number; matchType: PlanRulePolicyMatchType }
   >();
   const claimedPolicyIds = new Set<string>();
+  const ambiguousRuleKeys = new Set<string>();
 
   // Pass 1: exact (normalized) name matches - strong enough evidence to claim their policy
   // outright, before any structural guesswork runs.
   for (const ref of ruleRefs) {
     const normalizedRuleName = normalizeName(ref.rule.displayName);
-    let best: { policy: ConditionalAccessPolicy; confidence: number; matchType: PlanRulePolicyMatchType } | null =
-      null;
-    for (const policy of policies) {
-      if (normalizeName(policy.displayName) !== normalizedRuleName) continue;
-      // Several policies sharing the rule's name (unusual, but possible) - prefer an active one.
-      if (!best || isActive(policy.state)) {
-        best = { policy, confidence: NAME_MATCH_CONFIDENCE, matchType: "exact-name" };
-      }
-    }
-    if (best) {
-      matches.set(ruleKey(ref), best);
-      claimedPolicyIds.add(best.policy.id);
+    const sameName = policies.filter((policy) => normalizeName(policy.displayName) === normalizedRuleName);
+    if (sameName.length === 1) {
+      matches.set(ruleKey(ref), { policy: sameName[0], confidence: NAME_MATCH_CONFIDENCE, matchType: "exact-name" });
+      claimedPolicyIds.add(sameName[0].id);
+    } else if (sameName.length > 1) {
+      // Do not fall back to a structural guess when the name itself is ambiguous.
+      sameName.forEach((policy) => claimedPolicyIds.add(policy.id));
+      ambiguousRuleKeys.add(ruleKey(ref));
     }
   }
 
@@ -364,7 +376,7 @@ export function detectPlanRulePolicyConflicts(
   const candidates: Candidate[] = [];
   for (const ref of ruleRefs) {
     const key = ruleKey(ref);
-    if (matches.has(key)) continue;
+    if (matches.has(key) || ambiguousRuleKeys.has(key)) continue;
     const effectiveConditions = effectiveRuleConditions(ref.plan.sharedConditions, ref.rule.conditions);
     for (const policy of policies) {
       if (claimedPolicyIds.has(policy.id)) continue;
@@ -372,8 +384,25 @@ export function detectPlanRulePolicyConflicts(
       if (score >= STRUCTURAL_MATCH_THRESHOLD) candidates.push({ key, policy, confidence: score });
     }
   }
-  candidates.sort((a, b) => b.confidence - a.confidence);
+  const bestByRule = new Map<string, { score: number; count: number }>();
+  const bestByPolicy = new Map<string, { score: number; count: number }>();
+  const recordBest = (index: Map<string, { score: number; count: number }>, key: string, score: number) => {
+    const best = index.get(key);
+    if (!best || score > best.score) index.set(key, { score, count: 1 });
+    else if (score === best.score) best.count++;
+  };
   for (const candidate of candidates) {
+    recordBest(bestByRule, candidate.key, candidate.confidence);
+    recordBest(bestByPolicy, candidate.policy.id, candidate.confidence);
+  }
+  const uniqueCandidates = candidates.filter((candidate) => {
+    const ruleBest = bestByRule.get(candidate.key);
+    const policyBest = bestByPolicy.get(candidate.policy.id);
+    return ruleBest?.score === candidate.confidence && ruleBest.count === 1 &&
+      policyBest?.score === candidate.confidence && policyBest.count === 1;
+  });
+  uniqueCandidates.sort((a, b) => b.confidence - a.confidence);
+  for (const candidate of uniqueCandidates) {
     if (matches.has(candidate.key) || claimedPolicyIds.has(candidate.policy.id)) continue;
     matches.set(candidate.key, { policy: candidate.policy, confidence: candidate.confidence, matchType: "structural" });
     claimedPolicyIds.add(candidate.policy.id);
@@ -382,7 +411,7 @@ export function detectPlanRulePolicyConflicts(
   const conflicts: PlanRulePolicyConflict[] = [];
   for (const ref of ruleRefs) {
     const best = matches.get(ruleKey(ref));
-    if (!best || !isActive(best.policy.state)) continue; // no match, or already decommissioned - nothing to report
+    if (!best || !isActive(best.policy.state)) continue;
     conflicts.push(buildConflict(ref.plan, ref.rule, best));
   }
 

@@ -125,6 +125,42 @@ const breakGlassFindings = breakGlassResult.findings.filter(
 
 const checks: Array<[string, () => void]> = [
   [
+    "same-name service principals are flagged only for different tenant-owned app IDs",
+    () => {
+      const tenantId = "tenant-1";
+      const app = {
+        appId: "new-id", displayName: "Contoso-Portal", signInCount: 1,
+        isWorkloadIdentity: false, logQueryUrl: "https://example.com",
+      };
+      const principal = (appId: string, displayName: string, owner: string) => ({
+        id: `object-${appId}`, appId, displayName, appOwnerOrganizationId: owner, servicePrincipalType: "Application",
+      });
+      const source = {
+        ...ctx, tenantId,
+        unregisteredSignInApps: { apps: [app], truncated: false, evidenceCapped: 0, windowStart: "2026-01-01T00:00:00Z" },
+        servicePrincipals: new Map([
+          ["old", principal("old-id", "  contoso_portal ", "TENANT-1")],
+          ["same", principal("new-id", "Contoso Portal", tenantId)],
+          ["foreign", principal("foreign-id", "Contoso Portal", "another-tenant")],
+          ["prefix", principal("prefix-id", "Test Contoso Portal", tenantId)],
+        ]),
+      };
+      const result = analyzeSignInAppGap(source);
+      assert.deepEqual(result.apps[0].sameNameServicePrincipals?.map((sp) => sp.appId), ["old-id"]);
+      assert.equal(result.apps.length, 1);
+      assert.equal(result.apps[0].severity, analyzeSignInAppGap({ ...source, servicePrincipals: new Map() }).apps[0].severity);
+      const rendered = text(renderToString(<DiscoveredAppsBlock apps={result.apps} />));
+      assert.match(rendered, /Same name, different app ID/);
+      assert.match(rendered, /new-id/);
+      assert.match(rendered, /old-id/);
+      assert.doesNotMatch(rendered, /foreign-id|prefix-id/);
+      assert.equal(analyzeSignInAppGap({ ...source, tenantId: "" }).apps[0].sameNameServicePrincipals?.length ?? 0, 0);
+      assert.equal(analyzeSignInAppGap({
+        ...source, unregisteredSignInApps: { ...source.unregisteredSignInApps, apps: [{ ...app, displayName: undefined }] },
+      }).apps[0].sameNameServicePrincipals?.length ?? 0, 0);
+    },
+  ],
+  [
     "incomplete sign-in scans never present an unverified zero as a clean result",
     () => {
       const base: PolicySignInLogResult = {

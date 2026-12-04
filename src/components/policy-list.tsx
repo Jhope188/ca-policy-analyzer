@@ -4,7 +4,9 @@ import { PolicyResult, Finding, ExcludedAppDetail } from "@/lib/analyzer";
 import { PolicySignInLogResult, PolicySignInMatch, POLICY_SIGNIN_WINDOW_DAYS, buildPolicySignInLogQueryUrl, buildSignInMatchLogQueryUrl } from "@/lib/graph-client";
 import { SeverityBadge, Card } from "./ui-primitives";
 import { cn } from "@/lib/utils";
-import { resolveRoleList, resolveGuidList, type GuidResolverMaps } from "@/lib/role-names";
+import { type GuidResolverMaps } from "@/lib/role-names";
+import { buildUserConditionRows } from "@/lib/policy-plan-visualizer";
+import { describeAuthenticationFlows } from "@/lib/condition-labels";
 import {
   Users,
   Cloud,
@@ -511,6 +513,12 @@ function PolicyCard({ result, resolverMaps, policySignInMatches }: { result: Pol
             <span>→</span>
             <span>{visualization.targetApps}</span>
             <span>→</span>
+            {describeAuthenticationFlows(policy.conditions.authenticationFlows) && (
+              <>
+                <span>{describeAuthenticationFlows(policy.conditions.authenticationFlows)}</span>
+                <span>→</span>
+              </>
+            )}
             <span>
               {visualization.grantControls.length > 0
                 ? visualization.grantControls.join(", ")
@@ -574,20 +582,7 @@ function PolicyCard({ result, resolverMaps, policySignInMatches }: { result: Pol
 
           {/* Condition Details - roles resolved to friendly names */}
           {(() => {
-            const u = policy.conditions.users;
-            const rows: [string, string][] = [];
-            if (u.includeUsers.length > 0 && !u.includeUsers.includes("All") && !u.includeUsers.includes("None") && !u.includeUsers.includes("GuestsOrExternalUsers"))
-              rows.push(["Include Users", resolveGuidList(u.includeUsers, resolverMaps)]);
-            if (u.excludeUsers.length > 0)
-              rows.push(["Exclude Users", resolveGuidList(u.excludeUsers, resolverMaps)]);
-            if (u.includeGroups.length > 0)
-              rows.push(["Include Groups", resolveGuidList(u.includeGroups, resolverMaps)]);
-            if (u.excludeGroups.length > 0)
-              rows.push(["Exclude Groups", resolveGuidList(u.excludeGroups, resolverMaps)]);
-            if (u.includeRoles.length > 0)
-              rows.push(["Include Roles", resolveRoleList(u.includeRoles, resolverMaps)]);
-            if (u.excludeRoles.length > 0)
-              rows.push(["Exclude Roles", resolveRoleList(u.excludeRoles, resolverMaps)]);
+            const rows = buildUserConditionRows(policy.conditions.users, resolverMaps);
             if (policy.conditions.clientAppTypes.length > 0)
               rows.push(["Client App Types", policy.conditions.clientAppTypes.join(", ")]);
             if (policy.conditions.platforms?.includePlatforms.length)
@@ -606,8 +601,8 @@ function PolicyCard({ result, resolverMaps, policySignInMatches }: { result: Pol
                 <div className="rounded-lg border border-gray-800 overflow-hidden">
                   <table className="w-full text-xs">
                     <tbody>
-                      {rows.map(([label, value]) => (
-                        <tr key={label} className="border-b border-gray-800 last:border-0">
+                      {rows.map(([label, value], index) => (
+                        <tr key={`${label}-${index}`} className="border-b border-gray-800 last:border-0">
                           <td className="px-3 py-1.5 text-gray-500 font-medium whitespace-nowrap w-36 bg-gray-900/50">
                             {label}
                           </td>

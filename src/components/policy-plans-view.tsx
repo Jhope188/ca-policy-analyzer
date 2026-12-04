@@ -9,7 +9,6 @@ import { type PlanVisualizerContext } from "@/lib/policy-plan-visualizer";
 import {
   detectPlanRulePolicyConflicts,
   DECOMMISSION_DOC_URL,
-  type PlanRulePolicyConflict,
 } from "@/lib/policy-plan-conflict-detector";
 import { RecommendedPlanMigrations } from "@/components/recommended-plan-migrations";
 import { PlanCard } from "@/components/plan-card";
@@ -66,15 +65,12 @@ export function PolicyPlansView({
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-orange-400" />
           <div className="text-sm text-gray-300">
             <p className="font-medium text-white">
-              {conflicts.length} plan rule{conflicts.length !== 1 ? "s" : ""} likely{" "}
-              {conflicts.length !== 1 ? "still have" : "still has"} their original policy active
+              {conflicts.length} plan rule{conflicts.length !== 1 ? "s" : ""} may overlap with an active standalone policy
             </p>
             <p className="mt-1 text-gray-400">
-              The biggest hurdle when migrating to policy plans: the original standalone policies
-              aren&apos;t changed or removed by migration. They keep evaluating independently
-              alongside their plan rule, which can mean redundant - or conflicting - enforcement.
-              Decommission (turn off, then delete per your retention policy) each original policy
-              once you&apos;ve validated and turned on its matching rule.{" "}
+              Standalone policies continue to evaluate independently alongside plan rules.
+              Matches are advisory: compare complete conditions and controls, and validate equivalent
+              coverage before changing any policy.{" "}
               <a
                 href={DECOMMISSION_DOC_URL}
                 target="_blank"
