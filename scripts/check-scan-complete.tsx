@@ -57,6 +57,14 @@ function complete(props: Partial<React.ComponentProps<typeof ScanComplete>> = {}
 
 const checks: Array<[string, () => void]> = [
   [
+    "an incomplete scan is explicitly reported",
+    () => {
+      const out = complete({ signInScanRan: true, signInScanIncomplete: true });
+      assert.match(out, /The sign-in scan is incomplete/);
+      assert.ok(!/Sign-in log scan skipped/.test(out));
+    },
+  ],
+  [
     "a clean tenant is told so, with the counts and the duration",
     () => {
       const out = complete();

@@ -109,6 +109,7 @@ function isGsaNetworkPolicy(
   namedLocations: NamedLocation[] = [],
   resolverMaps?: GuidResolverMaps
 ): boolean {
+  if (policy.sessionControls?.globalSecureAccessFilteringProfile?.isEnabled) return true;
   const name = policy.displayName;
   if (/(?:^|[^a-z0-9])gsa(?:$|[^a-z0-9])|global[\s_-]*secure[\s_-]*access|(?:non[\s_-]*)?compliant[\s_-]*network/i.test(name)) return true;
   const gsaResource = /^(?:all\s+)?(?:internet resources|microsoft apps|private resources) with global secure access$/i;
@@ -289,7 +290,7 @@ export const MIGRATION_ARCHETYPES: MigrationArchetype[] = [
     id: "gsa-network",
     tierToken: "GSA",
     shortLabel: "Global Secure Access",
-    rationale: "Policies with explicit GSA or compliant-network names, recognized GSA resource targets, or compliant-network locations are grouped for review. Ordinary trusted and IP locations alone do not indicate GSA; name-based matches are heuristic.",
+    rationale: "Policies with an enabled GSA filtering profile, explicit GSA or compliant-network names, recognized GSA resource targets, or compliant-network locations are grouped for review. Ordinary trusted and IP locations alone do not indicate GSA; name-based matches are heuristic.",
     matches: isGsaNetworkPolicy,
   },
   {

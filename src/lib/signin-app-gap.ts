@@ -359,7 +359,7 @@ export function analyzeSignInAppGap(
     if (scan.evidenceCapped > 0) {
       notes.push(
         `${scan.evidenceCapped} app(s) are listed by ID and sign-in count only - evidence lookups ` +
-          "are capped at the 60 busiest apps."
+          "may be limited by the 60-app cap, timeouts, or unavailable sign-in details."
       );
     }
     if (summary.stillUncovered > 0) {

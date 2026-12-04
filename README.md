@@ -121,6 +121,8 @@ The latest updates are summarized below. See [CHANGELOG.md](CHANGELOG.md) for th
 - **Engine:** Microsoft Learn checks review account onboarding and recovery targeting, identity verification grants, supported clients and controls, GPS locations, and emergency access exclusions. The global All resources recovery exclusion is read from Microsoft Graph beta when available; the result is unverified if it cannot be read. Profile eligibility, journey setup, and effective coverage still need manual review.
 - **Interface:** The scan screen displays the Zero Trust icon, progress steps, and completion summary for live and offline analysis. The MS Learn tab shows the recovery review and its documentation.
 - **Permissions:** Live sign-in requests the read-only `Policy.Read.ConditionalAccess` scope for tenant settings. Existing tenants may need additional consent, depending on their consent policies. No tenant settings are changed.
+- **GSA:** Enabled Global Secure Access filtering-profile session controls are displayed and considered for policy-plan grouping. Compliant-network named locations are read through Microsoft Graph beta.
+- **Credential assurance:** Microsoft describes high, medium, and low credential assurance as passkey provenance reporting in preview, separate from Conditional Access enforcement. Policy Analyzer cannot determine a passkey's assurance from a CA policy. See [Microsoft's passkey guidance](https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-passkeys-fido2#credential-provenance-preview).
 
 ### Deployed December 3, 2026 - Policy Plan Migration Recommender (Preview)
 
@@ -160,6 +162,10 @@ The dashboard shows your overall security score (0–100), policy counts by stat
 Every CA policy is rendered as an expandable flow card showing Users → Conditions → Apps → Grant/Session Controls. Critical and high-severity policies are highlighted with coloured borders.
 
 ![Policies list with sample policy flows](docs/screenshots/guide/policies.png)
+
+With **Scan sign-in logs** enabled, expand a policy to see sign-ins it blocked or, in report-only mode, would have blocked. Use these examples to identify affected users and investigate the reasons before enabling a policy. The scan covers up to 14 days of available logs and retains up to 25 matches per policy; incomplete scans are flagged, so an absence of matches is not a guarantee of no impact.
+
+![Example report-only policy showing sign-ins that would be blocked](docs/screenshots/guide/policy-sign-in-matches.png)
 
 ### Findings - Severity-Ranked Issues
 
@@ -335,7 +341,7 @@ The app has ten sections accessible after an analysis:
 | Tab | What It Shows |
 |---|---|
 | **Dashboard** | **Zero Trust Scorecard** (Verify Explicitly / Use Least Privilege / Assume Breach - 15 weighted signals across 3 pillars), composite security posture score (0–100), severity breakdown, risk category distribution, and at-a-glance stats |
-| **Policies** | Every CA policy visualized as a flow card: Users → Conditions → Apps → Grant/Session Controls. Search, sort by **Most Findings / Name / State**, and expand any policy to see its findings inline, plus a collapsible **Sign-in log matches** section showing real sign-ins the policy blocked or would have blocked in the last 30 days (when the sign-in log scan is on) |
+| **Policies** | Every CA policy visualized as a flow card: Users → Conditions → Apps → Grant/Session Controls. Search, sort by **Most Findings / Name / State**, and expand any policy to see its findings inline, plus a collapsible **Sign-in log matches** section showing real sign-ins the policy blocked or would have blocked in the last 14 days (when the sign-in log scan is on) |
 | **Findings** | All detected issues grouped by category and ranked by severity (Critical → Info) with affected policies and remediation guidance. Filter chips for All / Critical / High / Medium / Low / Info |
 | **Templates** | Compare policies against built-in templates, Kenneth van Surksum's or Joey Verlinden's baseline, or a public GitHub repository |
 | **Baseline Gap** | Diff the live tenant against the loaded baseline grouped by Zero Trust persona - **Missing** / **Drift** / **Tenant-only** buckets, coverage score, and a **Download deployment bundle** button that ships a ZIP of criticality-ordered README + per-policy Graph-ready JSONs for direct import |
@@ -609,6 +615,16 @@ The app requests `Policy.Read.ConditionalAccess` automatically on sign-in or whe
 >
 > `AuditLog.Read.All` also requires **Entra ID P1 or higher** (sign-in logs are a P1
 > feature), so in tenants without P1 there is nothing to gain by leaving the scan on.
+>
+> Per-policy matches scan available interactive sign-ins from the last 14 days,
+> starting with the latest seven days. The analysis waits for this scan and the app
+> discovery check; each policy retains up to 25 matching events for display. The app
+> discovery summary separately covers a fixed 30-day window. Large tenants may take
+> longer to scan. App evidence can be unavailable because of lookup caps or timeouts;
+> affected apps remain listed without those details. Microsoft Entra's retention limits determine which sign-ins are
+> available. A request failure or missing Conditional Access data
+> marks the scan incomplete; zero matches in that case does not mean no sign-ins were
+> blocked. Use the sign-in logs for a full investigation.
 
 #### Admin Consent
 

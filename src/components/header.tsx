@@ -4,7 +4,7 @@ import { useMsal, useIsAuthenticated } from "@azure/msal-react";
 import { loginRequest } from "@/lib/msal-config";
 import { LogIn, LogOut, User } from "lucide-react";
 import Image from "next/image";
-import brandLogo from "../../public/conditionalaccess-tech.png";
+import brandLogo from "../../public/policy-analyzer-emblem-square.png";
 import { cn } from "@/lib/utils";
 
 export default function Header() {
@@ -28,9 +28,7 @@ export default function Header() {
       <div className="mx-auto flex h-20 max-w-[1600px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         {/* Logo / Title */}
         <div className="flex items-center gap-3">
-          <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-gray-900">
-            <Image src={brandLogo} alt="" width={80} height={80} priority className="absolute -left-4 -top-2 max-w-none" />
-          </div>
+          <Image src={brandLogo} alt="" width={48} height={48} priority className="h-12 w-12 shrink-0 rounded-md" />
           <div>
             <h1 className="text-lg font-semibold text-white">
               Policy Analyzer

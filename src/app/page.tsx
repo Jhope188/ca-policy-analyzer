@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useMemo, useEffect } from "react";
 import { useIsAuthenticated, useMsal } from "@azure/msal-react";
-import { loadTenantContext, TenantContext } from "@/lib/graph-client";
+import { loadTenantContext, TenantContext, POLICY_SIGNIN_WINDOW_DAYS } from "@/lib/graph-client";
 import { analyzeAllPolicies, AnalysisResult, calculateCompositeScore, CompositeScoreResult, withExtraFindings } from "@/lib/analyzer";
 import { analyzeTemplates, TemplateAnalysisResult } from "@/lib/template-matcher";
 import { fetchGitHubTemplates, fetchLayeredGitHubTemplates } from "@/lib/github-templates";
@@ -59,6 +59,7 @@ interface Completion {
   /** First run: panel takes over full-screen. Re-scan: renders as a card, so
    * the results view isn't yanked away for three seconds. */
   takeover: boolean;
+  signInScanRequested?: boolean;
 }
 
 export default function Home() {
@@ -84,6 +85,7 @@ export default function Home() {
   const [includeSignInLogs, setIncludeSignInLogs] = useState(true);
   const [runPlan, setRunPlan] = useState<RunPlan | null>(null);
   const [completion, setCompletion] = useState<Completion | null>(null);
+  const [signInScanRequested, setSignInScanRequested] = useState(false);
 
   useEffect(() => {
     if (!completion) return;
@@ -233,19 +235,34 @@ export default function Home() {
     setCompletion(null);
     setRunPlan({
       steps,
-      note: withSignInLogs ? undefined : "sign-in log scan skipped",
+      note: withSignInLogs ? `scanning available sign-ins for the last ${POLICY_SIGNIN_WINDOW_DAYS} days` : "sign-in log scan skipped",
     });
 
     try {
       setAppMode("live");
-      const ctx = await loadTenantContext(instance, accounts[0], setProgress, {
+      const ctx = await loadTenantContext(instance, accounts[0], (step) => {
+        setProgress(step);
+        if (step === RUN_STEPS.signInLogs) {
+          setRunPlan((plan) => plan && { ...plan, note: "checking sign-in apps" });
+        }
+      }, {
         includeSignInLogs: withSignInLogs,
+        onSignInProgress: (scan) => {
+          setRunPlan((plan) => plan && {
+            ...plan,
+            note: `${scan.rowsScanned} sign-ins read · ${
+              scan.recentWindowComplete ? `latest 7 days retrieved; continuing through ${POLICY_SIGNIN_WINDOW_DAYS} days` : "scanning the latest 7 days first"
+            }`,
+          });
+        },
       });
       await executeAnalysis(ctx);
+      setSignInScanRequested(withSignInLogs);
       setCompletion({
         steps: steps.length,
         seconds: elapsedSeconds(startedAt),
         takeover: result === null,
+        signInScanRequested: withSignInLogs,
       });
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : "Unknown error occurred";
@@ -300,6 +317,7 @@ export default function Home() {
       }
       setAppMode("offline");
       await executeAnalysis(ctx);
+      setSignInScanRequested(false);
       setCompletion({
         steps: offlineStepList.length,
         seconds: elapsedSeconds(startedAt),
@@ -338,7 +356,13 @@ export default function Home() {
         grade={compositeScore?.grade}
         steps={completion.steps}
         seconds={completion.seconds}
-        signInScanRan={!!context?.unregisteredSignInApps}
+        signInScanRan={!!completion.signInScanRequested || !!context?.unregisteredSignInApps}
+        signInScanIncomplete={!!completion.signInScanRequested && (
+          !context?.unregisteredSignInApps ||
+          !context?.policySignInMatches ||
+          context.policySignInMatches.scanTruncated ||
+          context.policySignInMatches.rowsMissingCaData > 0
+        )}
         onRescanWithSignInLogs={
           isAuthenticated ? () => void runAnalysis(true) : null
         }
@@ -505,7 +529,7 @@ export default function Home() {
             />
             <p className="mt-3 text-xs text-gray-500">
               {includeSignInLogs
-                ? "Run time: slower - the sign-in log scan is the heaviest step"
+                ? "Results appear after the sign-in log scan finishes"
                 : "Run time: fastest - no audit log queries"}
             </p>
 
@@ -735,6 +759,18 @@ export default function Home() {
         </div>
       )}
 
+      {!loading && signInScanRequested && context && (
+        !context.policySignInMatches ||
+        context.policySignInMatches.scanTruncated ||
+        context.policySignInMatches.rowsMissingCaData > 0 ||
+        !context.unregisteredSignInApps
+      ) && (
+        <div role="status" className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-200">
+          The sign-in scan is incomplete. Check the policy and findings details before relying on its results.
+          {context.policySignInMatches?.scanError && ` ${context.policySignInMatches.scanError}`}
+        </div>
+      )}
+
       {/* Tab Content */}
       {activeTab === "dashboard" && <Dashboard result={result} compositeScore={compositeScore} licenses={context?.licenses} scorecard={scorecard} />}
       {activeTab === "policies" && (
@@ -830,9 +866,9 @@ function SignInScanToggle({
           </span>
         </span>
         <span className="mt-1 block text-xs text-gray-500">
-          Finds enterprise apps that sign in but have no service principal - those
-          sit outside every Conditional Access policy, so they never show up as a
-          gap. Needs <code className="text-gray-400">AuditLog.Read.All</code> (admin
+          Samples policy matches and finds apps without a service principal. The
+          analysis waits while available sign-ins from the last {POLICY_SIGNIN_WINDOW_DAYS} days are scanned.
+          Needs <code className="text-gray-400">AuditLog.Read.All</code> (admin
           consent) and Entra ID P1.
         </span>
       </span>

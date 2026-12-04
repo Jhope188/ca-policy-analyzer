@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { buildDraftPlanGraphPayload, recommendPolicyPlanMigrations } from "../src/lib/policy-plan-migration-recommender";
 import type { ConditionalAccessPolicy, ConditionalAccessPolicyPlanWithRules, ConditionalAccessPolicyRule, NamedLocation } from "../src/lib/graph-client";
 import { buildTenantContextFromOfflineExport } from "../src/lib/offline-import";
-import { summarizeConditionSet } from "../src/lib/policy-plan-visualizer";
+import { summarizeConditionSet, summarizeControls } from "../src/lib/policy-plan-visualizer";
+import { analyzeAllPolicies } from "../src/lib/analyzer";
 
 // ─── Fixtures ────────────────────────────────────────────────────────────────
 
@@ -67,6 +68,35 @@ function membersOf(policies: ConditionalAccessPolicy[], archetypeId: string): Co
 // ─── Checks ──────────────────────────────────────────────────────────────────
 
 const checks: Array<[string, () => void]> = [
+  [
+    "enabled GSA filtering profiles are shown, grouped, and preserved in plan drafts",
+    () => {
+      const active = policy("Traffic controls", {
+        sessionControls: { globalSecureAccessFilteringProfile: { isEnabled: true, profileId: "profile-1" } },
+      });
+      const disabled = policy("Other traffic controls", {
+        sessionControls: { globalSecureAccessFilteringProfile: { isEnabled: false, profileId: "profile-2" } },
+      });
+      const missingId = policy("Another traffic control", {
+        sessionControls: { globalSecureAccessFilteringProfile: { isEnabled: true } },
+      });
+      for (const mode of ["auto", "tier", "persona"] as const) {
+        const recommendation = recommendPolicyPlanMigrations([active, disabled, missingId], mode)
+          .recommendations.find((r) => r.archetype.id === "gsa-network");
+        assert.deepEqual(new Set(recommendation?.members.map((m) => m.policy.id)), new Set([active.id, missingId.id]));
+        const rule = recommendation?.draftPlan.rules.find((r) => r.displayName === active.displayName);
+        assert.deepEqual(rule?.controls?.sessionControls, active.sessionControls);
+      }
+      assert.deepEqual(summarizeControls({ sessionControls: active.sessionControls }).sessionControls,
+        ["Global Secure Access filtering profile: profile-1"]);
+      assert.deepEqual(summarizeControls({ sessionControls: disabled.sessionControls }).sessionControls, []);
+      assert.deepEqual(summarizeControls({ sessionControls: missingId.sessionControls }).sessionControls,
+        ["Global Secure Access filtering profile: profile ID unavailable"]);
+      const context = buildTenantContextFromOfflineExport({ conditionalAccessPolicies: [active] });
+      const visualization = analyzeAllPolicies(context).policyResults[0].visualization;
+      assert.ok(visualization.sessionControls.includes("Global Secure Access filtering profile: profile-1"));
+    },
+  ],
   [
     "tier mode: All users + All apps lands in 'foundational'",
     () => {

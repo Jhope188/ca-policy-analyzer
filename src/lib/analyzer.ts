@@ -766,10 +766,13 @@ export function checkBaselineEnforcement(
   // "no evidence" either way, and the user can't tell whether the tenant
   // setting is truly the last word here or just unverified.
   const scanWasPerformed = context.policySignInMatches != null;
-  const scanTruncated = context.policySignInMatches?.scanTruncated ?? false;
+  const scanTruncated = !!context.policySignInMatches &&
+    (context.policySignInMatches.scanTruncated ||
+      !!context.policySignInMatches.scanError ||
+      context.policySignInMatches.rowsMissingCaData > 0);
   const evidenceStatusNote = scanWasPerformed
     ? scanTruncated
-      ? "A sign-in log scan ran but was truncated (time/row limits) before completing, so it could not confirm one way or the other whether baseline scopes are silently active for this policy."
+      ? "The sign-in log scan is incomplete (missing Conditional Access data or a request error), so it could not confirm one way or the other whether baseline scopes are silently active for this policy."
       : "A sign-in log scan ran for the selected window and found no evidence of this policy being evaluated against the Windows Azure Active Directory (Azure AD Graph) audience - so, as far as this scan can tell, baseline enforcement is NOT currently active for this policy."
     : "No sign-in log scan was performed for this analysis, so it's unverified either way whether Microsoft's silent baseline-scope rollout (MC1223829) has reached this tenant - the tenant setting alone cannot confirm it, since that field stays null/unset even after the rollout silently activates.";
 
@@ -782,7 +785,7 @@ export function checkBaselineEnforcement(
     title: "Deploy a separate policy targeting Windows Azure AD (Azure AD Graph) baseline scopes",
     description:
       `This policy targets "All" resources but has ${excluded.length} excluded app(s). ` +
-      `Tenant baseline enforcement does not currently cover the Windows Azure AD app (tenant setting: ${baselineScope ?? "unset/null"}). ` +
+      `Tenant baseline enforcement for the Windows Azure AD app could not be confirmed from the tenant setting (value: ${baselineScope ?? "unset/null"}). ` +
       `${evidenceStatusNote} ` +
       `Once Microsoft's Low-Privilege Scope Enforcement change is rolled out, "All resources" policies with exclusions no longer automatically cover low-privilege scopes (User.Read, openid, profile, email, offline_access) for the Windows Azure AD (Azure AD Graph) audience - the excluded apps can bypass protection unless a dedicated policy covers it.`,
     recommendation:
@@ -3447,6 +3450,9 @@ function buildVisualization(
     }
     if (s.cloudAppSecurity?.isEnabled) {
       sessionControls.push("Cloud App Security");
+    }
+    if (s.globalSecureAccessFilteringProfile?.isEnabled) {
+      sessionControls.push(`Global Secure Access filtering profile: ${s.globalSecureAccessFilteringProfile.profileId || "profile ID unavailable"}`);
     }
     if (s.continuousAccessEvaluation) {
       sessionControls.push(`CAE: ${s.continuousAccessEvaluation.mode}`);

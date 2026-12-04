@@ -211,6 +211,9 @@ export function summarizeControls(
     if (s.cloudAppSecurity?.isEnabled) {
       sessionControls.push("Cloud App Security");
     }
+    if (s.globalSecureAccessFilteringProfile?.isEnabled) {
+      sessionControls.push(`Global Secure Access filtering profile: ${s.globalSecureAccessFilteringProfile.profileId || "profile ID unavailable"}`);
+    }
     if (s.continuousAccessEvaluation) {
       sessionControls.push(`CAE: ${s.continuousAccessEvaluation.mode}`);
     }

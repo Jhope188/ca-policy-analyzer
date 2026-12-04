@@ -26,11 +26,14 @@ import {
 } from "../src/components/findings-list";
 import {
   analyzeAllPolicies,
+  checkBaselineEnforcement,
   withExtraFindings,
   type DiscoveredAppDetail,
   type Finding,
 } from "../src/lib/analyzer";
 import { summarizeConditionSet } from "../src/lib/policy-plan-visualizer";
+import { PolicySignInMatchesSection } from "../src/components/policy-list";
+import type { PolicySignInLogResult } from "../src/lib/graph-client";
 
 /** renderToString splits adjacent nodes with `<!-- -->` and escapes quotes. */
 function text(html: string): string {
@@ -121,6 +124,67 @@ const breakGlassFindings = breakGlassResult.findings.filter(
 );
 
 const checks: Array<[string, () => void]> = [
+  [
+    "incomplete sign-in scans never present an unverified zero as a clean result",
+    () => {
+      const base: PolicySignInLogResult = {
+        byPolicy: new Map(),
+        windowStart: "2026-01-01T00:00:00Z",
+        scanTruncated: false,
+        rowsScanned: 0,
+        rowsMissingCaData: 0,
+        baselineAudienceEvidence: new Map(),
+      };
+      const render = (result: PolicySignInLogResult) => text(renderToString(
+        <PolicySignInMatchesSection policyId="test" policyName="Test" result={result} />
+      ));
+      assert.match(render({ ...base, scanTruncated: true, scanError: "Request timed out" }), /Scan incomplete/);
+      assert.doesNotMatch(render({ ...base, scanTruncated: true }), /0 in last 14 days/);
+      assert.match(render({ ...base, rowsScanned: 1, rowsMissingCaData: 1 }), /Scan incomplete/);
+      assert.match(render(base), /0 in last 14 days/);
+      const withMatch: PolicySignInLogResult = {
+        ...base,
+        scanTruncated: true,
+        byPolicy: new Map([["test", {
+          matches: [{ id: "1", createdDateTime: "2026-01-01T00:00:00Z", status: "wouldBlock" }],
+          truncated: false,
+        }]]),
+      };
+      assert.match(render(withMatch), /scan is incomplete; these matches are only a sample/i);
+    },
+  ],
+  [
+    "missing-CA evidence remains explicitly unverified",
+    () => {
+      const policy = {
+        ...ctx.policies[0],
+        state: "enabled" as const,
+        conditions: {
+          ...ctx.policies[0].conditions,
+          applications: {
+            ...ctx.policies[0].conditions.applications,
+            includeApplications: ["All"],
+            excludeApplications: ["example-app"],
+          },
+        },
+      };
+      const result: PolicySignInLogResult = {
+        byPolicy: new Map(),
+        windowStart: "2026-01-01T00:00:00Z",
+        scanTruncated: false,
+        rowsScanned: 1,
+        rowsMissingCaData: 1,
+        baselineAudienceEvidence: new Map(),
+      };
+      const finding = checkBaselineEnforcement(policy, {
+        ...ctx,
+        conditionalAccessSettings: null,
+        policySignInMatches: result,
+      })[0];
+      assert.match(finding.description, /scan is incomplete/);
+      assert.doesNotMatch(finding.description, /NOT currently active/);
+    },
+  ],
   [
     "the supplied recovery template shape is assessed through the offline import",
     () => {
