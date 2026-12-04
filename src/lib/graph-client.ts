@@ -333,8 +333,7 @@ export interface TenantContext {
   policySignInMatches?: PolicySignInLogResult;
   /**
    * Tenant-wide Conditional Access settings (identity/conditionalAccess/settings).
-   * Null when the tenant has no advancedSettings saved, or when the fetch
-   * failed/was not permitted (e.g. missing Policy.Read.All).
+   * Null or undefined when unavailable or not collected.
    */
   conditionalAccessSettings?: ConditionalAccessSettings | null;
   /**
@@ -357,11 +356,16 @@ export interface TenantContext {
  *   - advancedSettings: null => no selection has ever been saved
  */
 export interface ConditionalAccessSettings {
-  advancedSettings: {
+  advancedSettings?: {
     baselineScopes?: {
       resourceAppId?: string | null;
     } | null;
     [key: string]: unknown;
+  } | null;
+  exclusions?: {
+    allResourcesExclusions?: {
+      userActionExclusions?: Array<{ userAction: string; state: string }> | null;
+    } | null;
   } | null;
   modifiedDateTime?: string | null;
   [key: string]: unknown;
@@ -1359,7 +1363,8 @@ export async function fetchPolicySignInMatches(
 /**
  * GET /identity/conditionalAccess/settings (beta) - returns a single $entity
  * describing tenant-wide baseline enforcement (Low-Privilege Scope
- * Enforcement) status. Requires Policy.Read.All. No query params/paging.
+ * Enforcement) status. The documented beta settings permission is
+ * Policy.Read.ConditionalAccess. No query params/paging.
  */
 export async function fetchConditionalAccessSettings(
   client: Client
@@ -1631,7 +1636,7 @@ export async function loadTenantContext(
   try {
     conditionalAccessSettings = await fetchConditionalAccessSettings(client);
   } catch {
-    // Permission may not be granted (Policy.Read.All) or tenant doesn't
+    // Permission may not be granted (Policy.Read.ConditionalAccess) or tenant doesn't
     // expose this preview endpoint - degrade gracefully to null.
   }
 

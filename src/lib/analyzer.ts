@@ -33,6 +33,7 @@ import {
 import { ADMIN_ROLE_IDS } from "@/data/policy-templates";
 import { matchesManagedPolicyName } from "@/data/microsoft-managed-policies";
 import { policyUsesPhishingResistant } from "./phishing-resistant";
+import { describeUserAction, targetsAccountRecovery } from "./user-actions";
 
 // ─── Finding Types ───────────────────────────────────────────────────────────
 
@@ -217,7 +218,7 @@ export function analyzeAllPolicies(context: TenantContext): AnalysisResult {
   const casettings = context.conditionalAccessSettings;
   const advanced = casettings?.advancedSettings ?? null;
   const baselineScope = advanced?.baselineScopes?.resourceAppId ?? null;
-  if (casettings !== undefined && casettings !== null) {
+  if (casettings !== undefined && casettings !== null && "advancedSettings" in casettings) {
     let title = "Conditional Access baseline enforcement";
     let desc = "Baseline enforcement setting not present (not collected).";
     let severity: Severity = "info";
@@ -259,7 +260,7 @@ export function analyzeAllPolicies(context: TenantContext): AnalysisResult {
 
   // MS Learn documented exclusion checks
   const exclusionFindings: ExclusionFinding[] = context.policies.flatMap((p) =>
-    checkPolicyExclusions(p, context.authStrengthPolicies, context.eamState)
+    checkPolicyExclusions(p, context.authStrengthPolicies, context.eamState, context)
   );
 
   // Convert critical/high exclusion findings into the main findings list AND
@@ -804,6 +805,9 @@ function checkMissingMFA(policy: ConditionalAccessPolicy): Finding[] {
   const requiresMfa =
     grant.builtInControls.includes("mfa") || grant.authenticationStrength != null;
   if (requiresMfa) return findings;
+  if (targetsAccountRecovery(policy.conditions.applications.includeUserActions) ||
+      (grant.builtInControls.includes("verifiedID") &&
+       policy.conditions.applications.includeUserActions.length > 0)) return findings;
 
   // Agent / workload-identity policies (e.g. `includeUsers: ["None"]` targeting
   // agent identities) cannot perform interactive MFA - requiring it of them is
@@ -3351,7 +3355,7 @@ function buildVisualization(
     const excCount = applications.excludeApplications.length;
     targetApps = excCount > 0 ? `All cloud apps (${excCount} exclusions)` : "All cloud apps";
   } else if (applications.includeUserActions.length > 0) {
-    targetApps = `User actions: ${applications.includeUserActions.join(", ")}`;
+    targetApps = `User actions: ${applications.includeUserActions.map(describeUserAction).join(", ")}`;
   } else {
     const appNames = applications.includeApplications.map((id) => {
       const lower = id.toLowerCase();
@@ -3419,6 +3423,8 @@ function buildVisualization(
           case "approvedApplication": return "✅ Require approved app";
           case "compliantApplication": return "✅ Require app protection policy";
           case "passwordChange": return "🔑 Require password change";
+          case "verifiedID": return "Require identity verification";
+          case "riskRemediation": return "Require risk remediation";
           default: return c;
         }
       });

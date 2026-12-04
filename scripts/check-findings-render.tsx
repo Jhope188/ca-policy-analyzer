@@ -30,6 +30,7 @@ import {
   type DiscoveredAppDetail,
   type Finding,
 } from "../src/lib/analyzer";
+import { summarizeConditionSet } from "../src/lib/policy-plan-visualizer";
 
 /** renderToString splits adjacent nodes with `<!-- -->` and escapes quotes. */
 function text(html: string): string {
@@ -120,6 +121,165 @@ const breakGlassFindings = breakGlassResult.findings.filter(
 );
 
 const checks: Array<[string, () => void]> = [
+  [
+    "the supplied recovery template shape is assessed through the offline import",
+    () => {
+      const imported = buildTenantContextFromOfflineExport({
+        policies: [{
+          id: "fixture-recovery",
+          displayName: "Secure account recovery with identity verification",
+          state: "enabled",
+          conditions: {
+            clientAppTypes: ["all"],
+            applications: { includeApplications: [], includeUserActions: ["urn:user:accountrecovery"] },
+            users: {
+              includeUsers: ["All"],
+              excludeGuestsOrExternalUsers: {
+                guestOrExternalUserTypes: "b2bCollaborationGuest",
+                externalTenants: { membershipKind: "all" },
+              },
+            },
+          },
+          grantControls: { operator: "AND", builtInControls: ["verifiedID"], termsOfUse: [] },
+        }],
+      });
+      const result = analyzeAllPolicies(imported);
+      const ids = result.exclusionFindings.map((f) => f.exclusion.id);
+      assert.ok(ids.includes("identity-verification-client-apps"));
+      assert.ok(ids.includes("break-glass-missing"));
+      assert.ok(ids.includes("identity-verification-user-action-review"));
+      assert.ok(!ids.includes("account-recovery-identity-verification"));
+      assert.match(result.exclusionFindings.find((f) =>
+        f.exclusion.id === "identity-verification-user-action-review")!.result.detail, /could not be verified/);
+    },
+  ],
+  [
+    "identity verification checks client types and avoids an incompatible MFA recommendation for user actions",
+    () => {
+      const source = structuredClone(ctx.policies[0]);
+      source.conditions.applications.includeApplications = [];
+      source.conditions.applications.includeUserActions = ["urn:user:accountrecovery"];
+      source.conditions.clientAppTypes = ["all"];
+      source.grantControls!.builtInControls = ["verifiedID"];
+      const result = analyzeAllPolicies({ ...ctx, policies: [source] });
+      assert.ok(result.exclusionFindings.some((f) => f.exclusion.id === "identity-verification-client-apps"));
+      assert.ok(result.exclusionFindings.some((f) => f.exclusion.id === "break-glass-missing"));
+      assert.ok(!result.policyResults[0].findings.some((f) => f.title === "Policy does not require MFA"));
+      assert.ok(result.policyResults[0].visualization.grantControls.some((c) => c.includes("Require identity verification")));
+      assert.equal(result.policyResults[0].visualization.targetApps, "User actions: Account onboarding and recovery");
+      assert.equal(
+        summarizeConditionSet(source.conditions, ctx).targetApps,
+        "User actions: Account onboarding and recovery"
+      );
+
+      source.conditions.clientAppTypes = ["browser", "mobileAppsAndDesktopClients"];
+      assert.ok(!analyzeAllPolicies({ ...ctx, policies: [source] }).exclusionFindings
+        .some((f) => f.exclusion.id === "identity-verification-client-apps"));
+      source.conditions.clientAppTypes = [];
+      assert.ok(analyzeAllPolicies({ ...ctx, policies: [source] }).exclusionFindings
+        .some((f) => f.exclusion.id === "identity-verification-client-apps"));
+      source.state = "disabled";
+      assert.ok(!analyzeAllPolicies({ ...ctx, policies: [source] }).exclusionFindings
+        .some((f) => f.exclusion.id.startsWith("identity-verification-")));
+    },
+  ],
+  [
+    "identity verification action review distinguishes recovery exclusion states and uncertainty",
+    () => {
+      const source = structuredClone(ctx.policies[0]);
+      source.conditions.applications.includeApplications = [];
+      source.conditions.applications.includeUserActions = ["urn:user:accountrecovery"];
+      source.conditions.clientAppTypes = ["browser"];
+      source.grantControls!.builtInControls = ["verifiedID"];
+      source.grantControls!.termsOfUse = ["example"];
+      const review = (state?: string) => {
+        const exported = {
+          policies: [source],
+          ...(state ? { ConditionalAccessSettings: { Exclusions: { AllResourcesExclusions: {
+            UserActionExclusions: [{ UserAction: "accountrecovery", State: state }],
+          } } } } : {}),
+        };
+        const imported = buildTenantContextFromOfflineExport(exported);
+        const result = analyzeAllPolicies(imported);
+        assert.ok(!result.findings.some((f) => f.title.toLowerCase().includes("baseline enforcement status: unset")));
+        const finding = result.exclusionFindings.find((f) => f.exclusion.id === "identity-verification-user-action-review");
+        assert.ok(finding);
+        assert.match(finding.result.detail, /targets Account onboarding and recovery/);
+        assert.ok(result.exclusionFindings.some((f) =>
+          f.exclusion.id === "identity-verification-user-action-controls"));
+        return finding.result.detail;
+      };
+      assert.match(review("enabled"), /exclusion is enabled/);
+      assert.match(review("disabled"), /exclusion is disabled/);
+      assert.match(review("enabledForReportingButNotEnforced"), /report-only, not enforced/);
+      assert.match(review(), /could not be verified/);
+      assert.match(review("unknownFutureValue"), /could not be verified/);
+
+      source.grantControls!.termsOfUse = [];
+      assert.ok(!analyzeAllPolicies({ ...ctx, policies: [source] }).exclusionFindings
+        .some((f) => f.exclusion.id === "identity-verification-user-action-controls"));
+      source.conditions.applications.includeUserActions = [];
+      source.conditions.applications.includeApplications = ["All"];
+      assert.ok(!analyzeAllPolicies({ ...ctx, policies: [source] }).exclusionFindings
+        .some((f) => f.exclusion.id === "identity-verification-user-action-review"));
+    },
+  ],
+  [
+    "account recovery checks distinguish missing, unknown, alternative and blocked grants",
+    () => {
+      const source = structuredClone(ctx.policies[0]);
+      source.conditions.applications.includeApplications = [];
+      source.conditions.applications.includeUserActions = ["urn:user:accountrecovery"];
+      source.conditions.clientAppTypes = ["browser", "mobileAppsAndDesktopClients"];
+      const ids = () => analyzeAllPolicies({ ...ctx, policies: [source] }).exclusionFindings.map((f) => f.exclusion.id);
+      source.grantControls!.builtInControls = ["verifiedID"];
+      source.grantControls!.operator = "OR";
+      assert.ok(!ids().includes("account-recovery-verification-alternatives"));
+      assert.ok(!ids().includes("account-recovery-identity-verification"));
+      source.grantControls!.builtInControls = ["verifiedID", "compliantDevice"];
+      assert.ok(ids().includes("account-recovery-verification-alternatives"));
+      source.grantControls!.operator = "AND";
+      assert.ok(!ids().includes("account-recovery-verification-alternatives"));
+      source.grantControls!.builtInControls = ["compliantDevice"];
+      assert.ok(ids().includes("account-recovery-identity-verification"));
+      source.grantControls!.builtInControls = ["unknownFutureValue"];
+      assert.ok(ids().includes("account-recovery-unknown-grant"));
+      assert.ok(!ids().includes("account-recovery-identity-verification"));
+      source.grantControls!.builtInControls = ["block"];
+      assert.ok(ids().includes("account-recovery-block"));
+      assert.ok(!ids().includes("account-recovery-identity-verification"));
+      source.state = "disabled";
+      assert.ok(!ids().some((id) => id.startsWith("account-recovery-") ||
+        id.startsWith("identity-verification-user-action")));
+      source.state = "enabled";
+      source.conditions.applications.includeUserActions = ["fixture:unrelated-user-action"];
+      assert.ok(!ids().some((id) => id.startsWith("account-recovery-") ||
+        id.startsWith("identity-verification-user-action")));
+    },
+  ],
+  [
+    "account recovery flags GPS locations but not IP or unknown locations",
+    () => {
+      const source = structuredClone(ctx.policies[0]);
+      source.conditions.applications.includeApplications = [];
+      source.conditions.applications.includeUserActions = ["urn:user:accountrecovery"];
+      source.conditions.locations = { includeLocations: [], excludeLocations: ["fixture-location"] };
+      source.grantControls!.builtInControls = ["verifiedID"];
+      const location = {
+        id: "fixture-location",
+        displayName: "Fixture location",
+        "@odata.type": "#microsoft.graph.countryNamedLocation",
+        countryLookupMethod: "authenticatorAppGps",
+      };
+      const hasFinding = () => analyzeAllPolicies({ ...ctx, policies: [source], namedLocations: [location] })
+        .exclusionFindings.some((f) => f.exclusion.id === "account-recovery-gps-location");
+      assert.ok(hasFinding());
+      location.countryLookupMethod = "clientIpAddress";
+      assert.ok(!hasFinding());
+      location.countryLookupMethod = "";
+      assert.ok(!hasFinding());
+    },
+  ],
   [
     "the info tier never claims no policy reaches apps the evidence says it does",
     () => {

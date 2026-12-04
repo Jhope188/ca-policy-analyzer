@@ -55,7 +55,14 @@ Import-Module Microsoft.Graph.Identity.DirectoryManagement`}
   "AuditLog.Read.All"
 
 $tenant = Get-MgOrganization -Top 1
-$policies = Get-MgBetaIdentityConditionalAccessPolicy -All
+$policies = Get-MgBetaIdentityConditionalAccessPolicy -All -Headers @{ Prefer = "include-unknown-enum-members" }
+$conditionalAccessSettings = $null
+try {
+  $conditionalAccessSettings = Invoke-MgGraphRequest -Method GET \`
+    -Uri "https://graph.microsoft.com/beta/identity/conditionalAccess/settings" -ErrorAction Stop
+} catch {
+  Write-Warning "Conditional Access settings could not be collected: $_"
+}
 $namedLocations = Get-MgBetaIdentityConditionalAccessNamedLocation -All
 $servicePrincipals = Get-MgServicePrincipal -All -Property "id,appId,displayName,servicePrincipalType,appOwnerOrganizationId,tags"
 $authStrengthPolicies = Get-MgBetaPolicyAuthenticationStrengthPolicy -All
@@ -127,6 +134,7 @@ $export = [ordered]@{
   tenantId                       = $tenant.Id
   tenantDisplayName              = $tenant.DisplayName
   conditionalAccessPolicies      = $policies
+  conditionalAccessSettings      = $conditionalAccessSettings
   namedLocations                 = $namedLocations
   servicePrincipals              = $servicePrincipals
   directoryObjects               = $directoryObjects
@@ -139,6 +147,9 @@ $export = [ordered]@{
 $export | ConvertTo-Json -Depth 25 | Out-File ".\\ca-offline-export.json" -Encoding utf8`}
         </pre>
         <p className="text-xs text-gray-500">
+          Conditional Access settings are optional; if the beta endpoint or
+          permission is unavailable, the recovery exclusion state is reported
+          as unverified.{" "}
           The sign-in block needs <code className="text-gray-400">AuditLog.Read.All</code>{" "}
           and Entra ID P1 or higher. It makes one small request per unregistered
           app, so on a large tenant this is the slowest part of the export. An

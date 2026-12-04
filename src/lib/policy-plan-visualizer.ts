@@ -21,6 +21,7 @@ import {
   ServicePrincipal,
 } from "./graph-client";
 import { WELL_KNOWN_APP_MAP } from "@/data/ca-bypass-database";
+import { describeUserAction } from "./user-actions";
 
 export interface ConditionSetSummary {
   targetUsers: string | null;
@@ -84,7 +85,7 @@ export function summarizeConditionSet(
       const excCount = applications.excludeApplications?.length ?? 0;
       targetApps = excCount > 0 ? `All cloud apps (${excCount} exclusions)` : "All cloud apps";
     } else if ((applications.includeUserActions?.length ?? 0) > 0) {
-      targetApps = `User actions: ${applications.includeUserActions!.join(", ")}`;
+      targetApps = `User actions: ${applications.includeUserActions!.map(describeUserAction).join(", ")}`;
     } else if ((applications.includeApplications?.length ?? 0) > 0) {
       targetApps = applications
         .includeApplications!.map((id) => {
@@ -186,6 +187,8 @@ export function summarizeControls(
           case "approvedApplication": return "✅ Require approved app";
           case "compliantApplication": return "✅ Require app protection policy";
           case "passwordChange": return "🔑 Require password change";
+          case "verifiedID": return "Require identity verification";
+          case "riskRemediation": return "Require risk remediation";
           default: return c;
         }
       });

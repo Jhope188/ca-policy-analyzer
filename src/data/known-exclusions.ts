@@ -9,7 +9,8 @@
  * exclusion or misconfigured, the analyzer flags it as a potential impact.
  */
 
-import { ConditionalAccessPolicy, AuthenticationStrengthPolicy, EamTenantState } from "@/lib/graph-client";
+import { ConditionalAccessPolicy, AuthenticationStrengthPolicy, EamTenantState, TenantContext } from "@/lib/graph-client";
+import { targetsAccountRecovery } from "@/lib/user-actions";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -28,7 +29,8 @@ export interface DocumentedExclusion {
   detect: (
     policy: ConditionalAccessPolicy,
     authStrengthPolicies?: Map<string, AuthenticationStrengthPolicy>,
-    eamState?: EamTenantState
+    eamState?: EamTenantState,
+    context?: TenantContext
   ) => ExclusionCheckResult | null;
   /** Severity when the exclusion is missing */
   severity: ImpactSeverity;
@@ -133,6 +135,201 @@ function hasAdminRoles(policy: ConditionalAccessPolicy): boolean {
 // ─── Documented Exclusions Database ──────────────────────────────────────────
 
 export const DOCUMENTED_EXCLUSIONS: DocumentedExclusion[] = [
+  {
+    id: "identity-verification-client-apps",
+    title: "Identity verification: Review client app types",
+    appliesWhen: "An active or report-only policy uses identity verification or targets account onboarding and recovery",
+    requirement:
+      "Identity verification policies should explicitly target Browser and Mobile apps and desktop clients. " +
+      "Legacy clients are not supported for verification step-up; Account recovery policies support only these client types.",
+    detect: (policy) => {
+      if (!isActivePolicy(policy) ||
+          (!policy.grantControls?.builtInControls.includes("verifiedID") &&
+           !targetsAccountRecovery(policy.conditions.applications.includeUserActions))) return null;
+      const clients = policy.conditions.clientAppTypes;
+      if (clients.length > 0 && clients.every((c) => c === "browser" || c === "mobileAppsAndDesktopClients")) return null;
+      return {
+        detail:
+          "The policy has an unconfigured, all-client, or unsupported client app selection. " +
+          "This can prevent the verification flow from completing or the recovery policy from being saved.",
+        impactedResources: ["Identity verification", "Onboarding or recovery, if targeted"],
+      };
+    },
+    severity: "high",
+    docUrl: "https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-require-identity-verification",
+    remediation:
+      "Review the policy's client apps and explicitly select Browser and Mobile apps and desktop clients as appropriate. " +
+      "Test the policy and verification journey with an approved pilot before enforcement.",
+  },
+  {
+    id: "identity-verification-user-action-review",
+    title: "Account onboarding and recovery: Review exclusions",
+    appliesWhen: "An active or report-only policy targets account onboarding and recovery",
+    requirement:
+      "For Account onboarding and recovery, use an eligible identity verification profile and review emergency access. " +
+      "Authentication strength and terms of use are not supported for this action. The optional global exclusion " +
+      "affects All resources policies only; policies targeting the user action still apply.",
+    detect: (policy, _strengths, _eam, context) => {
+      if (!isActivePolicy(policy) ||
+          !targetsAccountRecovery(policy.conditions.applications.includeUserActions)) return null;
+
+      const entries = context?.conditionalAccessSettings?.exclusions?.allResourcesExclusions?.userActionExclusions;
+      const recoveryEntries = Array.isArray(entries)
+        ? entries.filter((entry) => typeof entry?.userAction === "string" && entry.userAction.toLowerCase() === "accountrecovery")
+        : undefined;
+      const state = recoveryEntries?.length === 1 ? recoveryEntries[0].state : undefined;
+      const status = state === "enabled"
+        ? "The global onboarding and recovery exclusion is enabled for All resources policies."
+        : state === "disabled"
+          ? "The global onboarding and recovery exclusion is disabled."
+          : state === "enabledForReportingButNotEnforced"
+            ? "The global onboarding and recovery exclusion is report-only, not enforced."
+            : "The global onboarding and recovery exclusion state could not be verified.";
+      return {
+        detail:
+          "This policy targets Account onboarding and recovery. " +
+          status +
+          " The analyzer cannot verify profile eligibility, journey setup, effective user scope, or emergency-account membership.",
+        impactedResources: ["Account onboarding and recovery"],
+      };
+    },
+    severity: "info",
+    docUrl: "https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-require-identity-verification",
+    remediation:
+      "Confirm the eligible profile, journey setup, client types, and emergency access exclusions. " +
+      "Review all applicable All resources policies and test onboarding and recovery with a small approved pilot. " +
+      "If considering the global exclusion, approve its tenant-wide impact first and verify the action policy still applies. " +
+      "Do not broadly exclude users or application resources to make the journey work. " +
+      "Report-only may not evaluate user-action policies; use an approved isolated enforcement test where needed.",
+  },
+  {
+    id: "identity-verification-user-action-controls",
+    title: "Account onboarding and recovery: Unsupported controls",
+    appliesWhen: "An account onboarding and recovery policy has authentication strength or terms of use",
+    requirement:
+      "Authentication strength and terms of use are not supported for the Account onboarding and recovery user action.",
+    detect: (policy) => {
+      if (!isActivePolicy(policy) ||
+          !targetsAccountRecovery(policy.conditions.applications.includeUserActions) ||
+          !policy.grantControls ||
+          (!policy.grantControls.authenticationStrength && policy.grantControls.termsOfUse.length === 0)) return null;
+      return {
+        detail:
+          "This policy targets Account onboarding and recovery and configures authentication strength " +
+          "or terms of use. These controls are not supported for this user action.",
+        impactedResources: ["Account onboarding and recovery"],
+      };
+    },
+    severity: "high",
+    docUrl: "https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-require-identity-verification#review-control-limitations",
+    remediation:
+      "Review the action's supported controls. Test the intended journey and effective policy " +
+      "requirements with an approved pilot before enforcement.",
+  },
+  {
+    id: "account-recovery-identity-verification",
+    title: "Account onboarding and recovery: Identity verification grant missing",
+    appliesWhen: "An account onboarding and recovery grant policy lacks identity verification",
+    requirement:
+      "The Account onboarding and recovery action requires an identity verification grant and an eligible profile.",
+    detect: (policy) => {
+      if (!isActivePolicy(policy) ||
+          !targetsAccountRecovery(policy.conditions.applications.includeUserActions)) return null;
+      const grant = policy.grantControls;
+      if (grant?.builtInControls.some((control) =>
+        control === "verifiedID" || control === "block" || control === "unknownFutureValue")) return null;
+      return {
+        detail: "This policy targets the action but does not contain a recognizable identity verification grant. " +
+          "This does not establish whether the onboarding or recovery journey itself requires verification.",
+      };
+    },
+    severity: "high",
+    docUrl: "https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-require-identity-verification",
+    remediation:
+      "Review the intended policy outcome and configure the required identity verification grant and eligible profile " +
+      "for a verification policy.",
+  },
+  {
+    id: "account-recovery-verification-alternatives",
+    title: "Account onboarding and recovery: Alternative grant controls",
+    appliesWhen: "Identity verification is combined with alternative grant controls using OR",
+    requirement: "The Account onboarding and recovery action requires an identity verification grant and an eligible profile.",
+    detect: (policy) => {
+      if (!isActivePolicy(policy) ||
+          !targetsAccountRecovery(policy.conditions.applications.includeUserActions)) return null;
+      const grant = policy.grantControls;
+      if (!grant || grant.operator !== "OR" || !grant.builtInControls.includes("verifiedID")) return null;
+      const alternatives = grant.builtInControls.some((c) => c !== "verifiedID") ||
+        grant.customAuthenticationFactors.length > 0 || grant.termsOfUse.length > 0 ||
+        grant.authenticationStrength != null;
+      return alternatives ? {
+        detail: "The policy combines identity verification with alternative grant controls using OR. " +
+          "Identity verification may not be required by this policy if an alternative can satisfy it.",
+      } : null;
+    },
+    severity: "high",
+    docUrl: "https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-require-identity-verification",
+    remediation: "Review the grant operator and supported controls, then test the intended journey before enforcement.",
+  },
+  {
+    id: "account-recovery-unknown-grant",
+    title: "Account onboarding and recovery: Unrecognized grant control",
+    appliesWhen: "Graph returns an unrecognized grant control for an account onboarding and recovery policy",
+    requirement: "The Account onboarding and recovery action requires an identity verification grant and an eligible profile.",
+    detect: (policy) => {
+      if (!isActivePolicy(policy) ||
+          !targetsAccountRecovery(policy.conditions.applications.includeUserActions) ||
+          !policy.grantControls?.builtInControls.includes("unknownFutureValue")) return null;
+      return {
+        detail: "Graph returned an unrecognized grant control, so the analyzer cannot fully assess the policy's grants.",
+      };
+    },
+    severity: "info",
+    docUrl: "https://learn.microsoft.com/en-us/graph/api/resources/conditionalaccessgrantcontrols?view=graph-rest-beta",
+    remediation: "Check the policy in Entra and request evolvable enum values when reading the policy.",
+  },
+  {
+    id: "account-recovery-block",
+    title: "Account onboarding and recovery: Action is blocked",
+    appliesWhen: "A policy blocks the account onboarding and recovery action",
+    requirement: "Review applicable policies and test onboarding and recovery journeys before enforcement.",
+    detect: (policy) => {
+      if (!isActivePolicy(policy) ||
+          !targetsAccountRecovery(policy.conditions.applications.includeUserActions) ||
+          !hasBlockGrant(policy)) return null;
+      return {
+        detail: "This policy blocks the targeted action for matching users when enforced. " +
+          "Review whether blocking the journey is intentional; report-only does not enforce the block.",
+      };
+    },
+    severity: "medium",
+    docUrl: "https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-require-identity-verification",
+    remediation: "Review the intended policy scope and outcome before changing an intentional block.",
+  },
+  {
+    id: "account-recovery-gps-location",
+    title: "Account onboarding and recovery: GPS named location",
+    appliesWhen: "An account onboarding and recovery policy references a GPS-based named location",
+    requirement: "GPS-based named locations are not supported for the Account recovery user-action condition.",
+    detect: (policy, _strengths, _eam, context) => {
+      if (!isActivePolicy(policy) ||
+          !targetsAccountRecovery(policy.conditions.applications.includeUserActions)) return null;
+      const locations = policy.conditions.locations;
+      const ids = [...(locations?.includeLocations ?? []), ...(locations?.excludeLocations ?? [])];
+      if (!context?.namedLocations.some((location) =>
+        ids.some((id) => id.toLowerCase() === location.id.toLowerCase()) &&
+        location.countryLookupMethod === "authenticatorAppGps")) return null;
+      return {
+        detail: "A referenced named location uses Authenticator GPS, which is not supported for this action.",
+        impactedResources: ["Account onboarding and recovery"],
+      };
+    },
+    severity: "high",
+    docUrl: "https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-require-identity-verification#troubleshoot-onboarding-and-recovery-policy-configuration-errors",
+    remediation:
+      "Review the named location and use a supported condition for the intended recovery scope. " +
+      "Do not broadly exclude users or remove unrelated protections as a workaround.",
+  },
   // ═══════════════════════════════════════════════════════════════════════
   // TOKEN PROTECTION
   // ═══════════════════════════════════════════════════════════════════════
@@ -322,7 +519,7 @@ export const DOCUMENTED_EXCLUSIONS: DocumentedExclusion[] = [
     id: "break-glass-missing",
     title: "Break-glass accounts: No user exclusions on broad policy",
     appliesWhen:
-      "Policy targets All Users with MFA, block, compliance, or hybrid join controls",
+      "Policy targets All Users with MFA, identity verification, block, or device compliance",
     requirement:
       "Microsoft recommends excluding emergency access (break-glass) accounts from all CA policies " +
       "to prevent lockout due to policy misconfiguration. At least 2 break-glass accounts should be excluded.",
@@ -333,7 +530,8 @@ export const DOCUMENTED_EXCLUSIONS: DocumentedExclusion[] = [
       if (
         !hasMfaGrant(policy) &&
         !hasBlockGrant(policy) &&
-        !hasDeviceComplianceGrant(policy)
+        !hasDeviceComplianceGrant(policy) &&
+        !policy.grantControls?.builtInControls.includes("verifiedID")
       )
         return null;
 
@@ -1185,12 +1383,13 @@ export interface ExclusionFinding {
 export function checkPolicyExclusions(
   policy: ConditionalAccessPolicy,
   authStrengthPolicies?: Map<string, AuthenticationStrengthPolicy>,
-  eamState?: EamTenantState
+  eamState?: EamTenantState,
+  context?: TenantContext
 ): ExclusionFinding[] {
   const findings: ExclusionFinding[] = [];
 
   for (const exclusion of DOCUMENTED_EXCLUSIONS) {
-    const result = exclusion.detect(policy, authStrengthPolicies, eamState);
+    const result = exclusion.detect(policy, authStrengthPolicies, eamState, context);
     if (result) {
       findings.push({
         exclusion,

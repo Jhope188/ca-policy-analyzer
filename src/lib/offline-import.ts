@@ -1,6 +1,7 @@
 import {
   AuthenticationStrengthPolicy,
   ConditionalAccessPolicy,
+  ConditionalAccessSettings,
   DirectoryObject,
   NamedLocation,
   ServicePrincipal,
@@ -28,6 +29,7 @@ export interface OfflineExportPayload {
   authStrengthPolicies?: unknown[];
   licenses?: Partial<TenantLicenses>;
   subscribedSkus?: unknown[];
+  conditionalAccessSettings?: unknown;
   /** Absent in exports predating the sign-in block - the analyzer then reports
    * the check as unavailable rather than silently showing nothing. */
   signInApps?: unknown[];
@@ -45,6 +47,38 @@ function asStringArray(value: unknown): string[] {
 
 function toRecord(value: unknown): UnknownRecord {
   return (value && typeof value === "object" ? value : {}) as UnknownRecord;
+}
+
+function normalizeConditionalAccessSettings(value: unknown): ConditionalAccessSettings | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const raw = toRecord(value);
+  const settings: ConditionalAccessSettings = {};
+  if (raw.advancedSettings === null) {
+    settings.advancedSettings = null;
+  } else if (raw.advancedSettings && typeof raw.advancedSettings === "object") {
+    const advanced = toRecord(raw.advancedSettings);
+    const baseline = toRecord(advanced.baselineScopes);
+    settings.advancedSettings = {
+      baselineScopes: typeof baseline.resourceAppId === "string"
+        ? { resourceAppId: baseline.resourceAppId }
+        : null,
+    };
+  }
+  const exclusions = toRecord(raw.exclusions);
+  const allResources = toRecord(exclusions.allResourcesExclusions);
+  if (Array.isArray(allResources.userActionExclusions)) {
+    settings.exclusions = {
+      allResourcesExclusions: {
+        userActionExclusions: allResources.userActionExclusions.flatMap((entry: unknown) => {
+          const item = toRecord(entry);
+          return typeof item.userAction === "string" && typeof item.state === "string"
+            ? [{ userAction: item.userAction, state: item.state }]
+            : [];
+        }),
+      },
+    };
+  }
+  return settings;
 }
 
 function isMeaningfulGuestExternalUsers(value: unknown): boolean {
@@ -579,5 +613,6 @@ export function buildTenantContextFromOfflineExport(
     licenses,
     authStrengthPolicies,
     unregisteredSignInApps,
+    conditionalAccessSettings: normalizeConditionalAccessSettings(normalized.conditionalAccessSettings),
   };
 }

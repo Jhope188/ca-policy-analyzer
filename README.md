@@ -48,7 +48,14 @@ Connect-MgGraph -Scopes `
   "Organization.Read.All"
 
 $tenant = Get-MgOrganization -Top 1
-$policies = Get-MgBetaIdentityConditionalAccessPolicy -All
+$policies = Get-MgBetaIdentityConditionalAccessPolicy -All -Headers @{ Prefer = "include-unknown-enum-members" }
+$conditionalAccessSettings = $null
+try {
+  $conditionalAccessSettings = Invoke-MgGraphRequest -Method GET `
+    -Uri "https://graph.microsoft.com/beta/identity/conditionalAccess/settings" -ErrorAction Stop
+} catch {
+  Write-Warning "Conditional Access settings could not be collected: $_"
+}
 $namedLocations = Get-MgBetaIdentityConditionalAccessNamedLocation -All
 $servicePrincipals = Get-MgServicePrincipal -All -Property "id,appId,displayName,servicePrincipalType,appOwnerOrganizationId,tags"
 $authStrengthPolicies = Get-MgBetaPolicyAuthenticationStrengthPolicy -All
@@ -71,6 +78,7 @@ $export = [ordered]@{
   tenantId                      = $tenant.Id
   tenantDisplayName             = $tenant.DisplayName
   conditionalAccessPolicies     = $policies
+  conditionalAccessSettings     = $conditionalAccessSettings
   namedLocations                = $namedLocations
   servicePrincipals             = $servicePrincipals
   directoryObjects              = $directoryObjects
@@ -195,6 +203,10 @@ Baseline Gap compares analyzed policies with the built-in templates or a loaded 
 ### MS Learn - Documented Exclusion Checks
 
 Checks based on Microsoft Learn flag policies with potentially missing exclusions or deprecated controls. Findings are grouped by check type; expand a card to review the affected policies and guidance.
+
+Identity verification checks cover unsupported client-app selections. Policies targeting `urn:user:accountrecovery` receive an onboarding and recovery review, including grant controls, GPS locations, and emergency-access exclusions. The review reports the global All resources recovery exclusion as enabled, disabled, report-only, or unverified when available from Microsoft Graph beta. This exclusion does not exempt policies targeting the user action itself. Review its tenant-wide impact before enabling it.
+
+The action identifier comes from a supplied Microsoft Graph beta template example; the Graph reference does not yet list it. The analyzer cannot verify profile eligibility, journey configuration or emergency-account membership, or prove effective coverage. Confirm these manually using [Microsoft's identity verification guidance](https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-require-identity-verification). Live settings collection requires the documented `Policy.Read.ConditionalAccess` permission; if unavailable, or if an older offline export omits the settings, the state is unverified. Beta APIs can change.
 
 ![Microsoft Learn exclusion checks](docs/screenshots/guide/ms-learn.png)
 
@@ -403,6 +415,8 @@ Examples of checks sourced from Microsoft Learn documentation:
 | Token Protection - Platform | High | Not restricting to Windows-only + desktop clients |
 | Token Protection - Devices | High | Missing Surface Hub, Teams Rooms, Cloud PC device exclusions |
 | Break-glass accounts | Critical | All Users enforcement policies with no user exclusions |
+| Identity verification - Client apps | High | Unconfigured, all-client, or unsupported client types in identity verification policies |
+| Account onboarding and recovery | Info/High | Recovery grant and location checks, plus a review of the global exclusion state when available |
 | Surface Hub - MFA | Medium | MFA/compliance policies without Surface Hub exclusion |
 | Teams Rooms - MFA | Medium | MFA/auth strength policies without Teams Rooms exclusion |
 | Teams Rooms - Sign-in frequency | Medium | Sign-in frequency causing periodic sign-outs |
