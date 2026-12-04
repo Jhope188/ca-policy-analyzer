@@ -1635,9 +1635,9 @@ export async function loadTenantContext(
   let conditionalAccessSettings: ConditionalAccessSettings | null = null;
   try {
     conditionalAccessSettings = await fetchConditionalAccessSettings(client);
-  } catch {
-    // Permission may not be granted (Policy.Read.ConditionalAccess) or tenant doesn't
-    // expose this preview endpoint - degrade gracefully to null.
+  } catch (error) {
+    // The preview endpoint may be unavailable even with consent.
+    console.warn("Conditional Access settings could not be read; exclusion status is unverified.", error);
   }
 
   onProgress?.(RUN_STEPS.policyPlans);

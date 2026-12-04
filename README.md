@@ -116,6 +116,12 @@ This fixture intentionally includes edge cases that previously caused offline/li
 
 The latest updates are summarized below. See [CHANGELOG.md](CHANGELOG.md) for the full history.
 
+### Account Onboarding and Recovery
+
+- **Engine:** Microsoft Learn checks review account onboarding and recovery targeting, identity verification grants, supported clients and controls, GPS locations, and emergency access exclusions. The global All resources recovery exclusion is read from Microsoft Graph beta when available; the result is unverified if it cannot be read. Profile eligibility, journey setup, and effective coverage still need manual review.
+- **Interface:** The scan screen displays the Zero Trust icon, progress steps, and completion summary for live and offline analysis. The MS Learn tab shows the recovery review and its documentation.
+- **Permissions:** Live sign-in requests the read-only `Policy.Read.ConditionalAccess` scope for tenant settings. Existing tenants may need additional consent, depending on their consent policies. No tenant settings are changed.
+
 ### Deployed December 3, 2026 - Policy Plan Migration Recommender (Preview)
 
 - **Recommends draft policy plans from your standalone policies.** Auto separates agent identities, workload identities and GSA scenarios before P2/risk, named ZTCA and core Foundation, then considers existing plans, naming, persona and structural fallbacks. Candidates for an existing plan require manual scope review and do not produce a create-plan payload. Drafts retain each rule's targeting and controls; nothing is created automatically.
@@ -575,6 +581,8 @@ The **JSON** button downloads policy results, findings, the tenant summary, and 
 
 - **No application backend** - the static app runs in the browser, Graph requests go directly to Microsoft, and exports are saved locally
 - **Delegated auth only** - the app can only do what your signed-in user can do
+- **Settings are read-only** - the analyzer reads Conditional Access settings through Microsoft Graph beta; it does not enable or change the recovery exclusion. Microsoft notes that beta APIs can change and are not supported for production applications
+- **Offline exports contain tenant data** - protect exported JSON and share it only with authorized people
 - **Open source** - review every line of code in this repo
 
 ### Required Permissions
@@ -584,15 +592,18 @@ The app requests these Microsoft Graph **delegated** permissions when you sign i
 | Permission | Required? | Why |
 |---|---|---|
 | `Policy.Read.All` | Always | Read Conditional Access policies |
+| `Policy.Read.ConditionalAccess` | Always | Read tenant-wide Conditional Access settings, including the recovery exclusion |
 | `Application.Read.All` | Always | Resolve service principal names referenced in policies |
 | `Directory.Read.All` | Always | Resolve groups, roles, and users referenced in policies |
 | `AuditLog.Read.All` | Only with the sign-in log scan | Read sign-in logs to find enterprise apps that have no service principal |
 
-All are read-only, and all require **admin consent** - regular users cannot self-consent.
+All are read-only. Microsoft lists `Policy.Read.ConditionalAccess` as not inherently requiring admin consent for delegated access; tenant consent policies may still require it. The other listed permissions require admin consent. See the [Microsoft Graph permissions reference](https://learn.microsoft.com/en-us/graph/permissions-reference).
+
+The app requests `Policy.Read.ConditionalAccess` automatically on sign-in or when an existing session requests a new token. If consent is required but unavailable, live sign-in or scanning may be blocked until it is granted. After successful authentication, an unavailable beta settings endpoint is reported as an unverified recovery exclusion state. Offline exports without settings also report it as unverified.
 
 > **The sign-in log scan is optional.** It is on by default, and the *Scan sign-in logs*
 > switch on the connect and Run Analysis screens turns it off. With it off, the app only
-> ever asks for the three base scopes and skips the heaviest step of the run; the
+> ever asks for the four base scopes and skips the heaviest step of the run; the
 > *Missing Service Principals* category then reports itself as not scanned. The preference
 > is remembered per browser.
 >
@@ -613,7 +624,7 @@ Before non-admin users can sign in, an admin must grant tenant-wide consent to t
 
 > **How to consent:** A Cloud Application Administrator (or above) should navigate to the app URL, sign in, and approve the permissions on behalf of the organization on the consent screen.
 >
-> Alternatively, an admin can pre-consent via **Entra Admin Center → Enterprise Applications → Policy Analyzer → Permissions → Grant admin consent**.
+> The Enterprise Applications consent page grants permissions configured in the app registration; dynamically requested permissions may not be listed there. If the new settings permission is missing, use the app sign-in consent prompt or have the app owner add it to the registration before using the portal. See [Microsoft's consent guidance](https://learn.microsoft.com/en-us/entra/identity-platform/consent-types-developer#incremental-and-dynamic-user-consent).
 
 #### Minimum Role to Run the Tool
 

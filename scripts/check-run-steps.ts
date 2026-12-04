@@ -5,26 +5,28 @@
  */
 
 import assert from "node:assert/strict";
-import { graphScopes, scopesFor } from "../src/lib/msal-config";
+import { graphScopes, loginRequest, scopesFor } from "../src/lib/msal-config";
 import { RUN_STEPS, liveStepList, offlineStepList } from "../src/lib/run-steps";
 
 const checks: Array<[string, () => void]> = [
   [
-    "scan off asks for three read scopes, none of them AuditLog",
+    "both sign-in paths request settings access without requiring AuditLog",
     () => {
       const scopes = scopesFor(false);
-      assert.equal(scopes.length, 3);
+      assert.equal(scopes.length, 4);
       assert.ok(!scopes.includes(graphScopes.auditLogRead));
       assert.ok(scopes.includes(graphScopes.policyRead));
+      assert.ok(scopes.includes(graphScopes.policySettingsRead));
+      assert.deepEqual(loginRequest.scopes, scopes);
     },
   ],
   [
     "scan on adds AuditLog.Read.All and nothing else",
     () => {
       const scopes = scopesFor(true);
-      assert.equal(scopes.length, 4);
+      assert.equal(scopes.length, 5);
       assert.ok(scopes.includes(graphScopes.auditLogRead));
-      assert.deepEqual(scopes.slice(0, 3), scopesFor(false));
+      assert.deepEqual(scopes.slice(0, -1), scopesFor(false));
     },
   ],
   [

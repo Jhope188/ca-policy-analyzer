@@ -263,6 +263,7 @@ export default function Home() {
     // Turning the scan on later triggers incremental consent from the auth
     // provider.
     instance.loginRedirect({ scopes: scopesFor(includeSignInLogs) }).catch((e) => {
+      setError(e instanceof Error ? e.message : "Sign-in failed.");
       console.error("Login failed:", e);
     });
   }, [instance, setAppMode, includeSignInLogs]);
@@ -419,6 +420,7 @@ export default function Home() {
             </p>
             <p className="mt-2 text-xs text-gray-600">
               Requires <code className="text-gray-400">Policy.Read.All</code>,{" "}
+              <code className="text-gray-400">Policy.Read.ConditionalAccess</code>,{" "}
               <code className="text-gray-400">Application.Read.All</code> and{" "}
               <code className="text-gray-400">Directory.Read.All</code>
               {includeSignInLogs && (
@@ -427,7 +429,7 @@ export default function Home() {
                   sign-in log scan
                 </>
               )}
-              . All read-only.
+              . All read-only; administrator consent may be required.
             </p>
 
             <SignInScanToggle
@@ -435,7 +437,6 @@ export default function Home() {
               checked={includeSignInLogs}
               onChange={toggleSignInLogs}
             />
-
             <button
               onClick={handleLogin}
               className="mt-4 inline-flex items-center gap-2 rounded-lg bg-gray-800 px-3 py-2 text-sm font-medium text-white hover:bg-gray-700"
@@ -443,7 +444,7 @@ export default function Home() {
               <Play className="h-4 w-4" />
               Connect Tenant
               <span className="text-xs text-gray-500">
-                ({includeSignInLogs ? 4 : 3} permissions)
+                ({scopesFor(includeSignInLogs).length} permissions)
               </span>
             </button>
           </div>
@@ -502,7 +503,6 @@ export default function Home() {
               checked={includeSignInLogs}
               onChange={toggleSignInLogs}
             />
-
             <p className="mt-3 text-xs text-gray-500">
               {includeSignInLogs
                 ? "Run time: slower - the sign-in log scan is the heaviest step"
@@ -524,7 +524,6 @@ export default function Home() {
                 for consent once before the scan starts.
               </p>
             )}
-
             {/* A cached MSAL session (e.g. reused browser tab) lands a user
                 here even when they intend to use offline import instead - the
                 import control must stay reachable, not just on the signed-out
@@ -765,7 +764,6 @@ export default function Home() {
         <PersonaView result={personaResult} />
       )}
       {activeTab === "ms-learn" && result && (
-
         <ExclusionsView findings={result.exclusionFindings} />
       )}
       {activeTab === "policyPlans" && context && (

@@ -58,6 +58,8 @@ export const msalConfig: Configuration = {
 export const graphScopes = {
   /** Read Conditional Access policies */
   policyRead: "Policy.Read.All",
+  /** Read tenant-wide Conditional Access settings */
+  policySettingsRead: "Policy.Read.ConditionalAccess",
   /** Read service principal metadata (to describe excluded apps) */
   applicationRead: "Application.Read.All",
   /** Read directory objects (groups, roles, users referenced in policies) */
@@ -73,6 +75,7 @@ export const graphScopes = {
  */
 const baseScopes = [
   graphScopes.policyRead,
+  graphScopes.policySettingsRead,
   graphScopes.applicationRead,
   graphScopes.directoryRead,
 ];
