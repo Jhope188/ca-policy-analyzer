@@ -582,6 +582,22 @@ The **JSON** button downloads policy results, findings, the tenant summary, and 
 }
 ```
 
+Export schema version 2 adds the report data below. Existing keys are unchanged; unavailable analysis results are omitted.
+
+| Key | Content |
+|---|---|
+| `exportSchemaVersion` | `2` |
+| `exportedAt` | ISO 8601 timestamp of the export |
+| `tenant` | `{ displayName, id }` from the analyzed tenant context, when available |
+| `cisResult` | CIS alignment results and control details (executable check functions are not serialized) |
+| `scorecard` | Zero Trust scorecard |
+| `personaResult` | Persona x control coverage |
+| `baselineGap` | Baseline gap analysis (when a baseline is loaded) |
+| `guidNames` | Flat lowercase `guid -> displayName` map for resolved users, groups, roles and apps referenced by the policies; unresolved IDs are omitted |
+
+> `guidNames` contains display names of users and groups (including exclusion groups). Treat the export as sensitive tenant data.
+> This is an analysis report, not a raw policy export; it cannot be uploaded to offline mode.
+
 ---
 
 ## Privacy & Security

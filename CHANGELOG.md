@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **JSON analysis export includes additional report data** ([PR #56](https://github.com/Jhope188/ca-policy-analyzer/pull/56), [@James-tech92](https://github.com/James-tech92)) - Adds CIS results, Zero Trust scorecard, persona coverage, baseline gaps, tenant metadata and a resolved GUID-to-name map for policy references, without changing existing top-level keys. The export contains sensitive tenant names and should be shared accordingly.
 - **Policy plan migration recommender for the Policy Plans (Preview) tab.** Microsoft Graph has no "recommend a plan" endpoint, so admins have had to decide for themselves which standalone policies belong together. New `src/lib/policy-plan-migration-recommender.ts` triages active (non-disabled) standalone policies into draft plans, with three selectable grouping modes:
   - **Auto (default)** - groups agents, workload identities and GSA separately before risk/P2, explicitly named ZTCA, admin-targeted MFA and core Foundation. GSA grouping requires GSA-specific naming, a recognized GSA resource target or a compliant-network location; ordinary trusted/IP locations alone no longer qualify. It then considers exact-name matches to unambiguous existing plan objectives, explicit Baseline names, recognizable personas, structural archetypes and fallback groups.
   - **By Tier** and **By Persona** - alternative lenses that also keep identity, GSA, risk/P2, ZTCA and core Foundation scenarios separate from the remaining groups.
