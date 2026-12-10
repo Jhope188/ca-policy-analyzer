@@ -35,6 +35,7 @@ import { matchesManagedPolicyName } from "@/data/microsoft-managed-policies";
 import { policyUsesPhishingResistant } from "./phishing-resistant";
 import { describeUserAction, targetsAccountRecovery } from "./user-actions";
 import { describeAuthenticationFlows, describeTermsOfUse, summarizeGuestsOrExternalUsers } from "./condition-labels";
+import { targetsAgentIdentities } from "./policy-scope";
 
 // ─── Finding Types ───────────────────────────────────────────────────────────
 
@@ -2249,7 +2250,7 @@ const BREAK_GLASS_NAME_PATTERN = /break[\s-]?glass/i;
 
 /**
  * Identifies the most likely break-glass account or group by analyzing exclusion
- * patterns across all enabled "All Users" policies.
+ * patterns across enabled policies that target human users.
  *
  * Prefers a candidate whose directory display name matches the break-glass
  * naming convention over pure exclusion frequency (issue #44). Frequency alone
@@ -2267,6 +2268,7 @@ function identifyBreakGlass(context: TenantContext): BreakGlassCandidate | null 
   const candidates = new Map<string, { count: number; policies: string[]; type: "user" | "group" }>();
 
   for (const p of enabled) {
+    if (!policyTargetsUsers(p)) continue;
     if (!p.conditions.users.includeUsers.includes("All")) continue;
 
     for (const userId of p.conditions.users.excludeUsers) {
@@ -2323,6 +2325,8 @@ function identifyBreakGlass(context: TenantContext): BreakGlassCandidate | null 
  * group does not belong on a guest-scoped policy.
  */
 function policyTargetsUsers(policy: ConditionalAccessPolicy): boolean {
+  if (targetsAgentIdentities(policy)) return false;
+
   const u = policy.conditions.users;
   const realIncludeUsers = u.includeUsers.filter((x) => x !== "None");
   return (
@@ -2691,9 +2695,10 @@ function checkTenantWideGaps(context: TenantContext): Finding[] {
           `- [Manage emergency access accounts](https://learn.microsoft.com/entra/identity/role-based-access-control/security-emergency-access)`,
       });
     }
-  } else {
+  } else if (userTargetingPolicies.length > 0) {
     // No break-glass candidate detected at all
     const criticalPolicies = enabled.filter(p => {
+      if (!policyTargetsUsers(p)) return false;
       const targetsAllUsers = p.conditions.users.includeUsers.includes("All");
       if (!targetsAllUsers) return false;
       const grant = p.grantControls;
@@ -2710,9 +2715,9 @@ function checkTenantWideGaps(context: TenantContext): Finding[] {
       policyName: "Tenant-Wide Analysis",
       severity: "critical",
       category: "Break-Glass",
-      title: `No break-glass account or group detected across ${totalPolicyCount} policies`,
+      title: `No break-glass account or group detected across ${userTargetingPolicies.length} user-targeting policies`,
       description:
-        `No consistent user or group exclusions were found across your ${totalPolicyCount} Conditional Access policies that would indicate ` +
+        `No consistent user or group exclusions were found across your ${userTargetingPolicies.length} user-targeting policies that would indicate ` +
         `a break-glass (emergency access) account or group.\n\n` +
         `**Tenant overview:**\n` +
         `- **Total policies in tenant:** ${totalPolicyCount}\n` +
@@ -2726,7 +2731,7 @@ function checkTenantWideGaps(context: TenantContext): Finding[] {
       recommendation:
         `**IMMEDIATE ACTION REQUIRED:**\n\n` +
         `1. **Create 2 break-glass accounts**: Cloud-only, Global Admin, 16+ char passwords, no mailbox\n` +
-        `2. **Exclude from ALL ${totalPolicyCount} CA policies**: Edit each policy → Users → Exclude → Add both accounts\n` +
+        `2. **Exclude from ALL ${userTargetingPolicies.length} user-targeting CA policies**: Edit each policy → Users → Exclude → Add both accounts\n` +
         `3. **Set up Azure Monitor alerts**: Alert on ANY break-glass sign-in\n` +
         `4. **Test quarterly**: Verify emergency access works\n\n` +
         `**Learn More:**\n` +
