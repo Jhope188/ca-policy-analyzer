@@ -76,6 +76,64 @@ function membersOf(policies: ConditionalAccessPolicy[], archetypeId: string): Co
 
 const checks: Array<[string, () => void]> = [
   [
+    "plan targeting distinguishes GSA internet traffic, all resources and user actions",
+    () => {
+      const context = { namedLocations: [], servicePrincipals: new Map() };
+      const gsaId = "5dc48733-b5df-475c-a49b-fa307ef00853";
+      const gsa = policy("Web traffic", {
+        applications: { includeApplications: [gsaId.toUpperCase()] },
+      });
+      assert.equal(summarizeConditionSet(gsa.conditions, context).targetApps,
+        "All internet resources with Global Secure Access");
+      assert.deepEqual(membersOf([gsa], "gsa-network").map((p) => p.id), [gsa.id]);
+
+      const scoped = policy("Mixed targets", {
+        applications: {
+          includeApplications: ["All"],
+          excludeApplications: [gsaId],
+          includeUserActions: [
+            "urn:user:registersecurityinfo",
+            "urn:user:registerdevice",
+            "urn:user:accountrecovery",
+            "urn:user:futureaction",
+          ],
+          includeAuthenticationContextClassReferences: ["c1"],
+          applicationFilter: { mode: "include", rule: "CustomSecurityAttribute.Set -eq 'yes'" },
+        },
+      });
+      const summary = summarizeConditionSet(scoped.conditions, context);
+      assert.equal(summary.targetApps,
+        "All resources (1 exclusions); User actions: Register security information, Register or join devices, Account onboarding and recovery, urn:user:futureaction; Authentication contexts: c1");
+      assert.ok(summary.conditions.includes("Exclude resources: All internet resources with Global Secure Access"));
+      assert.ok(summary.conditions.includes("Resource filter (include): CustomSecurityAttribute.Set -eq 'yes'"));
+    },
+  ],
+  [
+    "plan cards label owners and tags and retain unresolved owner IDs",
+    () => {
+      const plan: ConditionalAccessPolicyPlanWithRules = {
+        id: "p", displayName: "Plan", owners: ["owner-1", "unknown-owner"],
+        tags: ["Identity", "Pilot"], rules: [],
+      };
+      const context = { namedLocations: [], servicePrincipals: new Map() };
+      const card = renderToStaticMarkup(React.createElement(PlanCard, {
+        plan, context,
+        resolverMaps: { directoryObjects: new Map([["owner-1", { id: "owner-1", displayName: "Security team" }]]) },
+        conflictsByRuleId: new Map(),
+      }));
+      assert.match(card, /Owners/);
+      assert.match(card, /Security team, unknown-owner/);
+      assert.match(card, /Tags/);
+      assert.match(card, /Identity/);
+      assert.match(card, /Pilot/);
+      const empty = renderToStaticMarkup(React.createElement(PlanCard, {
+        plan: { ...plan, owners: [], tags: undefined }, context, conflictsByRuleId: new Map(),
+      }));
+      assert.match(empty, /None configured/);
+      assert.match(empty, /Not provided/);
+    },
+  ],
+  [
     "plan matching distinguishes authentication flows, client apps, platforms and risk",
     () => {
       const base = policy("Standalone legacy", {

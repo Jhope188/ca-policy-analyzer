@@ -21,6 +21,7 @@ import {
   ServicePrincipal,
 } from "./graph-client";
 import { WELL_KNOWN_APP_MAP } from "@/data/ca-bypass-database";
+import { getFirstPartyAppName } from "@/data/first-party-apps";
 import { describeUserAction } from "./user-actions";
 import { describeAuthenticationFlows, describeGuestsOrExternalUsers, describeTermsOfUse, summarizeGuestsOrExternalUsers } from "./condition-labels";
 import { resolveGuidList, resolveRoleList, type GuidResolverMaps } from "./role-names";
@@ -84,28 +85,37 @@ export function summarizeConditionSet(
   if (clientApplications?.servicePrincipalFilter) identityTargets.push("Service principal filter");
   if (identityTargets.length > 0) targetUsers = [targetUsers, ...identityTargets].filter(Boolean).join("; ");
 
-  let targetApps: string | null = null;
+  const resolveResource = (id: string) => {
+    const lower = id.toLowerCase();
+    return WELL_KNOWN_APP_MAP.get(lower)?.displayName ??
+      getFirstPartyAppName(id) ??
+      context.servicePrincipals.get(lower)?.displayName ??
+      id;
+  };
+  const resourceTargets: string[] = [];
   if (applications) {
     if (applications.includeApplications?.includes("All")) {
       const excCount = applications.excludeApplications?.length ?? 0;
-      targetApps = excCount > 0 ? `All cloud apps (${excCount} exclusions)` : "All cloud apps";
-    } else if ((applications.includeUserActions?.length ?? 0) > 0) {
-      targetApps = `User actions: ${applications.includeUserActions!.map(describeUserAction).join(", ")}`;
+      resourceTargets.push(excCount > 0 ? `All resources (${excCount} exclusions)` : "All resources");
     } else if ((applications.includeApplications?.length ?? 0) > 0) {
-      targetApps = applications
-        .includeApplications!.map((id) => {
-          const lower = id.toLowerCase();
-          const known = WELL_KNOWN_APP_MAP.get(lower);
-          if (known?.displayName) return known.displayName;
-          const sp = context.servicePrincipals.get(lower);
-          if (sp?.displayName) return sp.displayName;
-          return id;
-        })
-        .join(", ");
+      resourceTargets.push(applications.includeApplications!.map(resolveResource).join(", "));
+    }
+    if (applications.includeUserActions?.length) {
+      resourceTargets.push(`User actions: ${applications.includeUserActions.map(describeUserAction).join(", ")}`);
+    }
+    if (applications.includeAuthenticationContextClassReferences?.length) {
+      resourceTargets.push(`Authentication contexts: ${applications.includeAuthenticationContextClassReferences.join(", ")}`);
     }
   }
 
   const conditionList: string[] = [];
+  if (applications?.excludeApplications?.length) {
+    conditionList.push(`Exclude resources: ${applications.excludeApplications.map(resolveResource).join(", ")}`);
+  }
+  if (applications?.applicationFilter) {
+    const filter = applications.applicationFilter;
+    conditionList.push(`Resource filter (${filter.mode}): ${filter.rule}`);
+  }
   if (clientApplications) {
     const principalLists = [
       ["Include agent identities", clientApplications.includeAgentIdServicePrincipals],
@@ -174,7 +184,7 @@ export function summarizeConditionSet(
   const authFlows = describeAuthenticationFlows(conditions.authenticationFlows);
   if (authFlows) conditionList.push(authFlows);
 
-  return { targetUsers, targetApps, conditions: conditionList };
+  return { targetUsers, targetApps: resourceTargets.join("; ") || null, conditions: conditionList };
 }
 
 export function buildUserConditionRows(

@@ -5,7 +5,14 @@ export function targetsAccountRecovery(actions: readonly string[]): boolean {
 }
 
 export function describeUserAction(action: string): string {
-  return action.toLowerCase() === ACCOUNT_RECOVERY_ACTION
-    ? "Account onboarding and recovery"
-    : action;
+  switch (action.toLowerCase()) {
+    case ACCOUNT_RECOVERY_ACTION:
+      return "Account onboarding and recovery";
+    case "urn:user:registersecurityinfo":
+      return "Register security information";
+    case "urn:user:registerdevice":
+      return "Register or join devices";
+    default:
+      return action;
+  }
 }

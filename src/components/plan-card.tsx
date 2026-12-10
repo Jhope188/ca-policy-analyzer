@@ -222,7 +222,7 @@ function RuleCard({
           )}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <SummaryRow icon={Users} label="Identities (rule-level)" value={conditionSummary.targetUsers} emptyText="None added - plan's shared targeting applies" />
-            <SummaryRow icon={Cloud} label="Cloud Apps (rule-level)" value={conditionSummary.targetApps} emptyText="None added - plan's shared targeting applies" />
+            <SummaryRow icon={Cloud} label="Target resources (rule-level)" value={conditionSummary.targetApps} emptyText="None added - plan's shared targeting applies" />
             <SummaryRow icon={Filter} label="Conditions (rule-level)" value={conditionSummary.conditions} emptyText="None" />
             <SummaryRow icon={ShieldCheck} label="Grant Controls" value={controlsSummary.grantControls} emptyText="No grant controls" />
             <SummaryRow icon={Clock} label="Session Controls" value={controlsSummary.sessionControls} emptyText="No session controls" />
@@ -290,24 +290,10 @@ export function PlanCard({
 
       {expanded && (
         <div className="border-t border-gray-800 p-4 space-y-4">
-          {(plan.tags?.length || plan.owners?.length) ? (
-            <div className="flex flex-wrap gap-4 text-xs">
-              {plan.tags && plan.tags.length > 0 && (
-                <div className="flex items-start gap-1.5">
-                  <Tags className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gray-500" />
-                  <span className="text-gray-400">{plan.tags.join(", ")}</span>
-                </div>
-              )}
-              {plan.owners && plan.owners.length > 0 && (
-                <div className="flex items-start gap-1.5">
-                  <Users className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gray-500" />
-                  <span className="text-gray-400">
-                    Owners: {resolveGuidList(plan.owners, resolverMaps)}
-                  </span>
-                </div>
-              )}
-            </div>
-          ) : null}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <SummaryRow icon={Users} label="Owners" value={plan.owners?.length ? resolveGuidList(plan.owners, resolverMaps) : null} emptyText={plan.owners ? "None configured" : "Not provided"} />
+            <SummaryRow icon={Tags} label="Tags" value={plan.tags ?? null} emptyText={plan.tags ? "None configured" : "Not provided"} />
+          </div>
 
           <div>
             <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">
@@ -315,7 +301,7 @@ export function PlanCard({
             </h4>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 rounded-lg border border-gray-800 bg-gray-950/40 p-3">
               <SummaryRow icon={Users} label="Identities" value={sharedSummary.targetUsers} emptyText="Left to each rule" />
-              <SummaryRow icon={Cloud} label="Cloud Apps" value={sharedSummary.targetApps} emptyText="Left to each rule" />
+              <SummaryRow icon={Cloud} label="Target resources" value={sharedSummary.targetApps} emptyText="Left to each rule" />
               <SummaryRow icon={Filter} label="Other conditions" value={sharedSummary.conditions} emptyText="None" />
             </div>
             <UserConditions users={plan.sharedConditions?.users} resolverMaps={resolverMaps} />

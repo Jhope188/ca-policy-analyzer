@@ -1,6 +1,9 @@
 // Last-resort name lookup, so a GUID with no service principal is never shown
 // bare. app-descriptions / ca-bypass-database / foci-families are checked first.
 
+// https://learn.microsoft.com/graph/tutorial-entra-internet-access#step-3-link-a-conditional-access-policy
+export const ALL_INTERNET_GSA_APP_ID = "5dc48733-b5df-475c-a49b-fa307ef00853";
+
 const MICROSOFT_FIRST_PARTY_APPS: Record<string, string> = {
   // ─── Identity, directory & API ─────────────────────────────────────────────
   "00000002-0000-0000-c000-000000000000": "Windows Azure Active Directory",
@@ -85,6 +88,7 @@ const MICROSOFT_FIRST_PARTY_APPS: Record<string, string> = {
     "Microsoft Defender for Cloud Apps - Session Controls",
 
   // ─── Global Secure Access / ZTNA ───────────────────────────────────────────
+  [ALL_INTERNET_GSA_APP_ID]: "All internet resources with Global Secure Access",
   "cde6adac-58fd-4b78-8d6d-9beaf1b0d668": "Global Secure Access Client",
   "760282b4-0cfc-4952-b467-c8e0298fee16":
     "ZTNA Network Access Client -- Private",

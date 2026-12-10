@@ -233,6 +233,8 @@ The Locations tab maps every named location (IP ranges, countries, compliant net
 
 The deployed Policy Plans tab provides early, read-only support for [Microsoft Entra Conditional Access policy plans](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-policy-plans) (preview) - a Microsoft Graph beta resource that lets admins group shared targeting/exclusions and per-scenario rules under one plan. The tab lists plans in the tenant with their shared conditions, tags, owners, and rules (each rule's own conditions and grant/session controls), using the same `Policy.Read.All` permission already requested for standalone policies - no extra consent needed.
 
+Target summaries distinguish All resources from All internet resources with Global Secure Access and show supported user actions, including Account onboarding and recovery. Owners and tags are plan metadata; they do not grant permissions.
+
 ![Policy Plans preview with sample migration recommendations](docs/screenshots/guide/policy-plans.png)
 
 Plan rules don't yet feed the Findings, Templates, CIS, or scoring logic, and offline export/import doesn't carry existing plan data yet. If plan data can't be collected, the tab shows "not scanned"; an empty tenant shows that no plans were found. Recommendations from standalone policies are also available after offline import.

@@ -43,6 +43,7 @@ import {
 } from "./graph-client";
 import { Persona, PERSONA_META, PERSONA_ORDER, detectPersona } from "./personas";
 import { isMicrosoftManagedPolicy } from "@/data/microsoft-managed-policies";
+import { ALL_INTERNET_GSA_APP_ID } from "@/data/first-party-apps";
 import { detectTenantPrefix, buildPlanName, toTierToken } from "./policy-plan-naming";
 import { DECOMMISSION_DOC_URL, detectPlanRulePolicyConflicts, type PlanRulePolicyConflict } from "./policy-plan-conflict-detector";
 import type { GuidResolverMaps } from "./role-names";
@@ -114,6 +115,7 @@ function isGsaNetworkPolicy(
   if (/(?:^|[^a-z0-9])gsa(?:$|[^a-z0-9])|global[\s_-]*secure[\s_-]*access|(?:non[\s_-]*)?compliant[\s_-]*network/i.test(name)) return true;
   const gsaResource = /^(?:all\s+)?(?:internet resources|microsoft apps|private resources) with global secure access$/i;
   if (policy.conditions.applications.includeApplications.some((id) =>
+    id.toLowerCase() === ALL_INTERNET_GSA_APP_ID ||
     gsaResource.test(id.trim()) || gsaResource.test(resolverMaps?.servicePrincipals?.get(id.toLowerCase())?.displayName.trim() ?? "")
   )) return true;
   const locations = policy.conditions.locations;
