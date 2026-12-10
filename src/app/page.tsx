@@ -24,8 +24,9 @@ import { TemplateCategory } from "@/data/policy-templates";
 import { BaselineGapView } from "@/components/baseline-gap-view";
 import { PolicyPlansView } from "@/components/policy-plans-view";
 import { exportToExcel, exportToPowerPoint, loadDefaultLogo } from "@/lib/export-utils";
-import { buildTenantContextFromOfflineExport, OfflineExportPayload } from "@/lib/offline-import";
+import { buildTenantContextFromOfflineExport, isAnalysisResultsExport, OfflineExportPayload } from "@/lib/offline-import";
 import { scopesFor } from "@/lib/msal-config";
+import { buildAnalysisExport } from "@/lib/analysis-export";
 import { RUN_STEPS, liveStepList, offlineStepList } from "@/lib/run-steps";
 import { RunProgress } from "@/components/run-progress";
 import { ScanComplete } from "@/components/scan-complete";
@@ -302,8 +303,7 @@ export default function Home() {
       const text = await file.text();
       const parsed = JSON.parse(text) as OfflineExportPayload;
 
-      const asAny = parsed as Record<string, unknown>;
-      if (asAny.policyResults !== undefined || asAny.findings !== undefined || asAny.overallScore !== undefined) {
+      if (isAnalysisResultsExport(parsed)) {
         throw new Error(
           "This looks like an analysis results export, not a raw policy export. " +
           "To use offline mode, export your policies directly from PowerShell using " +
@@ -336,7 +336,9 @@ export default function Home() {
 
   const exportResults = useCallback(() => {
     if (!result) return;
-    const exportData = { ...result, compositeScore: compositeScore ?? undefined };
+    const exportData = buildAnalysisExport(
+      result, context, compositeScore, cisResult, scorecard, personaResult, baselineGapResult,
+    );
     const blob = new Blob([JSON.stringify(exportData, null, 2)], {
       type: "application/json",
     });
@@ -346,7 +348,7 @@ export default function Home() {
     a.download = `ca-analysis-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-  }, [result, compositeScore]);
+  }, [result, compositeScore, context, cisResult, scorecard, personaResult, baselineGapResult]);
 
   const completionPanel =
     completion && result ? (
