@@ -36,6 +36,11 @@ export interface OfflineExportPayload {
   signInAppsTruncated?: boolean;
 }
 
+export function isAnalysisResultsExport(value: OfflineExportPayload): boolean {
+  const record = value as Record<string, unknown>;
+  return record.policyResults !== undefined || record.findings !== undefined || record.overallScore !== undefined;
+}
+
 function asArray(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [];
 }
