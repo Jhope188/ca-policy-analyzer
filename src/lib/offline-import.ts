@@ -7,6 +7,7 @@ import {
   ServicePrincipal,
   TenantContext,
   TenantLicenses,
+  LicenseSource,
   UnregisteredSignInApp,
   UnregisteredSignInAppsResult,
   SignInEventType,
@@ -598,6 +599,11 @@ export function buildTenantContextFromOfflineExport(
     : unwrapCollection(normalized.subscribedSkus).length > 0
       ? inferLicensesFromSubscribedSkus(unwrapCollection(normalized.subscribedSkus))
       : inferLicensesFromPolicies(policies);
+  const licenseSource: LicenseSource = normalized.licenses
+    ? "exportFlags"
+    : unwrapCollection(normalized.subscribedSkus).length > 0
+      ? "subscribedSkus"
+      : "inferred";
 
   const signInAppsRaw = normalized.signInApps;
   const unregisteredSignInApps = Array.isArray(signInAppsRaw)
@@ -616,6 +622,7 @@ export function buildTenantContextFromOfflineExport(
     servicePrincipals,
     directoryObjects,
     licenses,
+    licenseSource,
     authStrengthPolicies,
     unregisteredSignInApps,
     conditionalAccessSettings: normalizeConditionalAccessSettings(normalized.conditionalAccessSettings),
