@@ -1,65 +1,178 @@
 @import "tailwindcss";
 
+/* Theme is a class on <html> ("light" | "dark"), set before paint by the
+   inline script in layout.tsx from the saved choice (Auto/Light/Dark). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ── CA Editorial tokens ─────────────────────────────────────────────────
+   Graphite surfaces, petrol accent. Every colour in the app resolves to one
+   of these, so light and dark are one variable swap. */
 :root {
-  --background: #17171a;
-  --foreground: #f3f4f6;
-  --color-gray-950: #17171a;
-  --color-gray-900: #222225;
-  --color-gray-800: #313136;
-  --color-gray-700: #45454c;
+  --bg: #f5f5f7;
+  --panel: #ffffff;
+  --raised: #ededf0;
+  --ink: #1d1d1f;
+  --ink2: #3a3a40;
+  --muted: #5e5e66;
+  --line: #dcdce0;
+  --line2: #a9a9b0;
+  --acc: #174b63;
+  --acc2: #103b50;
+  --onacc: #ffffff;
+  --soft: #e3edf2;
+  --info: #2e5c8a;
+  --green: #23723a;
+  --red: #b52c35;
+  --amber: #875200;
+  --orange: #a3400e;
+  --violet: #6b3fa0;
+  --b-on: #2f8a4a;
+  --b-ro: #e2801f;
+  --b-off: #b52c35;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #1c1c1e;
+  --panel: #242426;
+  --raised: #303033;
+  --ink: #f5f5f7;
+  --ink2: #dcdce0;
+  --muted: #b0b0b8;
+  --line: #444448;
+  --line2: #6a6a72;
+  --acc: #9ec1d0;
+  --acc2: #b9d2dc;
+  --onacc: #111315;
+  --soft: #24363f;
+  --info: #a9c6ec;
+  --green: #98dbaa;
+  --red: #ffabb0;
+  --amber: #f3c27a;
+  --orange: #ffb68a;
+  --violet: #cdb5f0;
+  --b-on: #6fcf8a;
+  --b-ro: #f5a35c;
+  --b-off: #ff7a82;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: var(--font-onest), "Avenir Next", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Semantic names for new markup. */
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-ink2: var(--ink2);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line2: var(--line2);
+  --color-acc: var(--acc);
+  --color-acc2: var(--acc2);
+  --color-onacc: var(--onacc);
+  --color-soft: var(--soft);
+  --color-sev-critical: var(--red);
+  --color-sev-high: var(--orange);
+  --color-sev-medium: var(--amber);
+  --color-sev-low: var(--info);
+  --color-good: var(--green);
+  --color-b-on: var(--b-on);
+  --color-b-ro: var(--b-ro);
+  --color-b-off: var(--b-off);
+
+  /* Legacy ramp: the views were written for a dark gray ramp. Mapping it onto
+     the tokens keeps every view working in both themes (950 = page, 900 =
+     panel, 800 = raised, 700 = line, 400/500 = muted text, 100 = ink). */
+  --color-white: var(--ink);
+  --color-gray-50: var(--ink); --color-gray-100: var(--ink); --color-gray-200: var(--ink2); --color-gray-300: var(--ink2);
+  --color-gray-400: var(--muted); --color-gray-500: var(--muted); --color-gray-600: var(--line2);
+  --color-gray-700: var(--line); --color-gray-800: var(--raised); --color-gray-900: var(--panel); --color-gray-950: var(--bg);
+
+  /* Status hues collapse onto one token each; tints use opacity modifiers. */
+  --color-red-50: var(--red); --color-red-100: var(--red); --color-red-200: var(--red); --color-red-300: var(--red); --color-red-400: var(--red); --color-red-500: var(--red); --color-red-600: var(--red); --color-red-700: var(--red); --color-red-800: var(--red); --color-red-900: var(--red); --color-red-950: var(--red);
+  --color-rose-50: var(--red); --color-rose-100: var(--red); --color-rose-200: var(--red); --color-rose-300: var(--red); --color-rose-400: var(--red); --color-rose-500: var(--red); --color-rose-600: var(--red); --color-rose-700: var(--red); --color-rose-800: var(--red); --color-rose-900: var(--red); --color-rose-950: var(--red);
+  --color-pink-50: var(--red); --color-pink-100: var(--red); --color-pink-200: var(--red); --color-pink-300: var(--red); --color-pink-400: var(--red); --color-pink-500: var(--red); --color-pink-600: var(--red); --color-pink-700: var(--red); --color-pink-800: var(--red); --color-pink-900: var(--red); --color-pink-950: var(--red);
+  --color-orange-50: var(--orange); --color-orange-100: var(--orange); --color-orange-200: var(--orange); --color-orange-300: var(--orange); --color-orange-400: var(--orange); --color-orange-500: var(--orange); --color-orange-600: var(--orange); --color-orange-700: var(--orange); --color-orange-800: var(--orange); --color-orange-900: var(--orange); --color-orange-950: var(--orange);
+  --color-amber-50: var(--amber); --color-amber-100: var(--amber); --color-amber-200: var(--amber); --color-amber-300: var(--amber); --color-amber-400: var(--amber); --color-amber-500: var(--amber); --color-amber-600: var(--amber); --color-amber-700: var(--amber); --color-amber-800: var(--amber); --color-amber-900: var(--amber); --color-amber-950: var(--amber);
+  --color-yellow-50: var(--amber); --color-yellow-100: var(--amber); --color-yellow-200: var(--amber); --color-yellow-300: var(--amber); --color-yellow-400: var(--amber); --color-yellow-500: var(--amber); --color-yellow-600: var(--amber); --color-yellow-700: var(--amber); --color-yellow-800: var(--amber); --color-yellow-900: var(--amber); --color-yellow-950: var(--amber);
+  --color-green-50: var(--green); --color-green-100: var(--green); --color-green-200: var(--green); --color-green-300: var(--green); --color-green-400: var(--green); --color-green-500: var(--green); --color-green-600: var(--green); --color-green-700: var(--green); --color-green-800: var(--green); --color-green-900: var(--green); --color-green-950: var(--green);
+  --color-emerald-50: var(--green); --color-emerald-100: var(--green); --color-emerald-200: var(--green); --color-emerald-300: var(--green); --color-emerald-400: var(--green); --color-emerald-500: var(--green); --color-emerald-600: var(--green); --color-emerald-700: var(--green); --color-emerald-800: var(--green); --color-emerald-900: var(--green); --color-emerald-950: var(--green);
+  --color-lime-50: var(--green); --color-lime-100: var(--green); --color-lime-200: var(--green); --color-lime-300: var(--green); --color-lime-400: var(--green); --color-lime-500: var(--green); --color-lime-600: var(--green); --color-lime-700: var(--green); --color-lime-800: var(--green); --color-lime-900: var(--green); --color-lime-950: var(--green);
+  --color-blue-50: var(--info); --color-blue-100: var(--info); --color-blue-200: var(--info); --color-blue-300: var(--info); --color-blue-400: var(--info); --color-blue-500: var(--info); --color-blue-600: var(--info); --color-blue-700: var(--info); --color-blue-800: var(--info); --color-blue-900: var(--info); --color-blue-950: var(--info);
+  --color-sky-50: var(--info); --color-sky-100: var(--info); --color-sky-200: var(--info); --color-sky-300: var(--info); --color-sky-400: var(--info); --color-sky-500: var(--info); --color-sky-600: var(--info); --color-sky-700: var(--info); --color-sky-800: var(--info); --color-sky-900: var(--info); --color-sky-950: var(--info);
+  --color-indigo-50: var(--info); --color-indigo-100: var(--info); --color-indigo-200: var(--info); --color-indigo-300: var(--info); --color-indigo-400: var(--info); --color-indigo-500: var(--info); --color-indigo-600: var(--info); --color-indigo-700: var(--info); --color-indigo-800: var(--info); --color-indigo-900: var(--info); --color-indigo-950: var(--info);
+  --color-teal-50: var(--acc); --color-teal-100: var(--acc); --color-teal-200: var(--acc); --color-teal-300: var(--acc); --color-teal-400: var(--acc); --color-teal-500: var(--acc); --color-teal-600: var(--acc); --color-teal-700: var(--acc); --color-teal-800: var(--acc); --color-teal-900: var(--acc); --color-teal-950: var(--acc);
+  --color-cyan-50: var(--acc); --color-cyan-100: var(--acc); --color-cyan-200: var(--acc); --color-cyan-300: var(--acc); --color-cyan-400: var(--acc); --color-cyan-500: var(--acc); --color-cyan-600: var(--acc); --color-cyan-700: var(--acc); --color-cyan-800: var(--acc); --color-cyan-900: var(--acc); --color-cyan-950: var(--acc);
+  --color-violet-50: var(--violet); --color-violet-100: var(--violet); --color-violet-200: var(--violet); --color-violet-300: var(--violet); --color-violet-400: var(--violet); --color-violet-500: var(--violet); --color-violet-600: var(--violet); --color-violet-700: var(--violet); --color-violet-800: var(--violet); --color-violet-900: var(--violet); --color-violet-950: var(--violet);
+  --color-purple-50: var(--violet); --color-purple-100: var(--violet); --color-purple-200: var(--violet); --color-purple-300: var(--violet); --color-purple-400: var(--violet); --color-purple-500: var(--violet); --color-purple-600: var(--violet); --color-purple-700: var(--violet); --color-purple-800: var(--violet); --color-purple-900: var(--violet); --color-purple-950: var(--violet);
+}
+
+/* Touch targets: every control is at least 44px, so the older compact views
+   meet the same bar as the redesigned shell without restyling each button.
+   Utilities (min-h-*) still win, they live in a later layer. */
+@layer base {
+  button,
+  select,
+  summary,
+  [role="button"],
+  [role="switch"],
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]) {
+    min-height: 2.75rem;
+  }
+  button,
+  [role="button"],
+  [role="switch"] {
+    min-width: 2.75rem;
+  }
+}
+
+html {
+  background: var(--bg);
+  color: var(--ink);
 }
 
 body {
-  color: var(--foreground);
-  background: var(--background);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
+:focus-visible {
+  outline: 3px solid var(--acc);
+  outline-offset: 2px;
 }
 
-::-webkit-scrollbar-track {
-  background: #222225;
+/* Long policy names and GUIDs wrap instead of overflowing or being cut off. */
+body {
+  overflow-wrap: anywhere;
 }
 
-::-webkit-scrollbar-thumb {
-  background: #45454c;
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #606068;
-}
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--panel); }
+::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--line2); }
 
 /* Hide scrollbar for horizontal tab strip on mobile */
-.scrollbar-hide {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-.scrollbar-hide::-webkit-scrollbar {
-  display: none;
-}
+.scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+.scrollbar-hide::-webkit-scrollbar { display: none; }
 
 /* Staged reveal for the scan-complete panel. Stagger with an inline
    animation-delay on each child. */
 @keyframes rk-rise {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
 }
-
-.rk-rise {
-  animation: rk-rise 0.45s ease both;
-}
+.rk-rise { animation: rk-rise 0.45s ease both; }
 
 @media (prefers-reduced-motion: reduce) {
-  .rk-rise {
-    animation: none;
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
