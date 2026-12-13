@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { createContext, useContext, useState } from "react";
 import {
   TemplateAnalysisResult,
   TemplateMatch,
@@ -35,6 +35,14 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import type { PlanVisualizerContext } from "@/lib/policy-plan-visualizer";
+import type { GuidResolverMaps } from "@/lib/role-names";
+import { TemplateConfig } from "./template-config";
+
+/** Tenant lookups for naming locations, apps, roles and groups in a template's configuration. */
+const TemplateLookups = createContext<{ context: PlanVisualizerContext; resolverMaps?: GuidResolverMaps }>({
+  context: { namedLocations: [], servicePrincipals: new Map() },
+});
 
 // ─── Props ───────────────────────────────────────────────────────────────────
 
@@ -51,6 +59,8 @@ interface TemplatesViewProps {
   onCategoryFilterChange?: (v: TemplateCategory | null) => void;
   /** Status filter to open with (dashboard deep links). */
   initialStatus?: MatchStatus | "all";
+  /** Tenant lookups so a template's configuration shows names instead of GUIDs. */
+  lookups?: { context: PlanVisualizerContext; resolverMaps?: GuidResolverMaps };
 }
 
 // ─── Status Badge ────────────────────────────────────────────────────────────
@@ -91,6 +101,7 @@ function PriorityBadge({ priority }: { priority: TemplatePriority }) {
 
 function TemplateCard({ match }: { match: TemplateMatch }) {
   const [expanded, setExpanded] = useState(false);
+  const lookups = useContext(TemplateLookups);
   const t = match.template;
 
   const handleExport = () => {
@@ -120,7 +131,8 @@ function TemplateCard({ match }: { match: TemplateMatch }) {
       {/* Header */}
       <button
         onClick={() => setExpanded(!expanded)}
-        className="flex w-full items-center justify-between gap-3 p-4 text-left"
+        aria-expanded={expanded}
+        className="flex w-full flex-wrap items-center justify-between gap-3 p-4 text-left"
       >
         <div className="flex items-center gap-3 min-w-0">
           {expanded ? (
@@ -158,6 +170,8 @@ function TemplateCard({ match }: { match: TemplateMatch }) {
             </h5>
             <p className="text-sm text-gray-300">{t.rationale}</p>
           </div>
+
+          <TemplateConfig policy={t.deploymentJson} context={lookups.context} resolverMaps={lookups.resolverMaps} />
 
           {/* Prerequisites */}
           {t.prerequisites && (
@@ -558,6 +572,7 @@ export function TemplatesView({
   categoryFilter: categoryFilterProp,
   onCategoryFilterChange,
   initialStatus = "all",
+  lookups,
 }: TemplatesViewProps) {
   const [statusFilter, setStatusFilter] = useState<MatchStatus | "all">(initialStatus);
   const [categoryFilterInternal, setCategoryFilterInternal] = useState<TemplateCategory | null>(null);
@@ -658,6 +673,7 @@ export function TemplatesView({
   };
 
   return (
+    <TemplateLookups.Provider value={lookups ?? { context: { namedLocations: [], servicePrincipals: new Map() } }}>
     <div className="space-y-6">
       {/* Summary Header */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -967,5 +983,6 @@ export function TemplatesView({
         )}
       </div>
     </div>
+    </TemplateLookups.Provider>
   );
 }

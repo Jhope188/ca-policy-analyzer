@@ -662,7 +662,7 @@ export default function Home() {
           />
         )}
         {activeTab === "templates" && templateResult && (
-          <TemplatesView key={navKey} result={templateResult} customRepoDisplay={customRepoDisplay} onLoadGitHub={handleLoadGitHub} onResetTemplates={handleResetTemplates} categoryFilter={baselineCategory} onCategoryFilterChange={setBaselineCategory} initialStatus={tabFilter as MatchStatus | undefined} />
+          <TemplatesView key={navKey} result={templateResult} customRepoDisplay={customRepoDisplay} onLoadGitHub={handleLoadGitHub} onResetTemplates={handleResetTemplates} categoryFilter={baselineCategory} onCategoryFilterChange={setBaselineCategory} initialStatus={tabFilter as MatchStatus | undefined} lookups={context ? { context: { namedLocations: context.namedLocations, servicePrincipals: context.servicePrincipals }, resolverMaps: { directoryObjects: context.directoryObjects, servicePrincipals: context.servicePrincipals } } : undefined} />
         )}
         {activeTab === "baseline" && baselineGapResult && (
           <BaselineGapView result={baselineGapResult} baselineLabel={baselineCategory === "lewis-barry" ? "Lewis Barry - Baseline" : (customRepoDisplay ?? "built-in template set")} templateResult={templateResult} />
