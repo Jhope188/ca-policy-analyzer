@@ -23,8 +23,8 @@
   --info: #2e5c8a;
   --green: #23723a;
   --red: #b52c35;
-  --amber: #875200;
-  --orange: #a3400e;
+  --amber: #7a4a00;
+  --orange: #8f370b;
   --violet: #6b3fa0;
   --b-on: #2f8a4a;
   --b-ro: #e2801f;
@@ -146,9 +146,11 @@ body {
   outline-offset: 2px;
 }
 
-/* Long policy names and GUIDs wrap instead of overflowing or being cut off. */
+/* Long policy names and GUIDs wrap instead of overflowing or being cut off.
+   break-word (not anywhere) so short words such as badge labels never split;
+   flex children that hold long names carry min-w-0 so they can shrink. */
 body {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 ::-webkit-scrollbar { width: 8px; height: 8px; }

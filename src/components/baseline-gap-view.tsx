@@ -127,7 +127,7 @@ function PersonaBucketCard({
     <div className="rounded-xl border border-gray-800 bg-gray-900">
       <button
         onClick={() => setOpen((o) => !o)}
-        className="flex w-full items-center justify-between gap-3 p-4 text-left"
+        className="flex w-full flex-wrap items-center justify-between gap-3 p-4 text-left"
       >
         <div className="flex items-center gap-3">
           {open ? (
@@ -143,7 +143,7 @@ function PersonaBucketCard({
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
           {bucket.missingCount > 0 && (
             <span className="rounded bg-rose-500/10 px-2 py-0.5 text-rose-300">
               {bucket.missingCount} missing
@@ -269,7 +269,7 @@ export function BaselineGapView({ result, baselineLabel, templateResult }: Props
               "rounded-md border p-3 text-left transition-colors",
               active.has("missing")
                 ? "border-rose-500/40 bg-rose-500/10"
-                : "border-gray-800 bg-gray-950 opacity-50 hover:opacity-75"
+                : "border-dashed border-gray-700 bg-gray-950 hover:border-gray-600"
             )}
           >
             <div className="text-xl font-bold text-rose-400 tabular-nums">
@@ -283,7 +283,7 @@ export function BaselineGapView({ result, baselineLabel, templateResult }: Props
               "rounded-md border p-3 text-left transition-colors",
               active.has("drift")
                 ? "border-amber-500/40 bg-amber-500/10"
-                : "border-gray-800 bg-gray-950 opacity-50 hover:opacity-75"
+                : "border-dashed border-gray-700 bg-gray-950 hover:border-gray-600"
             )}
           >
             <div className="text-xl font-bold text-amber-400 tabular-nums">
@@ -297,7 +297,7 @@ export function BaselineGapView({ result, baselineLabel, templateResult }: Props
               "rounded-md border p-3 text-left transition-colors",
               active.has("tenant-only")
                 ? "border-sky-500/40 bg-sky-500/10"
-                : "border-gray-800 bg-gray-950 opacity-50 hover:opacity-75"
+                : "border-dashed border-gray-700 bg-gray-950 hover:border-gray-600"
             )}
           >
             <div className="text-xl font-bold text-sky-400 tabular-nums">

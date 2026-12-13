@@ -339,9 +339,9 @@ export function buildDashboard(input: DashInput) {
   const personaRows = (personas?.rows ?? []).filter((r) => r.status !== "n/a");
   const fullPersonas = personaRows.filter((r) => r.status === "present").length;
   if (fullPersonas) strong.push(row("Personas fully covered", `${fullPersonas} of ${personaRows.length}`, { tab: "personas" }));
-  for (const r of personaRows.filter((r) => r.status !== "present")) {
-    atRisk.push(row(shortPersona(PERSONA_META[r.persona].label), `${r.score}% covered`, { tab: "personas" }));
-  }
+  // One row for the gap; the persona grid under step 3 already lists each one.
+  if (personaRows.length - fullPersonas)
+    atRisk.push(row("Personas not fully covered", `${personaRows.length - fullPersonas} of ${personaRows.length}`, { tab: "personas" }));
 
   const learnChecks = new Set(result.exclusionFindings.map((e) => e.exclusion.id)).size;
   if (learnChecks) atRisk.push(row("Documented exclusions", plural(learnChecks, "check"), { tab: "ms-learn" }));

@@ -689,8 +689,10 @@ export default function Home() {
         )}
       </div>
 
-      {/* Export bar: sticky, and clear of the iPhone home indicator. */}
-      <div className="sticky bottom-0 z-30 border-t border-line bg-bg/95 backdrop-blur-md">
+      {/* Export bar: sticky from tablet width up, clear of the iPhone home
+          indicator. On phones its wrapped rows would cover a quarter of the
+          screen, so there it sits at the end of the page instead. */}
+      <div className="border-t border-line bg-bg/95 backdrop-blur-md sm:sticky sm:bottom-0 sm:z-30">
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-2.5 px-[max(1rem,env(safe-area-inset-left))] pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 sm:px-8">
           <span className="min-w-0 flex-[1_1_240px] text-[13px] text-muted">
             {tenantName}

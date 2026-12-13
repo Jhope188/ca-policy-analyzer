@@ -113,7 +113,7 @@ function TemplateCard({ match }: { match: TemplateMatch }) {
           : match.status === "partial"
             ? "border-amber-800/50"
             : match.status === "not-applicable"
-              ? "border-gray-800/50 opacity-60"
+              ? "border-dashed border-gray-700 bg-gray-950"
               : "border-gray-800"
       )}
     >
@@ -374,7 +374,7 @@ function PersonaGroupSection({
     <div className="space-y-3">
       <button
         onClick={() => setCollapsed(!collapsed)}
-        className="flex w-full items-center justify-between"
+        className="flex w-full flex-wrap items-center justify-between gap-2"
       >
         <div className="flex items-center gap-2">
           <span className="text-lg">{meta.emoji}</span>
@@ -428,7 +428,7 @@ function PrefixGroupSection({
     <div className="space-y-3">
       <button
         onClick={() => setCollapsed(!collapsed)}
-        className="flex w-full items-center justify-between"
+        className="flex w-full flex-wrap items-center justify-between gap-2"
       >
         <div className="flex items-center gap-2">
           <ClipboardList aria-hidden="true" className="h-5 w-5 text-gray-400" />
@@ -487,7 +487,7 @@ function CategorySection({
     <div className="space-y-3">
       <button
         onClick={() => setCollapsed(!collapsed)}
-        className="flex w-full items-center justify-between"
+        className="flex w-full flex-wrap items-center justify-between gap-2"
       >
         <div className="flex items-center gap-2">
           <span className="text-lg">{meta.icon}</span>
@@ -704,7 +704,7 @@ export function TemplatesView({
                   href={`https://github.com/${customRepoDisplay}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-blue-400 hover:text-blue-300 underline"
+                  className="inline-flex min-h-11 items-center text-blue-400 underline hover:text-blue-300"
                 >
                   {customRepoDisplay}
                 </a>
@@ -722,7 +722,7 @@ export function TemplatesView({
                   href="https://github.com/Jhope188/ConditionalAccessPolicies"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-blue-400 hover:text-blue-300 underline"
+                  className="inline-flex min-h-11 items-center text-blue-400 underline hover:text-blue-300"
                 >
                   Jhope188/ConditionalAccessPolicies
                 </a>
@@ -799,7 +799,7 @@ export function TemplatesView({
                   href="https://learn.microsoft.com/entra/identity/conditional-access/plan-conditional-access"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-blue-400 hover:text-blue-300 underline"
+                  className="inline-flex min-h-11 items-center text-blue-400 underline hover:text-blue-300"
                 >
                   Claus Jespersen&apos;s Zero Trust persona framework
                 </a>
@@ -831,7 +831,7 @@ export function TemplatesView({
                     href="https://conditionalaccess.uk/blog/some-policies-i-use-in-conditional-access/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-blue-400 hover:text-blue-300 underline"
+                    className="inline-flex min-h-11 items-center text-blue-400 underline hover:text-blue-300"
                   >
                     conditionalaccess.uk
                   </a>

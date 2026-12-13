@@ -146,7 +146,7 @@ function PersonaCard({ row }: { row: PersonaCoverageRow }) {
     <Card>
       <button
         onClick={() => setOpen((o) => !o)}
-        className="flex w-full items-center justify-between gap-3 text-left"
+        className="flex w-full flex-wrap items-center justify-between gap-3 text-left"
       >
         <div className="flex min-w-0 items-center gap-3">
           {open ? (
@@ -269,12 +269,12 @@ export function PersonaView({ result }: PersonaViewProps) {
               </p>
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-4 text-center">
+          <div className="flex flex-wrap gap-x-6 gap-y-2 text-center">
             <div>
               <div className="text-2xl font-bold text-emerald-400">
                 {presentCount}
               </div>
-              <div className="text-xs uppercase tracking-wider text-gray-500">
+              <div className="whitespace-nowrap text-xs uppercase tracking-wider text-gray-500">
                 Present
               </div>
             </div>
@@ -282,7 +282,7 @@ export function PersonaView({ result }: PersonaViewProps) {
               <div className="text-2xl font-bold text-amber-400">
                 {partialCount}
               </div>
-              <div className="text-xs uppercase tracking-wider text-gray-500">
+              <div className="whitespace-nowrap text-xs uppercase tracking-wider text-gray-500">
                 Report-only
               </div>
             </div>
@@ -290,7 +290,7 @@ export function PersonaView({ result }: PersonaViewProps) {
               <div className="text-2xl font-bold text-rose-400">
                 {missingCount}
               </div>
-              <div className="text-xs uppercase tracking-wider text-gray-500">
+              <div className="whitespace-nowrap text-xs uppercase tracking-wider text-gray-500">
                 Missing
               </div>
             </div>

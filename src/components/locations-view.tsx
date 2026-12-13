@@ -613,7 +613,7 @@ export function LocationsView({ result }: { result: LocationAnalysisResult }) {
             </button>
 
             {/* Type filter */}
-            <div className="flex gap-1">
+            <div className="flex flex-wrap gap-1">
               {(
                 [
                   { key: "all", label: "All Types" },
@@ -638,7 +638,7 @@ export function LocationsView({ result }: { result: LocationAnalysisResult }) {
             </div>
 
             {/* Trust filter */}
-            <div className="flex gap-1">
+            <div className="flex flex-wrap gap-1">
               {(
                 [
                   { key: "all", label: "Any Trust" },

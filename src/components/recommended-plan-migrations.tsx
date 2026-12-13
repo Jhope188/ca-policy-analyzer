@@ -318,14 +318,14 @@ function MicrosoftManagedSection({
 
 function ModeToggle({ mode, onChange }: { mode: GroupingMode; onChange: (mode: GroupingMode) => void }) {
   return (
-    <div className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-gray-800 bg-gray-900 p-1">
+    <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-gray-800 bg-gray-900 p-1">
       {(Object.keys(MODE_LABEL) as GroupingMode[]).map((m) => (
         <button
           key={m}
           type="button"
           onClick={() => onChange(m)}
           className={cn(
-            "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
+            "whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
             mode === m ? "bg-indigo-500/20 text-indigo-300" : "text-gray-500 hover:text-gray-300"
           )}
         >

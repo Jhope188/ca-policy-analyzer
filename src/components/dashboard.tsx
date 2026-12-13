@@ -395,11 +395,11 @@ export function Dashboard({
           {m.personaScore !== null && m.personaMini.length > 0 && (
             <>
               <div className={cn(cap, "mb-2 mt-5")}>Persona coverage · {m.personaScore}%</div>
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-x-4 gap-y-1.5">
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-x-4 gap-y-1.5">
                 {m.personaMini.map((p) => (
                   <div key={p.key} className="flex items-baseline justify-between gap-2 text-xs">
                     <span className="text-muted">{p.name}</span>
-                    <span className={cn("font-semibold", p.na ? "text-muted" : TONE_TEXT[tone(p.score)])}>
+                    <span className={cn("whitespace-nowrap font-semibold", p.na ? "text-muted" : TONE_TEXT[tone(p.score)])}>
                       {p.na ? "N/A" : `${p.score}%`}
                     </span>
                   </div>

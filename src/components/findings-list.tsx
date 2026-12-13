@@ -908,7 +908,7 @@ function CategorySection({
     <div className="space-y-2">
       <button
         onClick={() => setOpen(!open)}
-        className="flex w-full items-center gap-2 py-1 text-left group"
+        className="flex w-full flex-wrap items-center gap-2 py-1 text-left group"
       >
         {open ? (
           <ChevronDown className="h-4 w-4 text-gray-500" />
@@ -1080,7 +1080,7 @@ export function FindingsList({
             type, showing affected policies
           </p>
         </div>
-        <div className="flex gap-1">
+        <div className="flex flex-wrap gap-1">
           {[
             { key: "all", label: "All" },
             {
@@ -1102,7 +1102,7 @@ export function FindingsList({
                 key={f.key}
                 onClick={() => setFilter(f.key)}
                 className={cn(
-                  "rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
+                  "whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
                   filter === f.key
                     ? "bg-acc text-onacc"
                     : "bg-gray-800 text-gray-400 hover:text-white"

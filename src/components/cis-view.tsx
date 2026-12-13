@@ -89,7 +89,7 @@ function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
           : result.status === "fail"
             ? "border-red-800/50"
             : result.status === "not-applicable"
-              ? "border-gray-800/50 opacity-60"
+              ? "border-dashed border-gray-700 bg-gray-950"
               : "border-gray-800"
       )}
     >
@@ -578,7 +578,7 @@ export function CISView({ result, initialStatus = "all" }: CISViewProps) {
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-4">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Filter className="h-4 w-4 text-gray-500" />
           <span className="text-xs text-gray-500">Status:</span>
           {(["all", "pass", "fail", "manual", "not-applicable"] as const).map((f) => (
