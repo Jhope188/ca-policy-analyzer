@@ -334,7 +334,7 @@ export function Dashboard({
           </div>
         </Step>
 
-        <Step n="02" title="What holds up" sub="Areas that already meet the baseline." index={1}>
+        <Step n="02" title="What holds up" sub="What already passes the checks." index={1}>
           {m.strong.length === 0 && <p className="text-sm text-muted">Nothing passes yet.</p>}
           {m.strong.map((r) => (
             <QuietRow key={r.label} row={r} onNavigate={onNavigate} />
@@ -388,7 +388,7 @@ export function Dashboard({
           )}
         </Step>
 
-        <Step n="03" title="Where the risk is" sub="Gaps that pull the score down." index={2}>
+        <Step n="03" title="Where the risk is" sub="Gaps the checks found." index={2}>
           {m.atRisk.map((r) => (
             <QuietRow key={r.label} row={r} onNavigate={onNavigate} />
           ))}
