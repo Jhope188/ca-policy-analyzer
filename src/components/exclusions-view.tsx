@@ -348,7 +348,7 @@ export function ExclusionsView({ findings }: ExclusionsViewProps) {
                       href={group.exclusion.docUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-xs text-blue-400 hover:text-blue-300 transition-colors"
+                      className="inline-flex min-h-11 items-center gap-1.5 text-xs text-blue-400 hover:text-blue-300 transition-colors"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
                       View Microsoft Learn Documentation

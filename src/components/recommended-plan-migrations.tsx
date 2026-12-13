@@ -127,7 +127,7 @@ function RolloutPanel({ recommendation }: { recommendation: PlanMigrationRecomme
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="flex w-full items-center gap-2 p-2.5 text-left"
+        className="flex w-full flex-wrap items-center gap-2 p-2.5 text-left"
       >
         {open ? (
           <ChevronDown className="h-3.5 w-3.5 shrink-0 text-gray-500" />

@@ -170,7 +170,7 @@ function WarningCard({ warning }: { warning: LocationWarning }) {
           <p className="text-xs text-gray-400">{warning.detail}</p>
           <div className="flex items-start gap-2 rounded-md bg-blue-500/5 border border-blue-500/10 p-2">
             <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-blue-400" />
-            <p className="text-xs text-blue-300">{warning.recommendation}</p>
+            <p className="min-w-0 text-xs text-blue-300 [overflow-wrap:anywhere]">{warning.recommendation}</p>
           </div>
         </div>
       )}
@@ -299,7 +299,7 @@ function LocationCard({ analysis }: { analysis: LocationAnalysis }) {
               <table className="w-full text-xs">
                 <tbody>
                   <tr className="border-b border-gray-800">
-                    <td className="px-3 py-1.5 text-gray-500 font-medium whitespace-nowrap w-36 bg-gray-900/50">
+                    <td className="px-3 py-1.5 text-gray-500 font-medium w-[40%] sm:w-36 sm:whitespace-nowrap bg-gray-900/50">
                       Type
                     </td>
                     <td className="px-3 py-1.5 text-gray-300">{locType}</td>
@@ -307,7 +307,7 @@ function LocationCard({ analysis }: { analysis: LocationAnalysis }) {
                   {/* Trust row - only meaningful for IP-range locations */}
                   {loc["@odata.type"] !== "#microsoft.graph.countryNamedLocation" && (
                     <tr className="border-b border-gray-800">
-                      <td className="px-3 py-1.5 text-gray-500 font-medium whitespace-nowrap w-36 bg-gray-900/50">
+                      <td className="px-3 py-1.5 text-gray-500 font-medium w-[40%] sm:w-36 sm:whitespace-nowrap bg-gray-900/50">
                         Trusted
                       </td>
                       <td className="px-3 py-1.5 text-gray-300">
@@ -319,7 +319,7 @@ function LocationCard({ analysis }: { analysis: LocationAnalysis }) {
                     "#microsoft.graph.countryNamedLocation" && (
                     <>
                       <tr className="border-b border-gray-800">
-                        <td className="px-3 py-1.5 text-gray-500 font-medium whitespace-nowrap w-36 bg-gray-900/50">
+                        <td className="px-3 py-1.5 text-gray-500 font-medium w-[40%] sm:w-36 sm:whitespace-nowrap bg-gray-900/50">
                           Countries
                         </td>
                         <td className="px-3 py-1.5 text-gray-300">
@@ -327,7 +327,7 @@ function LocationCard({ analysis }: { analysis: LocationAnalysis }) {
                         </td>
                       </tr>
                       <tr className="border-b border-gray-800">
-                        <td className="px-3 py-1.5 text-gray-500 font-medium whitespace-nowrap w-36 bg-gray-900/50">
+                        <td className="px-3 py-1.5 text-gray-500 font-medium w-[40%] sm:w-36 sm:whitespace-nowrap bg-gray-900/50">
                           Lookup method
                         </td>
                         <td className="px-3 py-1.5 text-gray-300">
@@ -339,7 +339,7 @@ function LocationCard({ analysis }: { analysis: LocationAnalysis }) {
                         </td>
                       </tr>
                       <tr className="border-b border-gray-800">
-                        <td className="px-3 py-1.5 text-gray-500 font-medium whitespace-nowrap w-36 bg-gray-900/50">
+                        <td className="px-3 py-1.5 text-gray-500 font-medium w-[40%] sm:w-36 sm:whitespace-nowrap bg-gray-900/50">
                           Include unknown
                         </td>
                         <td className={cn(
@@ -355,10 +355,10 @@ function LocationCard({ analysis }: { analysis: LocationAnalysis }) {
                     "#microsoft.graph.ipNamedLocation" &&
                     loc.ipRanges && (
                       <tr className="border-b border-gray-800">
-                        <td className="px-3 py-1.5 text-gray-500 font-medium whitespace-nowrap w-36 bg-gray-900/50">
+                        <td className="px-3 py-1.5 text-gray-500 font-medium w-[40%] sm:w-36 sm:whitespace-nowrap bg-gray-900/50">
                           IP Ranges
                         </td>
-                        <td className="px-3 py-1.5 text-gray-300 break-all">
+                        <td className="px-3 py-1.5 text-gray-300 [overflow-wrap:anywhere]">
                           {loc.ipRanges
                             .map((r) => r.cidrAddress)
                             .join(", ")}
@@ -366,10 +366,10 @@ function LocationCard({ analysis }: { analysis: LocationAnalysis }) {
                       </tr>
                     )}
                   <tr>
-                    <td className="px-3 py-1.5 text-gray-500 font-medium whitespace-nowrap w-36 bg-gray-900/50">
+                    <td className="px-3 py-1.5 text-gray-500 font-medium w-[40%] sm:w-36 sm:whitespace-nowrap bg-gray-900/50">
                       ID
                     </td>
-                    <td className="px-3 py-1.5 text-gray-500 font-mono break-all">
+                    <td className="px-3 py-1.5 text-gray-500 font-mono [overflow-wrap:anywhere]">
                       {loc.id}
                     </td>
                   </tr>

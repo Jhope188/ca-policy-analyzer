@@ -209,14 +209,14 @@ function ExcludedAppRow({ app }: { app: ExcludedAppDetail }) {
     <div className="rounded-md border border-gray-800 bg-gray-900/60">
       <button
         onClick={() => setOpen(!open)}
-        className="flex w-full items-center gap-2 p-2.5 text-left hover:bg-gray-800/30 transition-colors"
+        className="flex w-full flex-wrap items-center gap-2 p-2.5 text-left hover:bg-gray-800/30 transition-colors"
       >
         {open ? (
           <ChevronDown className="h-3 w-3 text-gray-500 shrink-0" />
         ) : (
           <ChevronRight className="h-3 w-3 text-gray-500 shrink-0" />
         )}
-        <span className="text-xs font-medium text-gray-300 flex-1 min-w-0">
+        <span className="min-w-0 flex-[1_1_8rem] text-xs font-medium text-gray-300">
           {app.displayName}
         </span>
         <ExcludedAppBadge risk={app.risk} />
@@ -308,14 +308,14 @@ function DiscoveredAppRow({ app }: { app: DiscoveredAppDetail }) {
     <div className="rounded-md border border-gray-800 bg-gray-900/60">
       <button
         onClick={() => setOpen(!open)}
-        className="flex w-full items-center gap-2 p-2.5 text-left hover:bg-gray-800/30 transition-colors"
+        className="flex w-full flex-wrap items-center gap-2 p-2.5 text-left hover:bg-gray-800/30 transition-colors"
       >
         {open ? (
           <ChevronDown className="h-3 w-3 text-gray-500 shrink-0" />
         ) : (
           <ChevronRight className="h-3 w-3 text-gray-500 shrink-0" />
         )}
-        <span className="text-xs font-medium text-gray-300 flex-1 min-w-0">
+        <span className="min-w-0 flex-[1_1_8rem] text-xs font-medium text-gray-300">
           {app.displayName}
         </span>
         <span className="text-[10px] text-gray-500 tabular-nums">
@@ -355,7 +355,7 @@ function DiscoveredAppRow({ app }: { app: DiscoveredAppDetail }) {
               is what the endpoint gives by default. If it comes back empty this
               app signs in another way; add one clause to the filter to see the
               rest:
-              <code className="mt-1 block break-all font-mono text-[10px] text-gray-500">
+              <code className="mt-1 block [overflow-wrap:anywhere] font-mono text-[10px] text-gray-500">
                 and signInEventTypes/any(t: t eq
                 &apos;nonInteractiveUser&apos;)
               </code>
@@ -834,7 +834,7 @@ function FindingGroupCard({
           {/* Recommendation */}
           <div className="flex items-start gap-2 rounded-lg bg-blue-500/5 border border-blue-500/20 p-3">
             <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-blue-400" />
-            <p className="text-sm text-blue-300">{group.recommendation}</p>
+            <p className="min-w-0 text-sm text-blue-300 [overflow-wrap:anywhere]">{group.recommendation}</p>
           </div>
 
           {/* Affected policies */}
@@ -998,7 +998,7 @@ export function FindingCard({ finding }: { finding: Finding }) {
           </p>
           <div className="mt-3 flex items-start gap-2 rounded-lg bg-blue-500/5 border border-blue-500/20 p-3">
             <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-blue-400" />
-            <p className="text-sm text-blue-300">{finding.recommendation}</p>
+            <p className="min-w-0 text-sm text-blue-300 [overflow-wrap:anywhere]">{finding.recommendation}</p>
           </div>
           {finding.excludedApps && finding.excludedApps.length > 0 && (
             <div className="mt-3 space-y-2">

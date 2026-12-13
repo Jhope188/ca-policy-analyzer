@@ -258,10 +258,10 @@ function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
                           className={cn(
                             "text-[10px] px-1.5 py-0.5 rounded font-medium uppercase",
                             adv.severity === "critical"
-                              ? "bg-red-900/50 text-red-300"
+                              ? "bg-red-500/12 text-red-300"
                               : adv.severity === "warning"
-                                ? "bg-orange-900/50 text-orange-300"
-                                : "bg-blue-900/50 text-blue-300"
+                                ? "bg-orange-500/12 text-orange-300"
+                                : "bg-blue-500/12 text-blue-300"
                           )}
                         >
                           {adv.severity}
@@ -285,7 +285,7 @@ function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
                         href={adv.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs text-orange-400 hover:text-orange-300 mt-1"
+                        className="mt-1 inline-flex min-h-11 items-center gap-1 text-xs text-orange-400 hover:text-orange-300"
                       >
                         <ExternalLink className="h-3 w-3" />
                         View on DeltaPulse
@@ -311,7 +311,7 @@ function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
                     href={link.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-2 text-xs text-blue-400 hover:text-blue-300 transition-colors"
+                    className="flex min-h-11 items-center gap-2 text-xs text-blue-400 hover:text-blue-300 transition-colors"
                   >
                     <ExternalLink className="h-3 w-3 shrink-0" />
                     {link.label}

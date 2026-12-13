@@ -86,8 +86,8 @@ function UserConditions({
       <table className="w-full text-xs"><tbody>
         {rows.map(([label, value], index) => (
           <tr key={`${label}-${index}`} className="border-b border-gray-800 last:border-0">
-            <td className="w-36 whitespace-nowrap bg-gray-900/50 px-3 py-1.5 font-medium text-gray-500">{label}</td>
-            <td className="break-all px-3 py-1.5 text-gray-300">{value}</td>
+            <td className="w-[40%] sm:w-36 sm:whitespace-nowrap bg-gray-900/50 px-3 py-1.5 font-medium text-gray-500">{label}</td>
+            <td className="[overflow-wrap:anywhere] px-3 py-1.5 text-gray-300">{value}</td>
           </tr>
         ))}
       </tbody></table>
@@ -115,7 +115,7 @@ function ConflictNotice({ conflict }: { conflict: PlanRulePolicyConflict }) {
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="flex w-full items-center gap-2 p-2.5 text-left"
+        className="flex w-full flex-wrap items-center gap-2 p-2.5 text-left"
       >
         {open ? (
           <ChevronDown className="h-3.5 w-3.5 shrink-0 text-gray-500" />

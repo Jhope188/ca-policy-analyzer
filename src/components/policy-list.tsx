@@ -134,7 +134,7 @@ function FindingRow({ finding }: { finding: Finding }) {
           {/* Recommendation */}
           <div className="flex items-start gap-2 rounded-md bg-blue-500/5 border border-blue-500/10 p-2">
             <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-blue-400" />
-            <p className="text-xs text-blue-300">{finding.recommendation}</p>
+            <p className="min-w-0 text-xs text-blue-300 [overflow-wrap:anywhere]">{finding.recommendation}</p>
           </div>
 
           {/* Excluded app details with per-app descriptions */}
@@ -603,10 +603,10 @@ function PolicyCard({ result, resolverMaps, policySignInMatches }: { result: Pol
                     <tbody>
                       {rows.map(([label, value], index) => (
                         <tr key={`${label}-${index}`} className="border-b border-gray-800 last:border-0">
-                          <td className="px-3 py-1.5 text-gray-500 font-medium whitespace-nowrap w-36 bg-gray-900/50">
+                          <td className="px-3 py-1.5 text-gray-500 font-medium w-[40%] sm:w-36 sm:whitespace-nowrap bg-gray-900/50">
                             {label}
                           </td>
-                          <td className="px-3 py-1.5 text-gray-300 break-all">
+                          <td className="px-3 py-1.5 text-gray-300 [overflow-wrap:anywhere]">
                             {value}
                           </td>
                         </tr>
