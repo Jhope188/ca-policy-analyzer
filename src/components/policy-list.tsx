@@ -50,7 +50,7 @@ function PolicyFlowSection({
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-gray-600">{emptyText}</p>
+          <p className="text-sm text-gray-500">{emptyText}</p>
         )}
       </div>
     </div>
@@ -84,15 +84,15 @@ function ExcludedAppCard({ app }: { app: ExcludedAppDetail }) {
       </div>
       <div className="space-y-1">
         <div>
-          <span className="text-[10px] font-medium uppercase text-gray-600">What it does</span>
+          <span className="text-[10px] font-medium uppercase text-gray-500">What it does</span>
           <p className="text-xs text-gray-400">{app.purpose}</p>
         </div>
         <div>
-          <span className="text-[10px] font-medium uppercase text-gray-600">Why it&apos;s excluded</span>
+          <span className="text-[10px] font-medium uppercase text-gray-500">Why it&apos;s excluded</span>
           <p className="text-xs text-gray-400">{app.exclusionReason}</p>
         </div>
       </div>
-      <p className="text-[10px] text-gray-700 font-mono">{app.appId}</p>
+      <p className="text-[10px] text-gray-500 font-mono">{app.appId}</p>
     </div>
   );
 }
@@ -113,16 +113,16 @@ function FindingRow({ finding }: { finding: Finding }) {
         <div className="flex-1 min-w-0">
           <p className="text-sm text-gray-300">{finding.title}</p>
           {!open && (
-            <p className="mt-0.5 text-xs text-gray-500 line-clamp-2">
+            <p className="mt-0.5 text-xs text-gray-500">
               {finding.description}
             </p>
           )}
         </div>
         <div className="shrink-0 mt-0.5">
           {open ? (
-            <ChevronDown className="h-4 w-4 text-gray-600" />
+            <ChevronDown className="h-4 w-4 text-gray-500" />
           ) : (
-            <ChevronRight className="h-4 w-4 text-gray-600" />
+            <ChevronRight className="h-4 w-4 text-gray-500" />
           )}
         </div>
       </button>
@@ -210,14 +210,14 @@ function FindingsGrouped({ findings }: { findings: Finding[] }) {
             className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-gray-950/50 transition-colors"
           >
             {openGroups.has(g.severity) ? (
-              <ChevronDown className="h-3.5 w-3.5 text-gray-600" />
+              <ChevronDown className="h-3.5 w-3.5 text-gray-500" />
             ) : (
-              <ChevronRight className="h-3.5 w-3.5 text-gray-600" />
+              <ChevronRight className="h-3.5 w-3.5 text-gray-500" />
             )}
             <span className={cn("text-xs font-medium", g.color)}>
               {g.label}
             </span>
-            <span className="text-xs text-gray-600">
+            <span className="text-xs text-gray-500">
               ({g.findings.length})
             </span>
           </button>
@@ -322,7 +322,7 @@ export function PolicySignInMatchesSection({ policyId, policyName, result }: { p
         <div className="mt-2">
           {totalCount === 0 ? (
             <div className="rounded-lg border border-gray-800 py-4 text-center">
-              <p className="text-xs italic text-gray-600">
+              <p className="text-xs italic text-gray-500">
                 {incomplete
                   ? "No matches were found in the available scan results; the full period was not verified."
                   : `No blocked or report-only-flagged sign-ins found for this policy in the last ${POLICY_SIGNIN_WINDOW_DAYS} days.`}
@@ -343,7 +343,7 @@ export function PolicySignInMatchesSection({ policyId, policyName, result }: { p
                   The scan stopped early after {result.rowsScanned} sign-ins.
                 </p>
               ) : result.rowsScanned === 0 ? (
-                <p className="mt-1.5 px-3 text-[11px] text-gray-600">
+                <p className="mt-1.5 px-3 text-[11px] text-gray-500">
                   No sign-ins at all were returned for the last {POLICY_SIGNIN_WINDOW_DAYS} days - if you expect activity, check the account still has
                   AuditLog.Read.All consent and try again.
                 </p>
@@ -400,7 +400,7 @@ export function PolicySignInMatchesSection({ policyId, policyName, result }: { p
               {hiddenCount > 0
                 ? `View ${hiddenCount} more in Microsoft Graph Explorer`
                 : "View full sign-in logs in Microsoft Graph Explorer"}
-              <span className="text-gray-600">
+              <span className="text-gray-500">
                 — search for &ldquo;{policyName}&rdquo; in the results
               </span>
             </a>
@@ -442,7 +442,7 @@ function SignInMatchRow({ match, fallbackLogQueryUrl }: { match: PolicySignInMat
       <td className="px-3 py-1.5 text-gray-400">
         {match.failureReason ?? "—"}
         {match.failureDetail && (
-          <div className="mt-0.5 text-[10px] text-gray-600">{match.failureDetail}</div>
+          <div className="mt-0.5 text-[10px] text-gray-500">{match.failureDetail}</div>
         )}
       </td>
       <td className="px-3 py-1.5">
@@ -504,7 +504,7 @@ function PolicyCard({ result, resolverMaps, policySignInMatches }: { result: Pol
             >
               {visualization.state}
             </span>
-            <h3 className="text-sm font-semibold text-white truncate">
+            <h3 className="text-sm font-semibold text-white min-w-0">
               {policy.displayName}
             </h3>
           </div>
@@ -632,7 +632,7 @@ function PolicyCard({ result, resolverMaps, policySignInMatches }: { result: Pol
           <PolicySignInMatchesSection policyId={policy.id} policyName={policy.displayName} result={policySignInMatches} />
 
           {/* Raw Policy ID */}
-          <p className="mt-3 text-xs text-gray-700 font-mono">
+          <p className="mt-3 text-xs text-gray-500 font-mono">
             ID: {policy.id}
           </p>
         </div>
@@ -718,7 +718,7 @@ export function PolicyList({
               className={cn(
                 "rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
                 hideMicrosoft
-                  ? "bg-purple-600 text-white"
+                  ? "bg-acc text-onacc"
                   : "bg-gray-800 text-gray-400 hover:text-white"
               )}
             >
@@ -735,7 +735,7 @@ export function PolicyList({
                 className={cn(
                   "rounded-lg px-3 py-1.5 text-xs font-medium capitalize transition-colors",
                   sortBy === s
-                    ? "bg-blue-600 text-white"
+                    ? "bg-acc text-onacc"
                     : "bg-gray-800 text-gray-400 hover:text-white"
                 )}
               >

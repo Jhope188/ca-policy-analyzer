@@ -129,7 +129,7 @@ function PolicyRefRow({ ref: r }: { ref: PolicyReference }) {
             : "bg-gray-600"
         )}
       />
-      <span className="text-gray-300 truncate flex-1">{r.policyName}</span>
+      <span className="text-gray-300 min-w-0 flex-1">{r.policyName}</span>
       <span
         className={cn(
           "rounded px-1.5 py-0.5 text-[10px] font-medium uppercase",
@@ -160,9 +160,9 @@ function WarningCard({ warning }: { warning: LocationWarning }) {
         <WarningBadge level={warning.level} />
         <p className="flex-1 text-xs text-gray-300">{warning.title}</p>
         {open ? (
-          <ChevronDown className="h-3.5 w-3.5 text-gray-600 shrink-0 mt-0.5" />
+          <ChevronDown className="h-3.5 w-3.5 text-gray-500 shrink-0 mt-0.5" />
         ) : (
-          <ChevronRight className="h-3.5 w-3.5 text-gray-600 shrink-0 mt-0.5" />
+          <ChevronRight className="h-3.5 w-3.5 text-gray-500 shrink-0 mt-0.5" />
         )}
       </button>
       {open && (
@@ -227,7 +227,7 @@ function LocationCard({ analysis }: { analysis: LocationAnalysis }) {
         <LocationTypeIcon type={locType} />
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-sm font-semibold text-white truncate">
+            <h3 className="text-sm font-semibold text-white min-w-0">
               {loc.displayName}
             </h3>
             <span className="text-[10px] font-medium rounded px-1.5 py-0.5 bg-gray-800 text-gray-400">
@@ -369,7 +369,7 @@ function LocationCard({ analysis }: { analysis: LocationAnalysis }) {
                     <td className="px-3 py-1.5 text-gray-500 font-medium whitespace-nowrap w-36 bg-gray-900/50">
                       ID
                     </td>
-                    <td className="px-3 py-1.5 text-gray-600 font-mono break-all">
+                    <td className="px-3 py-1.5 text-gray-500 font-mono break-all">
                       {loc.id}
                     </td>
                   </tr>
@@ -407,7 +407,7 @@ function LocationCard({ analysis }: { analysis: LocationAnalysis }) {
           )}
 
           {totalRefs === 0 && (
-            <p className="text-xs text-gray-600 italic">
+            <p className="text-xs text-gray-500 italic">
               This location is not referenced by any policy.
             </p>
           )}
@@ -469,11 +469,11 @@ function TenantWarningsBanner({
                     key={i}
                     className="flex items-center gap-2 text-xs text-gray-400"
                   >
-                    <span className="font-mono text-gray-600 truncate max-w-[200px]">
+                    <span className="font-mono text-gray-500 min-w-0 max-w-[200px]">
                       {o.locationId}
                     </span>
                     <span>→</span>
-                    <span className="text-gray-300 truncate">
+                    <span className="text-gray-300 min-w-0">
                       {o.policyName}
                     </span>
                     <span
@@ -604,7 +604,7 @@ export function LocationsView({ result }: { result: LocationAnalysisResult }) {
               className={cn(
                 "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
                 showOnlyWarnings
-                  ? "bg-orange-600 text-white"
+                  ? "bg-acc text-onacc"
                   : "bg-gray-800 text-gray-400 hover:text-white"
               )}
             >
@@ -628,7 +628,7 @@ export function LocationsView({ result }: { result: LocationAnalysisResult }) {
                   className={cn(
                     "rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors",
                     typeFilter === f.key
-                      ? "bg-blue-600 text-white"
+                      ? "bg-acc text-onacc"
                       : "bg-gray-800 text-gray-400 hover:text-white"
                   )}
                 >
@@ -652,7 +652,7 @@ export function LocationsView({ result }: { result: LocationAnalysisResult }) {
                   className={cn(
                     "rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors",
                     trustFilter === f.key
-                      ? "bg-green-600 text-white"
+                      ? "bg-acc text-onacc"
                       : "bg-gray-800 text-gray-400 hover:text-white"
                   )}
                 >

@@ -64,7 +64,7 @@ export function SummaryRow({
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-gray-600">{emptyText}</p>
+          <p className="text-sm text-gray-500">{emptyText}</p>
         )}
       </div>
     </div>
@@ -123,8 +123,8 @@ function ConflictNotice({ conflict }: { conflict: PlanRulePolicyConflict }) {
           <ChevronRight className="h-3.5 w-3.5 shrink-0 text-gray-500" />
         )}
         <SeverityBadge severity={conflict.severity} />
-        <span className="truncate text-xs font-medium text-white">{conflict.title}</span>
-        <span className="ml-auto shrink-0 truncate pl-2 text-xs text-gray-500">
+        <span className="min-w-0 text-xs font-medium text-white">{conflict.title}</span>
+        <span className="ml-auto min-w-0 pl-2 text-right text-xs text-gray-500">
           {conflict.matchedPolicyDisplayName}
         </span>
       </button>
@@ -186,7 +186,7 @@ function RuleCard({
             >
               {PLAN_RULE_STATE_LABEL[rule.state] ?? rule.state}
             </span>
-            <h4 className="text-sm font-semibold text-white truncate">
+            <h4 className="text-sm font-semibold text-white min-w-0">
               {rule.displayName}
             </h4>
             {conflict && (
@@ -229,7 +229,7 @@ function RuleCard({
           </div>
           <UserConditions users={rule.conditions?.users} resolverMaps={resolverMaps} />
           {conflict && <ConflictNotice conflict={conflict} />}
-          <p className="mt-3 text-xs text-gray-700 font-mono">ID: {rule.id}</p>
+          <p className="mt-3 text-xs text-gray-500 font-mono">ID: {rule.id}</p>
         </div>
       )}
       {!expanded && conflict && (
@@ -269,7 +269,7 @@ export function PlanCard({
         )}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-sm font-semibold text-white truncate">
+            <h3 className="text-sm font-semibold text-white min-w-0">
               {plan.displayName}
             </h3>
             <span className="text-xs text-gray-500">
@@ -313,7 +313,7 @@ export function PlanCard({
             </h4>
             <div className="space-y-2">
               {plan.rules.length === 0 ? (
-                <p className="text-sm text-gray-600">This plan has no rules yet.</p>
+                <p className="text-sm text-gray-500">This plan has no rules yet.</p>
               ) : (
                 plan.rules.map((rule) => (
                   <RuleCard key={rule.id} rule={rule} context={context} conflict={conflictsByRuleId.get(rule.id)} resolverMaps={resolverMaps} sharedConditions={plan.sharedConditions} />
@@ -322,7 +322,7 @@ export function PlanCard({
             </div>
           </div>
 
-          <p className="text-xs text-gray-700 font-mono">
+          <p className="text-xs text-gray-500 font-mono">
             ID: {plan.id}
             {plan.version != null ? ` · v${plan.version}` : ""}
             {plan.templateId ? ` · template: ${plan.templateId}` : ""}

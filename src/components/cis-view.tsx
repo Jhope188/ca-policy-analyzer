@@ -34,6 +34,8 @@ import { cn } from "@/lib/utils";
 
 interface CISViewProps {
   result: CISAlignmentResult;
+  /** Status filter to open with (dashboard deep links). */
+  initialStatus?: CISStatus | "all";
 }
 
 // ─── Status Badge ────────────────────────────────────────────────────────────
@@ -448,8 +450,8 @@ function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
 
 // ─── Main View ───────────────────────────────────────────────────────────────
 
-export function CISView({ result }: CISViewProps) {
-  const [statusFilter, setStatusFilter] = useState<CISStatus | "all">("all");
+export function CISView({ result, initialStatus = "all" }: CISViewProps) {
+  const [statusFilter, setStatusFilter] = useState<CISStatus | "all">(initialStatus);
   const [levelFilter, setLevelFilter] = useState<CISLevel | "all">("all");
 
   // Sort controls by their CIS id numerically (so 5.2.2.2 < 5.2.2.10) and keep
@@ -492,11 +494,11 @@ export function CISView({ result }: CISViewProps) {
         <Card className="flex flex-col items-center justify-center p-6 sm:col-span-2">
           <ScoreRing score={result.alignmentScore} />
           <p className="mt-3 text-sm text-gray-400">CIS Alignment Score</p>
-          <p className="text-xs text-gray-600">
+          <p className="text-xs text-gray-500">
             CIS Microsoft 365 Foundations Benchmark v{result.benchmarkVersion ?? "7.0.0"}
           </p>
           {result.notApplicableCount > 0 && (
-            <p className="text-xs text-gray-600 mt-1">
+            <p className="text-xs text-gray-500 mt-1">
               {result.notApplicableCount} control{result.notApplicableCount > 1 ? "s" : ""} excluded (license N/A)
             </p>
           )}

@@ -54,9 +54,9 @@ const KIND_META: Record<
 };
 
 const SEVERITY_TONE: Record<BaselineGapEntry["severity"], string> = {
-  critical: "bg-rose-600 text-white",
-  high: "bg-orange-600 text-white",
-  medium: "bg-amber-600 text-white",
+  critical: "bg-rose-500/15 text-rose-500",
+  high: "bg-orange-500/15 text-orange-500",
+  medium: "bg-amber-500/15 text-amber-500",
   low: "bg-gray-700 text-gray-200",
 };
 
@@ -84,7 +84,7 @@ function GapEntryRow({ entry }: { entry: BaselineGapEntry }) {
           )}
           <Icon className={cn("mt-0.5 h-3.5 w-3.5 shrink-0", meta.tone)} />
           <div className="min-w-0">
-            <div className="truncate text-sm font-medium text-gray-100">
+            <div className="min-w-0 text-sm font-medium text-gray-100">
               {entry.label}
             </div>
             <p className="mt-0.5 text-xs text-gray-400">{entry.summary}</p>

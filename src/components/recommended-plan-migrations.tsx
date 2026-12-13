@@ -263,8 +263,8 @@ function UngroupedSection({
         <ul className="space-y-1 border-t border-gray-800 p-3">
           {policies.map(({ policy, alreadyInAPlan }) => (
             <li key={policy.id} className="flex items-center gap-2 text-xs text-gray-400">
-              <span className="truncate">{policy.displayName}</span>
-              <span className="text-gray-700">·</span>
+              <span className="min-w-0">{policy.displayName}</span>
+              <span className="text-gray-500">·</span>
               <span>{policy.state}</span>
               {alreadyInAPlan && <span className="text-yellow-500">· likely already migrated</span>}
             </li>
@@ -304,8 +304,8 @@ function MicrosoftManagedSection({
         <ul className="space-y-1 border-t border-gray-800 p-3">
           {policies.map(({ policy, alreadyInAPlan }) => (
             <li key={policy.id} className="flex items-center gap-2 text-xs text-gray-400">
-              <span className="truncate">{policy.displayName}</span>
-              <span className="text-gray-700">·</span>
+              <span className="min-w-0">{policy.displayName}</span>
+              <span className="text-gray-500">·</span>
               <span>{policy.state}</span>
               {alreadyInAPlan && <span className="text-yellow-500">· likely already migrated</span>}
             </li>

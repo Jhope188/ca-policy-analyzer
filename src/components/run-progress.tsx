@@ -31,7 +31,7 @@ export function RunProgress({ steps, current, note }: RunProgressProps) {
                 "flex items-center gap-2.5 text-sm",
                 isDone && "text-gray-400",
                 isActive && "text-white",
-                !isDone && !isActive && "text-gray-600"
+                !isDone && !isActive && "text-gray-500"
               )}
             >
               <span className="flex h-4 w-4 shrink-0 items-center justify-center">
@@ -65,7 +65,7 @@ export function RunProgress({ steps, current, note }: RunProgressProps) {
       </div>
       <p className="mt-2 text-xs text-gray-500">
         Step {Math.min(done + 1, steps.length)} of {steps.length}
-        {note && <span className="text-gray-600"> - {note}</span>}
+        {note && <span className="text-gray-500"> - {note}</span>}
       </p>
     </div>
   );

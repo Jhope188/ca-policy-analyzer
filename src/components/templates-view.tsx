@@ -49,6 +49,8 @@ interface TemplatesViewProps {
   /** Controlled baseline category filter (lifted to page.tsx so gap view stays in sync) */
   categoryFilter?: TemplateCategory | null;
   onCategoryFilterChange?: (v: TemplateCategory | null) => void;
+  /** Status filter to open with (dashboard deep links). */
+  initialStatus?: MatchStatus | "all";
 }
 
 // ─── Status Badge ────────────────────────────────────────────────────────────
@@ -128,7 +130,7 @@ function TemplateCard({ match }: { match: TemplateMatch }) {
           )}
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h4 className="text-sm font-semibold text-white truncate">
+              <h4 className="text-sm font-semibold text-white min-w-0">
                 {t.displayName}
               </h4>
               <PriorityBadge priority={t.priority} />
@@ -199,8 +201,8 @@ function TemplateCard({ match }: { match: TemplateMatch }) {
                     className="rounded bg-gray-800 px-3 py-2"
                   >
                     <div className="flex items-center justify-between text-sm">
-                      <div className="flex items-center gap-2 truncate">
-                        <span className="text-gray-300 truncate">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="text-gray-300 min-w-0">
                           {mp.policy.displayName}
                         </span>
                         {mp.policy.state === "disabled" && (
@@ -555,8 +557,9 @@ export function TemplatesView({
   onResetTemplates,
   categoryFilter: categoryFilterProp,
   onCategoryFilterChange,
+  initialStatus = "all",
 }: TemplatesViewProps) {
-  const [statusFilter, setStatusFilter] = useState<MatchStatus | "all">("all");
+  const [statusFilter, setStatusFilter] = useState<MatchStatus | "all">(initialStatus);
   const [categoryFilterInternal, setCategoryFilterInternal] = useState<TemplateCategory | null>(null);
   const categoryFilter = categoryFilterProp !== undefined ? categoryFilterProp : categoryFilterInternal;
   const setCategoryFilter = (v: TemplateCategory | null) => {
@@ -661,7 +664,7 @@ export function TemplatesView({
         <Card className="flex flex-col items-center justify-center p-6 sm:col-span-2">
           <ScoreRing score={displayScore} />
           <p className="mt-3 text-sm text-gray-400">Template Coverage</p>
-          <p className="text-xs text-gray-600">
+          <p className="text-xs text-gray-500">
             Based on {displayTotal - displayNA} applicable policies
             {displayNA > 0 && (
               <span> ({displayNA} excluded - license N/A)</span>
@@ -743,7 +746,7 @@ export function TemplatesView({
                 "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs transition-colors",
                 result.missingCount > 0
                   ? "border border-gray-700 text-gray-300 hover:bg-gray-800"
-                  : "text-gray-600 cursor-not-allowed"
+                  : "text-gray-500 cursor-not-allowed"
               )}
             >
               <Download className="h-3.5 w-3.5" />
@@ -859,7 +862,7 @@ export function TemplatesView({
                   "flex items-center gap-1.5 rounded-md px-4 py-2 text-sm font-medium transition-colors",
                   loading || !gitHubUrl.trim()
                     ? "bg-gray-700 text-gray-500 cursor-not-allowed"
-                    : "bg-blue-600 text-white hover:bg-blue-500"
+                    : "bg-acc text-onacc hover:bg-acc2"
                 )}
               >
                 {loading ? (

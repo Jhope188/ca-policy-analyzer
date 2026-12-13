@@ -156,10 +156,10 @@ function PersonaCard({ row }: { row: PersonaCoverageRow }) {
           )}
           <span className="text-2xl">{meta.emoji}</span>
           <div className="min-w-0">
-            <h3 className="truncate text-base font-semibold text-white">
+            <h3 className="min-w-0 text-base font-semibold text-white">
               {meta.label}
             </h3>
-            <p className="truncate text-xs text-gray-400">{meta.description}</p>
+            <p className="min-w-0 text-xs text-gray-400">{meta.description}</p>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-3">

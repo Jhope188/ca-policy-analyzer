@@ -212,11 +212,11 @@ function ExcludedAppRow({ app }: { app: ExcludedAppDetail }) {
         className="flex w-full items-center gap-2 p-2.5 text-left hover:bg-gray-800/30 transition-colors"
       >
         {open ? (
-          <ChevronDown className="h-3 w-3 text-gray-600 shrink-0" />
+          <ChevronDown className="h-3 w-3 text-gray-500 shrink-0" />
         ) : (
-          <ChevronRight className="h-3 w-3 text-gray-600 shrink-0" />
+          <ChevronRight className="h-3 w-3 text-gray-500 shrink-0" />
         )}
-        <span className="text-xs font-medium text-gray-300 flex-1 truncate">
+        <span className="text-xs font-medium text-gray-300 flex-1 min-w-0">
           {app.displayName}
         </span>
         <ExcludedAppBadge risk={app.risk} />
@@ -224,18 +224,18 @@ function ExcludedAppRow({ app }: { app: ExcludedAppDetail }) {
       {open && (
         <div className="border-t border-gray-800/50 p-2.5 space-y-1.5">
           <div>
-            <span className="text-[10px] font-medium uppercase text-gray-600">
+            <span className="text-[10px] font-medium uppercase text-gray-500">
               What it does
             </span>
             <p className="text-xs text-gray-400">{app.purpose}</p>
           </div>
           <div>
-            <span className="text-[10px] font-medium uppercase text-gray-600">
+            <span className="text-[10px] font-medium uppercase text-gray-500">
               Why it&apos;s excluded
             </span>
             <p className="text-xs text-gray-400">{app.exclusionReason}</p>
           </div>
-          <p className="text-[10px] text-gray-700 font-mono">{app.appId}</p>
+          <p className="text-[10px] text-gray-500 font-mono">{app.appId}</p>
         </div>
       )}
     </div>
@@ -283,7 +283,7 @@ function MetaField({ label, value }: { label: string; value?: string | number })
   if (value === undefined || value === null || value === "") return null;
   return (
     <div>
-      <span className="text-[10px] font-medium uppercase text-gray-600">
+      <span className="text-[10px] font-medium uppercase text-gray-500">
         {label}
       </span>
       <p className="text-xs text-gray-400 break-words">{value}</p>
@@ -311,11 +311,11 @@ function DiscoveredAppRow({ app }: { app: DiscoveredAppDetail }) {
         className="flex w-full items-center gap-2 p-2.5 text-left hover:bg-gray-800/30 transition-colors"
       >
         {open ? (
-          <ChevronDown className="h-3 w-3 text-gray-600 shrink-0" />
+          <ChevronDown className="h-3 w-3 text-gray-500 shrink-0" />
         ) : (
-          <ChevronRight className="h-3 w-3 text-gray-600 shrink-0" />
+          <ChevronRight className="h-3 w-3 text-gray-500 shrink-0" />
         )}
-        <span className="text-xs font-medium text-gray-300 flex-1 truncate">
+        <span className="text-xs font-medium text-gray-300 flex-1 min-w-0">
           {app.displayName}
         </span>
         <span className="text-[10px] text-gray-500 tabular-nums">
@@ -326,7 +326,7 @@ function DiscoveredAppRow({ app }: { app: DiscoveredAppDetail }) {
 
       {open && (
         <div className="space-y-3 border-t border-gray-800/50 p-2.5">
-          <p className="font-mono text-[10px] text-gray-600">{app.appId}</p>
+          <p className="font-mono text-[10px] text-gray-500">{app.appId}</p>
 
           <div className="grid gap-2 sm:grid-cols-2">
             <MetaField label="Seen in" value={app.seenIn} />
@@ -347,7 +347,7 @@ function DiscoveredAppRow({ app }: { app: DiscoveredAppDetail }) {
           </div>
 
           {app.evidenceMissing && (
-            <p className="text-[11px] text-gray-600">
+            <p className="text-[11px] text-gray-500">
               No log entry was fetched for this app - it is listed by app ID and
               sign-in count only, so the sign-in type is unknown. The Graph
               Explorer link below therefore returns{" "}
@@ -359,7 +359,7 @@ function DiscoveredAppRow({ app }: { app: DiscoveredAppDetail }) {
                 and signInEventTypes/any(t: t eq
                 &apos;nonInteractiveUser&apos;)
               </code>
-              <span className="text-gray-600">
+              <span className="text-gray-500">
                 …or swap in <code className="font-mono">servicePrincipal</code> or{" "}
                 <code className="font-mono">managedIdentity</code>.
               </span>
@@ -397,7 +397,7 @@ function DiscoveredAppRow({ app }: { app: DiscoveredAppDetail }) {
 
           {observed && (
             <div className="space-y-1.5">
-              <span className="text-[10px] font-medium uppercase text-gray-600">
+              <span className="text-[10px] font-medium uppercase text-gray-500">
                 Recorded on that sign-in
               </span>
               <p className="text-[11px] text-gray-500">
@@ -417,7 +417,7 @@ function DiscoveredAppRow({ app }: { app: DiscoveredAppDetail }) {
                   className="rounded border border-gray-800/70 bg-gray-950/40 p-2"
                 >
                   <div className="flex items-center gap-2">
-                    <span className="flex-1 truncate text-xs text-gray-300">
+                    <span className="flex-1 min-w-0 text-xs text-gray-300">
                       {p.displayName}
                     </span>
                     <span
@@ -431,7 +431,7 @@ function DiscoveredAppRow({ app }: { app: DiscoveredAppDetail }) {
                     </span>
                   </div>
                   {p.enforcedGrantControls.length > 0 && (
-                    <p className="mt-0.5 text-[11px] text-gray-600">
+                    <p className="mt-0.5 text-[11px] text-gray-500">
                       Enforced: {p.enforcedGrantControls.join(", ")}
                     </p>
                   )}
@@ -441,7 +441,7 @@ function DiscoveredAppRow({ app }: { app: DiscoveredAppDetail }) {
           )}
 
           <div className="space-y-1.5">
-            <span className="text-[10px] font-medium uppercase text-gray-600">
+            <span className="text-[10px] font-medium uppercase text-gray-500">
               After creating the service principal
             </span>
             {blocking.length === 0 ? (
@@ -481,7 +481,7 @@ function DiscoveredAppRow({ app }: { app: DiscoveredAppDetail }) {
                       </p>
                     )}
                     {i.gatedBy.length > 0 && (
-                      <p className="mt-0.5 text-[11px] text-gray-600">
+                      <p className="mt-0.5 text-[11px] text-gray-500">
                         Must also match: {i.gatedBy.join(" · ")}
                       </p>
                     )}
@@ -558,15 +558,15 @@ function SeverityAppGroup({
         className="flex w-full items-center gap-2 py-1 text-left"
       >
         {open ? (
-          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-gray-600" />
+          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-gray-500" />
         ) : (
-          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-gray-600" />
+          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-gray-500" />
         )}
         <SeverityBadge severity={severity} />
         <span className="text-xs text-gray-400">
           {SEVERITY_GROUP_LABELS[severity]}
         </span>
-        <span className="ml-auto text-xs tabular-nums text-gray-600">
+        <span className="ml-auto text-xs tabular-nums text-gray-500">
           {apps.length}
         </span>
       </button>
@@ -586,7 +586,7 @@ function SeverityAppGroup({
           {showAll && apps.length > APP_ROWS_BEFORE_FOLD && (
             <button
               onClick={() => setShowAll(false)}
-              className="w-full py-1 text-xs text-gray-600 hover:text-gray-400 transition-colors"
+              className="w-full py-1 text-xs text-gray-500 hover:text-gray-400 transition-colors"
             >
               Collapse
             </button>
@@ -818,7 +818,7 @@ function FindingGroupCard({
           </div>
           <h4 className="text-sm font-medium text-gray-200">{group.title}</h4>
           {!expanded && (
-            <p className="mt-1 text-xs text-gray-500 line-clamp-1">
+            <p className="mt-1 text-xs text-gray-500">
               {group.description}
             </p>
           )}
@@ -911,15 +911,15 @@ function CategorySection({
         className="flex w-full items-center gap-2 py-1 text-left group"
       >
         {open ? (
-          <ChevronDown className="h-4 w-4 text-gray-600" />
+          <ChevronDown className="h-4 w-4 text-gray-500" />
         ) : (
-          <ChevronRight className="h-4 w-4 text-gray-600" />
+          <ChevronRight className="h-4 w-4 text-gray-500" />
         )}
         <Icon className={cn("h-4 w-4", meta.color)} />
         <span className="text-sm font-semibold text-gray-300 group-hover:text-white transition-colors">
           {categoryGroup.category}
         </span>
-        <span className="text-xs text-gray-600">
+        <span className="text-xs text-gray-500">
           {categoryGroup.groups.length}{" "}
           {categoryGroup.groups.length === 1 ? "issue" : "issues"} ·{" "}
           {categoryGroup.totalFindings}{" "}
@@ -973,7 +973,7 @@ export function FindingCard({ finding }: { finding: Finding }) {
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2 mb-1">
             <SeverityBadge severity={finding.severity} />
-            <span className="text-xs text-gray-600 font-mono">
+            <span className="text-xs text-gray-500 font-mono">
               {finding.id}
             </span>
             <span className="rounded bg-gray-800 px-2 py-0.5 text-xs text-gray-400">
@@ -984,7 +984,7 @@ export function FindingCard({ finding }: { finding: Finding }) {
             {finding.title}
           </h4>
           {!expanded && (
-            <p className="mt-1 text-xs text-gray-500 line-clamp-1">
+            <p className="mt-1 text-xs text-gray-500">
               {finding.description}
             </p>
           )}
@@ -1016,7 +1016,7 @@ export function FindingCard({ finding }: { finding: Finding }) {
             </div>
           )}
           {finding.policyName !== "Tenant-Wide Analysis" && (
-            <p className="mt-2 text-xs text-gray-600">
+            <p className="mt-2 text-xs text-gray-500">
               Policy: {finding.policyName}
             </p>
           )}
@@ -1032,14 +1032,17 @@ export function FindingsList({
   title,
   tenantDisplayName,
   tenantId,
+  initialSeverity = "all",
 }: {
   findings: Finding[];
   title?: string;
+  /** Severity filter to open with (dashboard deep links). */
+  initialSeverity?: string;
   /** Only stamps the generated remediation script header. */
   tenantDisplayName?: string;
   tenantId?: string;
 }) {
-  const [filter, setFilter] = useState<string>("all");
+  const [filter, setFilter] = useState<string>(initialSeverity);
 
   const filtered =
     filter === "all" ? findings : findings.filter((f) => f.severity === filter);
@@ -1071,7 +1074,7 @@ export function FindingsList({
               {uniqueIssueCount === 1 ? "issue" : "unique issues"})
             </span>
           </h3>
-          <p className="text-xs text-gray-600 mt-0.5">
+          <p className="text-xs text-gray-500 mt-0.5">
             {findings.length} total across {categories.length}{" "}
             {categories.length === 1 ? "category" : "categories"} · grouped by
             type, showing affected policies
@@ -1101,7 +1104,7 @@ export function FindingsList({
                 className={cn(
                   "rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
                   filter === f.key
-                    ? "bg-blue-600 text-white"
+                    ? "bg-acc text-onacc"
                     : "bg-gray-800 text-gray-400 hover:text-white"
                 )}
               >
@@ -1112,7 +1115,7 @@ export function FindingsList({
       </div>
 
       {categories.length === 0 ? (
-        <p className="py-8 text-center text-sm text-gray-600">
+        <p className="py-8 text-center text-sm text-gray-500">
           No findings match the selected filter.
         </p>
       ) : (
