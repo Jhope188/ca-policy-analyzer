@@ -370,7 +370,14 @@ export function buildDashboard(input: DashInput) {
     name: p.label,
     description: p.description,
     score: p.score,
-    signals: p.signals.map((g) => ({ label: g.label, description: g.description, status: g.status, evidence: g.evidence })),
+    signals: p.signals.map((g) => ({
+      label: g.label,
+      description: g.description,
+      status: g.status,
+      evidence: g.evidence,
+      score: g.score,
+      weight: g.weight,
+    })),
   }));
 
   const personaMini = (personas?.rows ?? []).map((r) => ({

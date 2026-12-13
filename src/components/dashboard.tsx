@@ -186,8 +186,15 @@ export function Dashboard({
   onNavigate: Nav;
 }) {
   const [showCalc, setShowCalc] = useState(false);
-  const [openPillar, setOpenPillar] = useState<string | null>(null);
-  const [openFix, setOpenFix] = useState<number | null>(0);
+  // Independent toggles, so several pillars or steps can be read side by side.
+  const [openPillars, setOpenPillars] = useState<Set<string>>(new Set());
+  const [openFixes, setOpenFixes] = useState<Set<number>>(new Set([0]));
+  const toggle = <T,>(set: Set<T>, key: T) => {
+    const next = new Set(set);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    return next;
+  };
   const [showAlso, setShowAlso] = useState(false);
   const scoreTone = tone(m.score);
 
@@ -343,13 +350,13 @@ export function Dashboard({
             <>
               <div className={cn(cap, "mb-2 mt-5")}>Zero Trust · {m.ztScore} of 100</div>
               {m.pillars.map((p) => {
-                const open = openPillar === p.key;
+                const open = openPillars.has(p.key);
                 return (
                   <div key={p.key} className="border-b border-line">
                     <button
                       type="button"
                       aria-expanded={open}
-                      onClick={() => setOpenPillar(open ? null : p.key)}
+                      onClick={() => setOpenPillars((s) => toggle(s, p.key))}
                       className="-mx-2 flex min-h-11 w-[calc(100%+1rem)] flex-col gap-1 rounded-md px-2 py-2.5 text-left text-sm hover:bg-raised"
                     >
                       <span className="flex justify-between gap-2.5">
@@ -376,7 +383,15 @@ export function Dashboard({
                               <span className="block text-muted">{g.description}</span>
                               <span className="block">{g.evidence}</span>
                             </span>
-                            <span className={cn(pill, SIGNAL_LABEL[g.status][1])}>{SIGNAL_LABEL[g.status][0]}</span>
+                            <span className="flex shrink-0 flex-col items-end gap-1">
+                              <span className={cn(pill, SIGNAL_LABEL[g.status][1])}>{SIGNAL_LABEL[g.status][0]}</span>
+                              {g.status !== "n/a" && (
+                                <span className="whitespace-nowrap text-right">
+                                  <span className={cn("block text-[13px] font-bold tabular-nums", TONE_TEXT[tone(g.score)])}>{g.score}</span>
+                                  <span className="block text-[10px] uppercase tracking-wider text-muted">weight {g.weight}</span>
+                                </span>
+                              )}
+                            </span>
                           </li>
                         ))}
                       </ul>
@@ -384,6 +399,18 @@ export function Dashboard({
                   </div>
                 );
               })}
+              <p className="mt-2 text-xs text-muted">
+                Posture against{" "}
+                <a
+                  href="https://learn.microsoft.com/security/zero-trust/zero-trust-overview"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-semibold text-acc underline underline-offset-2 hover:text-acc2"
+                >
+                  Microsoft&apos;s three Zero Trust principles
+                </a>
+                . Each pillar rolls up 4–5 weighted signals from existing analyzer evidence.
+              </p>
             </>
           )}
         </Step>
@@ -433,13 +460,13 @@ export function Dashboard({
           )}
           <ol>
             {m.fix.map((f, i) => {
-              const open = openFix === i;
+              const open = openFixes.has(i);
               return (
                 <li key={f.kind + f.key} className={cn(i === 0 ? "-mx-3 rounded-xl bg-soft px-3" : "border-b border-line")}>
                   <button
                     type="button"
                     aria-expanded={open}
-                    onClick={() => setOpenFix(open ? null : i)}
+                    onClick={() => setOpenFixes((s) => toggle(s, i))}
                     className="flex min-h-11 w-full items-start gap-3 py-2.5 text-left"
                   >
                     <span
