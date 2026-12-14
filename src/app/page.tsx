@@ -9,6 +9,7 @@ import { fetchGitHubTemplates, fetchLayeredGitHubTemplates } from "@/lib/github-
 import { runCISAlignment, CISAlignmentResult } from "@/data/cis-benchmarks";
 import { Dashboard } from "@/components/dashboard";
 import { downloadText } from "@/components/ui-primitives";
+import { ScriptDialog } from "@/components/script-dialog";
 import { MODE_EVENT, MODE_KEY } from "@/components/storage-keys";
 import { buildDashboard, type DashLink } from "@/components/dashboard-model";
 import { PolicyList } from "@/components/policy-list";
@@ -33,7 +34,6 @@ import { buildAnalysisExport } from "@/lib/analysis-export";
 import { RUN_STEPS, liveStepList, offlineStepList } from "@/lib/run-steps";
 import { RunProgress } from "@/components/run-progress";
 import { Play, Download, RefreshCw, FileSpreadsheet, Presentation, ScanSearch, Upload, LogIn, ChevronDown } from "lucide-react";
-import Link from "next/link";
 import Image from "next/image";
 import brandLogo from "../../public/conditionalaccess-tech.png";
 import { cn } from "@/lib/utils";
@@ -399,10 +399,7 @@ export default function Home() {
             </span>
             <p className="mb-3 mt-1 text-[13px] leading-relaxed text-muted">{text}</p>
             {n === "1" ? (
-              <Link href="/offline-export" className={cn(btn, "mt-auto justify-center")}>
-                <Download className="h-4 w-4" aria-hidden="true" />
-                Get the script
-              </Link>
+              <ScriptDialog className={cn(btn, "mt-auto justify-center")} />
             ) : (
               <>
                 {importInput(inputId)}
