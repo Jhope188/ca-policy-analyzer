@@ -466,13 +466,30 @@ export function CISView({ result, initialStatus = "all" }: CISViewProps) {
   const l2Controls = officialControls.filter((c) => c.control.level === "L2" && c.result.status !== "not-applicable");
   const l1Pass = l1Controls.filter((c) => c.result.status === "pass").length;
   const l2Pass = l2Controls.filter((c) => c.result.status === "pass").length;
-  // Chip counts follow the score: official controls only, so "Pass (16)" matches the
-  // header and the dashboard. Supplementary controls are listed under their own
-  // "Not scored" heading with their own count.
-  const scoredCount = (f: CISStatus | "all") =>
-    officialControls.filter(
-      (c) => (f === "all" || c.result.status === f) && (levelFilter === "all" || c.control.level === levelFilter)
+  // Chips show what a filter opens: the scored count first, so "Pass (16)" matches the
+  // header and the dashboard, then "+5" for the supplementary controls listed under
+  // their own "Not scored" heading.
+  const countOf = (f: CISStatus | "all", supplementary: boolean) =>
+    sortedControls.filter(
+      (c) =>
+        !!c.control.supplementary === supplementary &&
+        (f === "all" || c.result.status === f) &&
+        (levelFilter === "all" || c.control.level === levelFilter)
     ).length;
+  const chipLabel = (f: CISStatus | "all", label: string) => {
+    const extra = countOf(f, true);
+    return (
+      <>
+        {label} ({countOf(f, false)})
+        {extra > 0 && (
+          <>
+            <span aria-hidden="true" className="ml-1 opacity-70">+{extra}</span>
+            <span className="sr-only">, {extra} not scored</span>
+          </>
+        )}
+      </>
+    );
+  };
 
   return (
     <div className="space-y-6">
@@ -525,7 +542,7 @@ export function CISView({ result, initialStatus = "all" }: CISViewProps) {
             value={statusFilter}
             onChange={setStatusFilter}
             options={([["all", "All"], ["pass", "Pass"], ["fail", "Fail"], ["manual", "Manual"], ["not-applicable", "N/A"]] as const).map(
-              ([f, label]) => [f, `${label} (${scoredCount(f)})`] as const
+              ([f, label]) => [f, chipLabel(f, label)] as const
             )}
           />
         </div>

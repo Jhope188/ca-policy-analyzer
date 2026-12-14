@@ -34,7 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **CIS counts match the score.** The CIS filters now count the official CIS v7 controls the alignment score uses, so "Pass (16)" matches the header and the dashboard. The supplementary CA hardening controls stay listed under their own heading, marked "Not scored" with their own count. New `scripts/check-cis-counts.tsx` (wired into `npm run check`).
+- **CIS counts match the score.** The CIS filters now count the official CIS v7 controls the alignment score uses, so "Pass (16)" matches the header and the dashboard, followed by "+5" for the supplementary CA hardening controls the filter also shows. Those stay listed under their own heading, marked "Not scored" with their own count. New `scripts/check-cis-counts.tsx` (wired into `npm run check`).
 
 ## [1.19.5] - 2026-11-10
 

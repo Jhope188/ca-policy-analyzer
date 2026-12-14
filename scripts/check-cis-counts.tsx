@@ -36,16 +36,21 @@ assert.ok(supplementary.length > 0, "fixture needs supplementary controls");
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 const render = (initialStatus: CISStatus | "all") => renderToStaticMarkup(<CISView result={result} initialStatus={initialStatus} />);
 
-// Chip counts equal the engine's official counts.
+// Each chip shows the engine's official count, then "+N" for the supplementary controls it
+// also opens, so the chip always adds up to the cards it shows.
 const out = text(render("all"));
-const expected: [string, number][] = [
-  ["All", result.totalControls],
-  ["Pass", result.passCount],
-  ["Fail", result.failCount],
-  ["Manual", result.manualCount],
-  ["N/A", result.notApplicableCount],
+const expected: [string, CISStatus | "all", number][] = [
+  ["All", "all", result.totalControls],
+  ["Pass", "pass", result.passCount],
+  ["Fail", "fail", result.failCount],
+  ["Manual", "manual", result.manualCount],
+  ["N/A", "not-applicable", result.notApplicableCount],
 ];
-for (const [label, n] of expected) assert.ok(out.includes(`${label} (${n})`), `chip "${label} (${n})" missing`);
+for (const [label, status, n] of expected) {
+  const extra = supplementary.filter((c) => status === "all" || c.result.status === status).length;
+  const chip = extra ? `${label} (${n}) +${extra} , ${extra} not scored` : `${label} (${n})`;
+  assert.ok(out.includes(chip), `chip "${chip}" missing in: ${out.slice(0, 400)}`);
+}
 
 // Under each filter, the scored sections add up to the chip, and supplementary matches sit
 // under their own Not scored heading with their own count.
