@@ -26,13 +26,11 @@ The app runs in your browser and connects directly to Microsoft Graph using dele
 
 You can run analysis fully offline: export your Entra data once with one PowerShell script, move the JSON file to any machine, and import it on the start screen. The script only reads.
 
-#### 1) Export (PowerShell 7 or Windows PowerShell 5.1)
+#### 1) Export (PowerShell 7 or later)
 
 ```powershell
 Install-Module Microsoft.Graph.Authentication -Scope CurrentUser
-# Windows only: allow the downloaded script for this window (read it first)
-Unblock-File .\ca-offline-export.ps1
-Set-ExecutionPolicy -Scope Process RemoteSigned
+Unblock-File .\ca-offline-export.ps1    # Windows only: downloaded scripts are blocked; read it first
 
 .\ca-offline-export.ps1                 # writes .\ca-offline-export.json
 .\ca-offline-export.ps1 -SkipSignInLogs # tenants without Entra ID P1 or AuditLog.Read.All

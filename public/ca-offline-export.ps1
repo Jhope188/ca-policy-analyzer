@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+#Requires -Version 7.0
 #Requires -Modules @{ ModuleName = 'Microsoft.Graph.Authentication'; ModuleVersion = '2.4.0' }
 <#
 .SYNOPSIS
@@ -14,7 +14,8 @@
     changes anything in the tenant.
 
     It depends only on Microsoft.Graph.Authentication; every call goes through
-    Invoke-MgGraphRequest. Works on Windows PowerShell 5.1 and PowerShell 7.
+    Invoke-MgGraphRequest. Needs PowerShell 7 or later (Windows, macOS or Linux);
+    #Requires stops Windows PowerShell 5.1 with a clear message.
 
     Delegated scopes requested (all read-only):
       Policy.Read.All                 Authentication strength policies
@@ -321,10 +322,6 @@ $export = [ordered]@{
     signInAppsTruncated            = $signInAppsTruncated
 }
 $json = ConvertTo-Json -InputObject $export -Depth 30
-# Windows PowerShell 5.1 writes dates as "\/Date(ms)\/"; rewrite them as ISO 8601.
-$json = [regex]::Replace($json, '"\\/Date\((-?\d+)(?:[+-]\d{4})?\)\\/"', {
-        param($m) '"' + [DateTimeOffset]::FromUnixTimeMilliseconds([long]$m.Groups[1].Value).UtcDateTime.ToString('yyyy-MM-ddTHH:mm:ss.fffZ') + '"'
-    })
 $fullPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputPath)
 [System.IO.File]::WriteAllText($fullPath, $json, [System.Text.UTF8Encoding]::new($false))
 

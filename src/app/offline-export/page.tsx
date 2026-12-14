@@ -45,7 +45,7 @@ export default function OfflineExportGuidePage() {
 
       <ol className="space-y-4">
         <Step n={1} title="Download the script">
-          <p>Needs PowerShell 7 or Windows PowerShell 5.1, and one module:</p>
+          <p>Needs PowerShell 7 or later (Windows, macOS or Linux), and one module:</p>
           <code className={code}>Install-Module Microsoft.Graph.Authentication -Scope CurrentUser</code>
           {/* A plain relative link, not next/link: it is a static file, and a relative URL
               resolves under the GitHub Pages base path too. */}
@@ -60,15 +60,8 @@ export default function OfflineExportGuidePage() {
         </Step>
 
         <Step n={2} title="Run it">
-          <p>
-            On Windows, PowerShell blocks downloaded scripts by default. Read the script, then allow it for this window
-            only:
-          </p>
-          <code className={code}>
-            Unblock-File .\ca-offline-export.ps1
-            <br />
-            Set-ExecutionPolicy -Scope Process RemoteSigned
-          </code>
+          <p>On Windows, PowerShell blocks downloaded scripts. Read the script, then unblock it:</p>
+          <code className={code}>Unblock-File .\ca-offline-export.ps1</code>
           <p>Then run it:</p>
           <code className={code}>.\ca-offline-export.ps1</code>
           <p>
