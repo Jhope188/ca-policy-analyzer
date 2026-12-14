@@ -13,7 +13,7 @@ const onest = Onest({
 
 // Runs before first paint so the page never flashes the wrong theme. Mirrors
 // THEME_KEY / applyTheme in components/theme-toggle.tsx.
-const themeScript = `(function(){try{var t=localStorage.getItem("caTheme")||"system";var d=t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);var c=document.documentElement.classList;c.toggle("dark",d);c.toggle("light",!d);}catch(e){document.documentElement.classList.add("dark");}})();`;
+const themeScript = `(function(){try{var t=localStorage.getItem("caTheme");var d=t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);var c=document.documentElement.classList;c.toggle("dark",d);c.toggle("light",!d);}catch(e){document.documentElement.classList.add("dark");}})();`;
 
 export const metadata: Metadata = {
   title: "Policy Analyzer",

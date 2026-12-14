@@ -152,7 +152,9 @@ function WarningCard({ warning }: { warning: LocationWarning }) {
 
   return (
     <div className={cn("rounded-lg border", config.className.replace(/text-\S+/, ""))}>
-      <button aria-expanded={open}
+      <button
+        type="button"
+        aria-expanded={open}
         onClick={() => setOpen(!open)}
         className="flex w-full items-start gap-2 p-3 text-left"
       >
@@ -208,7 +210,9 @@ function LocationCard({ analysis }: { analysis: LocationAnalysis }) {
       )}
     >
       {/* Header */}
-      <button aria-expanded={expanded}
+      <button
+        type="button"
+        aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
         className="flex w-full items-center gap-3 p-4 text-left"
       >
@@ -423,7 +427,9 @@ function TenantWarningsBanner({
 
   return (
     <div className="rounded-xl border border-orange-500/30 bg-orange-500/5 overflow-hidden">
-      <button aria-expanded={expanded}
+      <button
+        type="button"
+        aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
         className="flex w-full items-center gap-2 px-4 py-3 text-left"
       >

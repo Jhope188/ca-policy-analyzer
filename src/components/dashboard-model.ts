@@ -11,9 +11,9 @@ import {
   type CompositeScoreResult,
   type Severity,
 } from "@/lib/analyzer";
-import type { CISAlignmentResult } from "@/data/cis-benchmarks";
+import type { CISAlignmentResult, CISStatus } from "@/data/cis-benchmarks";
 import type { LicenseSource, TenantLicenses } from "@/lib/graph-client";
-import type { TemplateAnalysisResult } from "@/lib/template-matcher";
+import type { MatchStatus, TemplateAnalysisResult } from "@/lib/template-matcher";
 import type { PersonaCoverageResult } from "@/lib/persona-coverage";
 import type { ZeroTrustScorecard } from "@/lib/zero-trust-scorecard";
 import type { BaselineGapResult } from "@/lib/baseline-gap";
@@ -22,10 +22,11 @@ import { PERSONA_META } from "@/lib/personas";
 export type DashTab = "policies" | "findings" | "templates" | "baseline" | "cis" | "personas" | "ms-learn";
 
 /** Where a dashboard row leads: a tab, optionally with that tab's filter preset. */
-export interface DashLink {
-  tab: DashTab;
-  filter?: string;
-}
+export type DashLink =
+  | { tab: "findings"; filter?: Severity }
+  | { tab: "cis"; filter?: CISStatus }
+  | { tab: "templates"; filter?: MatchStatus }
+  | { tab: Exclude<DashTab, "findings" | "cis" | "templates">; filter?: undefined };
 
 export interface DashRow {
   label: string;

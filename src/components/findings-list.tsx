@@ -207,7 +207,9 @@ function ExcludedAppRow({ app }: { app: ExcludedAppDetail }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="rounded-md border border-gray-800 bg-gray-900/60">
-      <button aria-expanded={open}
+      <button
+        type="button"
+        aria-expanded={open}
         onClick={() => setOpen(!open)}
         className="flex w-full flex-wrap items-center gap-2 p-2.5 text-left hover:bg-gray-800/30 transition-colors"
       >
@@ -302,7 +304,9 @@ function DiscoveredAppRow({ app }: { app: DiscoveredAppDetail }) {
 
   return (
     <div className="rounded-md border border-gray-800 bg-gray-900/60">
-      <button aria-expanded={open}
+      <button
+        type="button"
+        aria-expanded={open}
         onClick={() => setOpen(!open)}
         className="flex w-full flex-wrap items-center gap-2 p-2.5 text-left hover:bg-gray-800/30 transition-colors"
       >
@@ -545,7 +549,9 @@ function SeverityAppGroup({
 
   return (
     <div>
-      <button aria-expanded={open}
+      <button
+        type="button"
+        aria-expanded={open}
         onClick={() => setOpen(!open)}
         className="flex w-full items-center gap-2 py-1 text-left"
       >
@@ -768,7 +774,9 @@ function FindingGroupCard({
           "border-orange-500/20 hover:border-orange-500/40"
       )}
     >
-      <button aria-expanded={expanded}
+      <button
+        type="button"
+        aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
         className="flex w-full items-start gap-3 p-4 text-left"
       >
@@ -866,7 +874,9 @@ function CategorySection({
 
   return (
     <div className="space-y-2">
-      <button aria-expanded={open}
+      <button
+        type="button"
+        aria-expanded={open}
         onClick={() => setOpen(!open)}
         className="flex w-full flex-wrap items-center gap-2 py-1 text-left group"
       >
@@ -912,12 +922,12 @@ export function FindingsList({
   findings: Finding[];
   title: string;
   /** Severity filter to open with (dashboard deep links). */
-  initialSeverity?: string;
+  initialSeverity?: Severity | "all";
   /** Only stamps the generated remediation script header. */
   tenantDisplayName?: string;
   tenantId?: string;
 }) {
-  const [filter, setFilter] = useState<string>(initialSeverity);
+  const [filter, setFilter] = useState<Severity | "all">(initialSeverity);
 
   const filtered =
     filter === "all" ? findings : findings.filter((f) => f.severity === filter);

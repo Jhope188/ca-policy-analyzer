@@ -13,7 +13,7 @@ export default function OfflineExportGuidePage() {
       </div>
 
       <div className="rounded-xl border border-gray-800 bg-gray-900 p-6">
-        <h2 className="text-2xl font-bold text-white">Offline Export Guide</h2>
+        <h1 className="text-2xl font-bold text-white">Offline Export Guide</h1>
         <p className="mt-2 text-sm text-gray-400">
           Use this workflow when CA Policy Analyzer cannot access Microsoft Graph directly.
           Export once from an online admin workstation, then import the JSON file into offline mode.

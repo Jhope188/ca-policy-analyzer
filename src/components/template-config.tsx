@@ -27,7 +27,7 @@ function highlightJson(json: string) {
   for (const m of json.matchAll(JSON_TOKEN)) {
     const t = m[0], at = m.index ?? 0;
     if (at > last) out.push(json.slice(last, at));
-    const cls = t.startsWith('"') ? (t.trimEnd().endsWith(":") ? "text-acc" : "text-good") : /^(true|false|null)$/.test(t) ? "text-[var(--violet)]" : "text-sev-medium";
+    const cls = t.startsWith('"') ? (t.trimEnd().endsWith(":") ? "text-acc" : "text-good") : /^(true|false|null)$/.test(t) ? "text-purple-400" : "text-sev-medium";
     out.push(<span key={at} className={cls}>{t}</span>);
     last = at + t.length;
   }
@@ -37,28 +37,28 @@ function highlightJson(json: string) {
 
 // Templates from a custom repo are user-supplied JSON, and the shared summaries assume
 // Graph's shapes (arrays, objects). A shape they can't read falls back to the JSON.
-function Readable({ policy, context, resolverMaps }: { policy: Json; context: PlanVisualizerContext; resolverMaps?: GuidResolverMaps }) {
+type TemplateJson = { conditions?: unknown; grantControls?: unknown; sessionControls?: unknown };
+
+function summarize(policy: TemplateJson, context: PlanVisualizerContext, resolverMaps?: GuidResolverMaps) {
+  const conditions = policy.conditions as ConditionalAccessConditionSet | undefined;
+  const grant = policy.grantControls as Json | undefined;
+  const session = policy.sessionControls as Json | undefined;
   try {
-    const conditions = (policy.conditions ?? undefined) as ConditionalAccessConditionSet | undefined;
-    const grant = policy.grantControls as Json | undefined;
-    const session = policy.sessionControls as Json | undefined;
     const summary = plainAll(summarizeConditionSet(conditions, context));
     const controls = plainAll(summarizeControls({
       grantControls: grant && Array.isArray(grant.builtInControls) ? grant : undefined,
       sessionControls: session,
     } as ConditionalAccessPolicyRuleControls));
-    return (
-      <PolicyConfigGrid
-        users={summary.targetUsers}
-        rows={userRows(conditions?.users, resolverMaps, summary.targetUsers)}
-        apps={summary.targetApps}
-        conditions={summary.conditions}
-        grant={controls.grantControls}
-        session={sessionLines(session, controls.sessionControls)}
-      />
-    );
+    return {
+      users: summary.targetUsers,
+      rows: userRows(conditions?.users, resolverMaps, summary.targetUsers),
+      apps: summary.targetApps,
+      conditions: summary.conditions,
+      grant: controls.grantControls,
+      session: sessionLines(session, controls.sessionControls),
+    };
   } catch {
-    return <p className="text-sm text-gray-400">This template&apos;s shape can&apos;t be summarized. Show JSON to see its configuration.</p>;
+    return null;
   }
 }
 
@@ -85,11 +85,16 @@ export function TemplateConfig({
   const policy = { ...template, state };
   const json = JSON.stringify(policy, null, 2);
 
-  const copy = () =>
-    navigator.clipboard.writeText(json).then(() => {
+  const readable = summarize(policy, context, resolverMaps);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(json);
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
-    }, () => {});
+    } catch {
+      // No clipboard (insecure context): the JSON stays on screen to copy by hand.
+    }
+  };
 
   return (
     <div data-template-config>
@@ -134,7 +139,11 @@ export function TemplateConfig({
         </div>
       </div>
       <div className="rounded-lg border border-gray-800 bg-gray-950 p-3">
-        <Readable policy={policy as unknown as Json} context={context} resolverMaps={resolverMaps} />
+        {readable ? (
+          <PolicyConfigGrid {...readable} />
+        ) : (
+          <p className="text-sm text-gray-400">This template&apos;s shape can&apos;t be summarized. Show JSON to see its configuration.</p>
+        )}
         {showJson && (
           <pre className="mt-2 max-h-[28rem] overflow-auto whitespace-pre-wrap rounded-md border border-gray-800 bg-gray-900 p-3 font-mono text-[11px] leading-relaxed text-gray-300">
             {highlightJson(json)}

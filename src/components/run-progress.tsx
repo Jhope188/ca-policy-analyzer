@@ -19,8 +19,9 @@ export function RunProgress({ steps, current, note }: RunProgressProps) {
   const percent = Math.round((done / steps.length) * 100);
 
   return (
-    <div className="mx-auto w-full max-w-lg text-left" role="status" aria-live="polite">
-      <p className="mb-1 text-sm font-semibold text-acc">
+    <div className="mx-auto w-full max-w-lg text-left">
+      {/* Only the current step is announced, not the whole list on every change. */}
+      <p role="status" className="mb-1 text-sm font-semibold text-acc">
         Step {Math.min(done + 1, steps.length)} of {steps.length}
       </p>
       <p className="mb-5 text-[22px] font-semibold leading-tight tracking-[-0.03em]">{unlisted || activeIndex >= 0 ? current : steps[0]}</p>

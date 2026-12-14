@@ -81,7 +81,8 @@ function DuplicatesNotice({ recommendation }: { recommendation: PlanMigrationRec
 
   return (
     <div className="mx-4 mt-3 rounded-lg border border-orange-500/30 bg-orange-500/5">
-      <button aria-expanded={open}
+      <button
+        aria-expanded={open}
         type="button"
         onClick={() => setOpen(!open)}
         className="flex w-full items-start gap-2 p-2.5 text-left"
@@ -330,7 +331,12 @@ export function RecommendedPlanMigrations({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <button aria-expanded={expanded} onClick={() => setExpanded(!expanded)} className="flex items-center gap-2 text-left">
+        <button
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+          className="flex items-center gap-2 text-left"
+        >
           <ChevronRight aria-hidden="true" className={cn("h-4 w-4 shrink-0 text-gray-500 transition-transform", expanded && "rotate-90")} />
           <Workflow className="h-4 w-4 shrink-0 text-acc" />
           <h3 className="text-sm font-semibold text-white">Recommended plan migrations</h3>

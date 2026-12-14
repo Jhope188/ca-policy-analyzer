@@ -217,15 +217,15 @@ export function PageSummary({
           </div>
         </div>
         {stats && (
-          <dl className="flex flex-wrap gap-x-6 gap-y-1">
+          <ul className="flex flex-wrap gap-x-6 gap-y-1">
             {stats.map(([label, n, dot]) => (
-              <div key={label} className="flex items-baseline gap-1.5">
+              <li key={label} className="flex items-baseline gap-1.5">
                 <span aria-hidden="true" className={cn("h-2.5 w-2.5 self-center rounded-[3px]", dot)} />
-                <dd className="text-xl font-semibold tabular-nums text-white">{n}</dd>
-                <dt className="text-xs text-gray-400">{label}</dt>
-              </div>
+                <span className="text-xl font-semibold tabular-nums text-white">{n}</span>
+                <span className="text-xs text-gray-400">{label}</span>
+              </li>
             ))}
-          </dl>
+          </ul>
         )}
         {actions && <div className="flex flex-wrap gap-2 lg:ml-auto">{actions}</div>}
       </div>

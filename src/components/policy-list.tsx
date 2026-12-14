@@ -156,7 +156,9 @@ function FindingsGrouped({ findings }: { findings: Finding[] }) {
     <div className="space-y-1.5">
       {nonEmpty.map((g) => (
         <div key={g.severity}>
-          <button aria-expanded={openGroups.has(g.severity)}
+          <button
+            type="button"
+            aria-expanded={openGroups.has(g.severity)}
             onClick={() => toggle(g.severity)}
             className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-gray-950/50 transition-colors"
           >
@@ -223,7 +225,9 @@ export function PolicySignInMatchesSection({ policyId, policyName, result }: { p
 
   return (
     <div className="mt-4 border-t border-gray-800 pt-4">
-      <button aria-expanded={open}
+      <button
+        type="button"
+        aria-expanded={open}
         onClick={() => setOpen(!open)}
         className={cn(
           "flex w-full items-center justify-between rounded-lg border px-3 py-2.5 text-left transition-colors",
@@ -421,7 +425,9 @@ function PolicyCard({ result, resolverMaps, policySignInMatches }: { result: Pol
       )}
     >
       {/* Header */}
-      <button aria-expanded={expanded}
+      <button
+        type="button"
+        aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
         className="flex w-full items-center gap-3 p-4 text-left"
       >
@@ -493,7 +499,7 @@ function PolicyCard({ result, resolverMaps, policySignInMatches }: { result: Pol
               apps={visualization.targetApps}
               conditions={visualization.conditions}
               grant={visualization.grantControls}
-              session={sessionLines(policy.sessionControls as unknown as Record<string, unknown> | undefined, visualization.sessionControls, false)}
+              session={sessionLines(policy.sessionControls, visualization.sessionControls, false)}
             />
           </div>
 
@@ -595,6 +601,7 @@ export function PolicyList({
           {/* Hide Microsoft-managed toggle */}
           {microsoftCount > 0 && (
             <button
+              type="button"
               onClick={() => onToggleHideMicrosoft(!hideMicrosoft)}
               className={cn(
                 "rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",

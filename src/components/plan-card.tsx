@@ -112,7 +112,8 @@ function ConflictNotice({ conflict }: { conflict: PlanRulePolicyConflict }) {
 
   return (
     <div className={cn("mt-3 rounded-lg border", CONFLICT_BOX_CLASS[conflict.severity])}>
-      <button aria-expanded={open}
+      <button
+        aria-expanded={open}
         type="button"
         onClick={() => setOpen(!open)}
         className="flex w-full flex-wrap items-center gap-2 p-2.5 text-left"
@@ -159,7 +160,9 @@ function RuleCard({
 
   return (
     <div className="rounded-lg border border-gray-800 bg-gray-950/40">
-      <button aria-expanded={expanded}
+      <button
+        type="button"
+        aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
         className="flex w-full items-center gap-3 p-3 text-left"
       >
@@ -265,7 +268,9 @@ export function PlanCard({
           )}
         </p>
       ) : (
-      <button aria-expanded={expanded}
+      <button
+        type="button"
+        aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
         className="flex w-full items-center gap-3 p-4 text-left"
       >

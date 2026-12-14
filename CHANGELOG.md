@@ -19,6 +19,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Potentially Microsoft-managed policies are reported separately**, not grouped into draft plans, and checked for possible duplicate enforcement. Detection is heuristic, so verify ownership and scope.
   - New `scripts/check-policy-plan-migration-recommender.ts` regression checks (wired into `npm run check`) covering cascade priority order, the three new fallback archetypes, the dynamic grant-control-signature split, and the never-regroup-managed-policies rule.
 
+### Changed
+
+- **Redesigned interface.** A calmer layout with light, dark and system themes (Auto/Light/Dark in the header), built on design tokens in `src/app/globals.css`. Analysis logic and exports are unchanged; every view shows the same findings, counts and text as before.
+  - **Dashboard** is a four-step overview: where you stand, what holds up, where the risk is, and what to fix first. The fix-first list is the analyzer's own score recalculated after each step. License status sits next to the title, with where it came from.
+  - **One summary card per view** (score, counts, actions and filters), with the same filter chips everywhere. New state filters on Policies and Personas.
+  - **Policies:** user include/exclude details sit with the other conditions; long lists open on demand. Sign-in frequency "every time" no longer reads "null null".
+  - **Findings** show the issue and the fix side by side, with numbered steps where the recommendation has them.
+  - **Templates** show each template's configuration inline, with the deployment state (Enabled, Report-only or Disabled) used for the shown, copied and downloaded JSON. Custom-repo templates the summary can't read fall back to the JSON instead of failing.
+  - **CIS, MS Learn, Baseline gap and Personas** open details in compact two-column layouts.
+- **`licenseSource` on `TenantContext`** (`src/lib/graph-client.ts`, `src/lib/offline-import.ts`) records whether licenses came from subscribed SKUs, explicit export flags or policy inference, so inferred licenses are never shown as detected.
+- New `scripts/check-dashboard-model.ts` regression checks (wired into `npm run check`) for the license source, the license lights and the fix-first plan.
+
 ## [1.19.5] - 2026-11-10
 
 ### Added

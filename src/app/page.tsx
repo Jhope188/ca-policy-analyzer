@@ -4,9 +4,9 @@ import { useState, useCallback, useMemo, useEffect } from "react";
 import { useIsAuthenticated, useMsal } from "@azure/msal-react";
 import { loadTenantContext, TenantContext, POLICY_SIGNIN_WINDOW_DAYS } from "@/lib/graph-client";
 import { analyzeAllPolicies, AnalysisResult, calculateCompositeScore, CompositeScoreResult, withExtraFindings } from "@/lib/analyzer";
-import { analyzeTemplates, TemplateAnalysisResult, MatchStatus } from "@/lib/template-matcher";
+import { analyzeTemplates, TemplateAnalysisResult } from "@/lib/template-matcher";
 import { fetchGitHubTemplates, fetchLayeredGitHubTemplates } from "@/lib/github-templates";
-import { runCISAlignment, CISAlignmentResult, CISStatus } from "@/data/cis-benchmarks";
+import { runCISAlignment, CISAlignmentResult } from "@/data/cis-benchmarks";
 import { Dashboard } from "@/components/dashboard";
 import { downloadText } from "@/components/ui-primitives";
 import { buildDashboard, type DashLink } from "@/components/dashboard-model";
@@ -82,7 +82,8 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState<ViewTab>("dashboard");
   // A dashboard link opens a tab with its filter preset; views read it as their
   // initial state, so bumping navKey remounts them with the new preset.
-  const [tabFilter, setTabFilter] = useState<string | undefined>(undefined);
+  // The dashboard link that opened the current tab, if any: it carries that tab's filter preset.
+  const [deepLink, setDeepLink] = useState<DashLink | undefined>(undefined);
   const [navKey, setNavKey] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [hideMicrosoft, setHideMicrosoft] = useState(false);
@@ -198,6 +199,16 @@ export default function Home() {
     return analyzeBaselineGaps(context, templateResult, baselineCategory);
   }, [context, templateResult, baselineCategory]);
 
+  const templateLookups = useMemo(
+    () =>
+      context
+        ? {
+            context: { namedLocations: context.namedLocations, servicePrincipals: context.servicePrincipals },
+            resolverMaps: { directoryObjects: context.directoryObjects, servicePrincipals: context.servicePrincipals },
+          }
+        : undefined,
+    [context]
+  );
   const dashModel = useMemo(
     () =>
       result
@@ -315,6 +326,7 @@ export default function Home() {
     setLoading(true);
     setError(null);
     setCompletion(null);
+    setHideMicrosoft(false); // a view filter, not a setting: a new tenant starts unfiltered
     setRunPlan({ steps: offlineStepList });
 
     try {
@@ -393,7 +405,8 @@ export default function Home() {
       id={id}
       type="file"
       accept=".json,application/json"
-      className="sr-only"
+      // peer: the visible <label> after it shows the focus ring for this hidden input.
+      className="peer sr-only"
       disabled={loading}
       onChange={(e) => {
         const file = e.target.files?.[0];
@@ -406,6 +419,7 @@ export default function Home() {
   );
 
   const btn = "inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-panel px-4 text-[13px] font-semibold text-ink transition-colors hover:border-line2 disabled:opacity-60";
+  const fileFocus = "peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-acc";
   const btnPrimary = "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-acc px-5 text-[13px] font-semibold text-onacc transition-colors hover:bg-acc2 disabled:opacity-60";
   const errorBox = error && (
     <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-left text-sm text-red-400">
@@ -413,7 +427,7 @@ export default function Home() {
     </div>
   );
 
-  // Shared by the sign-in and the connected screens: one centred column, the live
+  // Shared by the sign-in and the connected screens: one centered column, the live
   // action first, offline import under a divider.
   const offlineBlock = (inputId: string, label: string) => (
     <>
@@ -422,11 +436,11 @@ export default function Home() {
         or work offline
         <span aria-hidden="true" className="h-px flex-1 bg-line" />
       </div>
-      <label htmlFor={inputId} className={cn(btn, "w-full cursor-pointer justify-center")}>
+      {importInput(inputId)}
+      <label htmlFor={inputId} className={cn(btn, fileFocus, "w-full cursor-pointer justify-center")}>
         <Download className="h-4 w-4" aria-hidden="true" />
         {label}
       </label>
-      {importInput(inputId)}
       <p className="mt-3 text-center text-[13px] leading-relaxed text-muted">
         Default mode for least privilege and fully offline analysis. Export once, then upload JSON (up to 20MB).
       </p>
@@ -558,16 +572,16 @@ export default function Home() {
   const tenantId = context?.tenantId ?? accounts[0]?.tenantId ?? "";
   if (!result) return null;
 
-  const openTab = (tab: ViewTab, filter?: string) => {
+  const openTab = (tab: ViewTab, link?: DashLink) => {
     setActiveTab(tab);
-    setTabFilter(filter);
+    setDeepLink(link);
     setNavKey((k) => k + 1);
     window.scrollTo({ top: 0 });
   };
   const onDashNavigate = (link: DashLink) => {
     // Dashboard template counts are for the scored built-in set, so open that set.
     if (link.tab === "templates") setBaselineCategory(null);
-    openTab(link.tab, link.filter);
+    openTab(link.tab, link);
   };
   const activeLabel = tabs.find((t) => t.key === activeTab)?.label ?? "";
 
@@ -640,17 +654,17 @@ export default function Home() {
             title="All Findings"
             tenantDisplayName={tenantName}
             tenantId={tenantId}
-            initialSeverity={tabFilter}
+            initialSeverity={deepLink?.tab === "findings" ? deepLink.filter : undefined}
           />
         )}
         {activeTab === "templates" && templateResult && (
-          <TemplatesView key={navKey} result={templateResult} customRepoDisplay={customRepoDisplay} onLoadGitHub={handleLoadGitHub} onResetTemplates={handleResetTemplates} categoryFilter={baselineCategory} onCategoryFilterChange={setBaselineCategory} initialStatus={tabFilter as MatchStatus | undefined} lookups={context ? { context: { namedLocations: context.namedLocations, servicePrincipals: context.servicePrincipals }, resolverMaps: { directoryObjects: context.directoryObjects, servicePrincipals: context.servicePrincipals } } : undefined} />
+          <TemplatesView key={navKey} result={templateResult} customRepoDisplay={customRepoDisplay} onLoadGitHub={handleLoadGitHub} onResetTemplates={handleResetTemplates} categoryFilter={baselineCategory} onCategoryFilterChange={setBaselineCategory} initialStatus={deepLink?.tab === "templates" ? deepLink.filter : undefined} lookups={templateLookups} />
         )}
         {activeTab === "baseline" && baselineGapResult && (
           <BaselineGapView result={baselineGapResult} baselineLabel={baselineCategory === "lewis-barry" ? "Lewis Barry - Baseline" : (customRepoDisplay ?? "built-in template set")} templateResult={templateResult} />
         )}
         {activeTab === "cis" && cisResult && (
-          <CISView key={navKey} result={cisResult} initialStatus={tabFilter as CISStatus | undefined} />
+          <CISView key={navKey} result={cisResult} initialStatus={deepLink?.tab === "cis" ? deepLink.filter : undefined} />
         )}
         {activeTab === "locations" && locationResult && (
           <LocationsView result={locationResult} />
@@ -734,11 +748,11 @@ export default function Home() {
           ) : (
             // Offline results have no tenant to re-read: import another export instead.
             <>
-              <label htmlFor="offline-import-results" className={btnPrimary}>
+              {importInput("offline-import-results")}
+              <label htmlFor="offline-import-results" className={cn(btnPrimary, fileFocus)}>
                 <Upload className="h-4 w-4" aria-hidden="true" />
                 Import another export
               </label>
-              {importInput("offline-import-results")}
             </>
           )}
         </div>

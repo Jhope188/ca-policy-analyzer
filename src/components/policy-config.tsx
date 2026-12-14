@@ -29,9 +29,10 @@ const SESSION_LABELS: Record<string, string> = {
  * The shared summaries print sign-in frequency as value + type, which reads "null null"
  * for "every time", and drop the Cloud App Security mode. This fills both in.
  */
-export function sessionLines(session: Json | undefined | null, summarized: string[], listUnsummarized = true): string[] {
+export function sessionLines(input: unknown, summarized: string[], listUnsummarized = true): string[] {
   // Custom-repo templates are user JSON: ignore anything that isn't a plain object.
-  if (!session || typeof session !== "object" || Array.isArray(session)) return summarized;
+  if (!input || typeof input !== "object" || Array.isArray(input)) return summarized;
+  const session = input as Json;
   const lines = summarized.filter((l) => !l.startsWith("Sign-in frequency:"));
   const sif = session.signInFrequency as Json | undefined;
   if (sif?.isEnabled) {
@@ -150,7 +151,7 @@ export function PolicyConfigGrid({
                       <span data-added="list-count">{r.items.length} names</span>
                     </button>
                   ) : (
-                    r.items.map((item) => <span key={item} className="block">{item}</span>)
+                    r.items.map((item, i) => <span key={i} className="block">{item}</span>)
                   )}
                 </dd>
               </div>

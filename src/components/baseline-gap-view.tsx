@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useMemo, useState } from "react";
 import {
   BaselineGapResult,
   BaselineGapEntry,
@@ -184,7 +184,10 @@ export function BaselineGapView({ result, baselineLabel, templateResult }: Props
     });
   const visibleTotal = result.entries.filter((e) => active.has(e.kind)).length;
 
-  const facts = new Map((templateResult?.matches ?? []).map((m) => [m.template.id, { summary: m.template.summary, confidence: m.confidence }]));
+  const facts = useMemo(
+    () => new Map((templateResult?.matches ?? []).map((m) => [m.template.id, { summary: m.template.summary, confidence: m.confidence }])),
+    [templateResult]
+  );
   return (
     <TemplateFacts.Provider value={facts}>
     <div className="space-y-6">
@@ -207,6 +210,7 @@ export function BaselineGapView({ result, baselineLabel, templateResult }: Props
         actions={
           templateResult && deployableCount > 0 ? (
             <button
+              type="button"
               onClick={handleDownloadPlan}
               title="Download Graph-ready deployment plan (JSON)"
               className="flex items-center gap-1.5 rounded-lg border border-gray-700 px-3 py-1.5 text-xs font-medium text-gray-300 transition-colors hover:bg-gray-800"

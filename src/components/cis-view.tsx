@@ -87,7 +87,9 @@ function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
       )}
     >
       {/* Header */}
-      <button aria-expanded={expanded}
+      <button
+        type="button"
+        aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
         className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left"
       >
@@ -400,7 +402,7 @@ function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
                 <div className="flex gap-2 pt-2">
                   <button
                     onClick={() =>
-                      downloadText(`${control.id.replace(/\./g, "-")}-sample-policy.json`, JSON.stringify(control.policyGuidance!.sampleJson, null, 2))
+                      downloadText(`${control.id.replace(/\./g, "-")}-sample-policy.json`, JSON.stringify(control.policyGuidance?.sampleJson, null, 2))
                     }
                     className="flex items-center gap-1.5 rounded-md border border-gray-700 px-3 py-1.5 text-xs text-gray-300 hover:bg-gray-800 transition-colors"
                   >

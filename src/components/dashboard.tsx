@@ -45,8 +45,9 @@ function QuietRow({ row, onNavigate }: { row: DashRow; onNavigate: Nav }) {
   );
   const cls =
     "-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-baseline justify-between gap-3 rounded-md border-b border-line px-2 py-2.5 text-left text-sm";
-  return row.link ? (
-    <button type="button" className={cn(cls, "hover:bg-raised")} onClick={() => onNavigate(row.link!)}>
+  const { link } = row;
+  return link ? (
+    <button type="button" className={cn(cls, "hover:bg-raised")} onClick={() => onNavigate(link)}>
       {body}
     </button>
   ) : (
@@ -101,8 +102,8 @@ function Step({
 }
 
 function LicenseLights({ model }: { model: DashModel }) {
-  // One floating tooltip at a time. Hover or focus opens it on desktop, a tap toggles it
-  // on touch; it closes on pointer leave, blur, Escape or a click elsewhere.
+  // One floating tooltip at a time. Hover or focus opens it on desktop, a tap opens it
+  // on touch; it closes on pointer leave (unless focused), blur, Escape or a click elsewhere.
   const [open, setOpen] = useState<string | null>(null);
   const wrap = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -127,7 +128,8 @@ function LicenseLights({ model }: { model: DashModel }) {
           key={l.key}
           className="relative"
           onMouseEnter={() => setOpen(l.key)}
-          onMouseLeave={() => setOpen((o) => (o === l.key ? null : o))}
+          // A clicked or focused badge stays open after the pointer leaves.
+          onMouseLeave={(e) => !e.currentTarget.contains(document.activeElement) && setOpen((o) => (o === l.key ? null : o))}
         >
           <button
             type="button"
@@ -151,33 +153,32 @@ function LicenseLights({ model }: { model: DashModel }) {
             <span className="sr-only">: {l.status}</span>
           </button>
           {open === l.key && (
-            <div
-              id={`lic-${l.key}`}
-              role="tooltip"
-              className="absolute right-0 top-full z-50 mt-1 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-line bg-panel p-3.5 text-left shadow-[0_12px_32px_-12px_rgb(0_0_0/0.45)]"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[15px] font-semibold">{l.name}</span>
-                <span className={cn(pill, l.on ? "bg-good/12 text-good" : "bg-raised text-muted")}>{l.status}</span>
-              </div>
-              <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-[13px]">
-                {[...l.rows, ...(model.licenseSourceLabel ? [["Source", model.licenseSourceLabel]] : [])].map(([k, v]) => (
-                  <div key={k} className="contents">
-                    <dt className="text-muted">{k}</dt>
-                    <dd>{v}</dd>
-                  </div>
-                ))}
-              </dl>
-              {l.naNames.length > 0 && (
-                <ul className="mt-2.5 space-y-1 border-t border-line pt-2.5 text-xs text-ink2">
-                  {l.naNames.map((name) => (
-                    <li key={name} className="flex gap-2">
-                      <span aria-hidden="true" className="mt-[5px] h-1.5 w-1.5 shrink-0 rounded-full border border-line2" />
-                      {name}
-                    </li>
+            // pt-1, not a margin: the pointer can cross into the tooltip without leaving it.
+            <div id={`lic-${l.key}`} role="tooltip" className="absolute right-0 top-full z-50 w-72 max-w-[calc(100vw-2rem)] pt-1">
+              <div className="rounded-xl border border-line bg-panel p-3.5 text-left shadow-[0_12px_32px_-12px_rgb(0_0_0/0.45)]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[15px] font-semibold">{l.name}</span>
+                  <span className={cn(pill, l.on ? "bg-good/12 text-good" : "bg-raised text-muted")}>{l.status}</span>
+                </div>
+                <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-[13px]">
+                  {[...l.rows, ...(model.licenseSourceLabel ? [["Source", model.licenseSourceLabel]] : [])].map(([k, v]) => (
+                    <div key={k} className="contents">
+                      <dt className="text-muted">{k}</dt>
+                      <dd>{v}</dd>
+                    </div>
                   ))}
-                </ul>
-              )}
+                </dl>
+                {l.naNames.length > 0 && (
+                  <ul className="mt-2.5 space-y-1 border-t border-line pt-2.5 text-xs text-ink2">
+                    {l.naNames.map((name, i) => (
+                      <li key={i} className="flex gap-2">
+                        <span aria-hidden="true" className="mt-[5px] h-1.5 w-1.5 shrink-0 rounded-full border border-line2" />
+                        {name}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             </div>
           )}
         </div>
@@ -341,8 +342,9 @@ export function Dashboard({
               <button
                 key={r.key}
                 type="button"
+                disabled={!r.n}
                 onClick={() => onNavigate({ tab: "findings", filter: r.key })}
-                className="-mx-1.5 flex min-h-11 items-center gap-2.5 rounded-md border-b border-line px-1.5 text-left text-[13px] hover:bg-raised"
+                className="-mx-1.5 flex min-h-11 items-center gap-2.5 rounded-md border-b border-line px-1.5 text-left text-[13px] enabled:hover:bg-raised disabled:text-muted"
               >
                 <span aria-hidden="true" className={cn("h-2.5 w-2.5 shrink-0 rounded-[3px]", SEV_FILL[r.key])} />
                 <span className="flex-1">{r.label}</span>
@@ -540,9 +542,9 @@ export function Dashboard({
               {showAlso && (
                 <>
                   <p className="mb-1.5 text-xs text-muted">Not scored here.</p>
-                  {m.also.map((x) => (
+                  {m.also.map((x, i) => (
                     <button
-                      key={x.title}
+                      key={i}
                       type="button"
                       onClick={() => onNavigate(x.link)}
                       className="-mx-2 flex min-h-11 w-[calc(100%+1rem)] flex-col gap-0.5 rounded-md border-b border-line px-2 py-2.5 text-left text-sm hover:bg-raised"

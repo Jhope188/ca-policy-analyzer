@@ -40,9 +40,9 @@ import { TemplateConfig, type DeployState } from "./template-config";
 import { DiffList } from "./diff-list";
 
 /** Tenant lookups for naming locations, apps, roles and groups in a template's configuration. */
-const TemplateLookups = createContext<{ context: PlanVisualizerContext; resolverMaps?: GuidResolverMaps }>({
-  context: { namedLocations: [], servicePrincipals: new Map() },
-});
+type Lookups = { context: PlanVisualizerContext; resolverMaps?: GuidResolverMaps };
+const EMPTY_LOOKUPS: Lookups = { context: { namedLocations: [], servicePrincipals: new Map() } };
+const TemplateLookups = createContext<Lookups>(EMPTY_LOOKUPS);
 
 // ─── Props ───────────────────────────────────────────────────────────────────
 
@@ -364,17 +364,20 @@ function GroupSection({
   description,
   score,
   matches,
+  filtered,
 }: {
   title: string;
   icon?: React.ReactNode;
   description?: string;
   score?: number;
   matches: TemplateMatch[];
+  /** A status filter is active: show its matches instead of closing finished groups. */
+  filtered: boolean;
 }) {
   const n = (s: MatchStatus) => matches.filter((m) => m.status === s).length;
   const [present, partial, missing, na] = [n("present"), n("partial"), n("missing"), n("not-applicable")];
-  // Sections with nothing left to do start closed, so the gaps are what you see first.
-  const [collapsed, setCollapsed] = useState(() => present + na === matches.length);
+  // Unfiltered, sections with nothing left to do start closed, so the gaps are what you see first.
+  const [collapsed, setCollapsed] = useState(() => !filtered && present + na === matches.length);
 
   return (
     <div className="space-y-2 rounded-xl border border-gray-800 bg-gray-900 px-3 py-1.5">
@@ -517,7 +520,7 @@ export function TemplatesView({
   };
 
   return (
-    <TemplateLookups.Provider value={lookups ?? { context: { namedLocations: [], servicePrincipals: new Map() } }}>
+    <TemplateLookups.Provider value={lookups ?? EMPTY_LOOKUPS}>
     <div className="space-y-6">
       <PageSummary
         score={displayScore}
@@ -537,6 +540,7 @@ export function TemplatesView({
           <>
             {onLoadGitHub && !customRepoDisplay && (
               <button
+                type="button"
                 onClick={() => setShowGitHubInput(!showGitHubInput)}
                 className="flex items-center gap-1.5 rounded-md border border-gray-700 px-3 py-1.5 text-xs text-gray-300 hover:bg-gray-800 transition-colors"
               >
@@ -545,6 +549,7 @@ export function TemplatesView({
               </button>
             )}
             <button
+              type="button"
               onClick={handleExportAll}
               disabled={result.missingCount === 0}
               className={cn(
@@ -758,7 +763,8 @@ export function TemplatesView({
             /* Custom repo with persona-based naming: group by Zero Trust persona */
             groupByPersona(filteredMatches).map((group) => (
               <GroupSection
-                key={group.persona}
+                key={`${group.persona}:${statusFilter}`}
+                filtered={statusFilter !== "all"}
                 title={PERSONA_META[group.persona].label}
                 description={PERSONA_META[group.persona].description}
                 matches={group.matches}
@@ -768,7 +774,8 @@ export function TemplatesView({
             /* Otherwise group by naming prefix (CAD, CAL, CAP…) */
             groupByPrefix(filteredMatches).map((group) => (
               <GroupSection
-                key={group.prefix}
+                key={`${group.prefix}:${statusFilter}`}
+                filtered={statusFilter !== "all"}
                 title={`${group.prefix} Policies`}
                 icon={<ClipboardList aria-hidden="true" className="h-5 w-5 text-gray-400" />}
                 matches={group.matches}
@@ -784,7 +791,8 @@ export function TemplatesView({
             if (catMatches.length === 0) return null;
             return (
               <GroupSection
-                key={cat}
+                key={`${cat}:${statusFilter}`}
+                filtered={statusFilter !== "all"}
                 title={CATEGORY_META[cat].label}
                 description={CATEGORY_META[cat].description}
                 matches={catMatches}
