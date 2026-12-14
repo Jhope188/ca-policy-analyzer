@@ -24,77 +24,25 @@ The app runs in your browser and connects directly to Microsoft Graph using dele
 
 ### Offline Mode (No Direct Tenant Access)
 
-You can run analysis fully offline by exporting Entra data once, moving the JSON file to an offline machine, and using **Import Offline Export** on the sign-in screen.
+You can run analysis fully offline: export your Entra data once with one PowerShell script, move the JSON file to any machine, and import it on the start screen. The script only reads.
 
-#### 1) Export from an online/admin workstation (PowerShell)
+#### 1) Export (PowerShell 7 or later)
 
 ```powershell
-# Install only required Microsoft Graph submodules
 Install-Module Microsoft.Graph.Authentication -Scope CurrentUser
-Install-Module Microsoft.Graph.Beta.Identity.SignIns -Scope CurrentUser
-Install-Module Microsoft.Graph.Applications -Scope CurrentUser
-Install-Module Microsoft.Graph.Identity.DirectoryManagement -Scope CurrentUser
+Unblock-File .\ca-offline-export.ps1    # Windows only: downloaded scripts are blocked; read it first
 
-Import-Module Microsoft.Graph.Authentication
-Import-Module Microsoft.Graph.Beta.Identity.SignIns
-Import-Module Microsoft.Graph.Applications
-Import-Module Microsoft.Graph.Identity.DirectoryManagement
-
-Connect-MgGraph -Scopes `
-  "Policy.Read.All", `
-  "Application.Read.All", `
-  "Directory.Read.All", `
-  "Policy.Read.ConditionalAccess", `
-  "Organization.Read.All"
-
-$tenant = Get-MgOrganization -Top 1
-$policies = Get-MgBetaIdentityConditionalAccessPolicy -All -Headers @{ Prefer = "include-unknown-enum-members" }
-$conditionalAccessSettings = $null
-try {
-  $conditionalAccessSettings = Invoke-MgGraphRequest -Method GET `
-    -Uri "https://graph.microsoft.com/beta/identity/conditionalAccess/settings" -ErrorAction Stop
-} catch {
-  Write-Warning "Conditional Access settings could not be collected: $_"
-}
-$namedLocations = Get-MgBetaIdentityConditionalAccessNamedLocation -All
-$servicePrincipals = Get-MgServicePrincipal -All -Property "id,appId,displayName,servicePrincipalType,appOwnerOrganizationId,tags"
-$authStrengthPolicies = Get-MgBetaPolicyAuthenticationStrengthPolicy -All
-$subscribedSkus = Get-MgSubscribedSku -All
-
-# Resolve policy-referenced directory objects (users/groups/roles) for friendly names
-$objectIds = [System.Collections.Generic.HashSet[string]]::new()
-foreach ($p in $policies) {
-  $u = $p.Conditions.Users
-  foreach ($id in @($u.IncludeUsers + $u.ExcludeUsers + $u.IncludeGroups + $u.ExcludeGroups + $u.IncludeRoles + $u.ExcludeRoles)) {
-    if ($id -match '^[0-9a-fA-F-]{36}$') { [void]$objectIds.Add($id) }
-  }
-}
-
-$directoryObjects = foreach ($id in $objectIds) {
-  try { Get-MgDirectoryObject -DirectoryObjectId $id -ErrorAction Stop } catch { $null }
-}
-
-$export = [ordered]@{
-  tenantId                      = $tenant.Id
-  tenantDisplayName             = $tenant.DisplayName
-  conditionalAccessPolicies     = $policies
-  conditionalAccessSettings     = $conditionalAccessSettings
-  namedLocations                = $namedLocations
-  servicePrincipals             = $servicePrincipals
-  directoryObjects              = $directoryObjects
-  authenticationStrengthPolicies= $authStrengthPolicies
-  subscribedSkus                = $subscribedSkus
-}
-
-$export | ConvertTo-Json -Depth 25 | Out-File ".\ca-offline-export.json" -Encoding utf8
+.\ca-offline-export.ps1                 # writes .\ca-offline-export.json
+.\ca-offline-export.ps1 -SkipSignInLogs # tenants without Entra ID P1 or AuditLog.Read.All
 ```
 
-#### 2) Import offline
+Download the script from the app (**Or work offline → Get the script**) or use [`public/ca-offline-export.ps1`](public/ca-offline-export.ps1). It needs only `Microsoft.Graph.Authentication` and asks for read-only permissions: `Policy.Read.All`, `Policy.Read.ConditionalAccess`, `Application.Read.All`, `Directory.Read.All`, `Organization.Read.All` and `AuditLog.Read.All`.
+
+#### 2) Import
 
 1. Open Policy Analyzer.
-2. On the sign-in screen, click **Import Offline Export**.
-3. Select `ca-offline-export.json`.
-4. The app runs the analysis after the import. Explore the results and exports.
+2. On the start screen, under **Or work offline**, choose **Upload export**.
+3. Select `ca-offline-export.json`. The analysis runs in your browser.
 
 #### Regression fixture (PowerShell export shape)
 

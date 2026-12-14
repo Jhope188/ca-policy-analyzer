@@ -32,6 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`licenseSource` on `TenantContext`** (`src/lib/graph-client.ts`, `src/lib/offline-import.ts`) records whether licenses came from subscribed SKUs, explicit export flags or policy inference, so inferred licenses are never shown as detected.
 - New `scripts/check-dashboard-model.ts` regression checks (wired into `npm run check`) for the license source, the license lights and the fix-first plan.
 
+- **Offline export is one downloadable script.** `public/ca-offline-export.ps1` replaces the copy-paste block: it needs PowerShell 7 or later and only `Microsoft.Graph.Authentication` (no other Graph modules), reads everything through `Invoke-MgGraphRequest` with paging, resolves directory objects in batches, and takes `-SkipSignInLogs` and `-OutputPath`. The export format is unchanged, so earlier exports still import. The start screen now shows the two offline steps side by side in order (get the script, then upload the export), and the guide page is shorter.
+
 ### Fixed
 
 - **CIS counts match the score.** The CIS filters now count the official CIS v7 controls the alignment score uses, so "Pass (16)" matches the header and the dashboard, followed by "+5" for the supplementary CA hardening controls the filter also shows. Those stay listed under their own heading, marked "Not scored" with their own count. New `scripts/check-cis-counts.tsx` (wired into `npm run check`).
