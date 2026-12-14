@@ -5,15 +5,11 @@ import { type ConditionalAccessPolicy, PolicySignInLogResult, PolicySignInMatch,
 import { SeverityBadge, Card } from "./ui-primitives";
 import { cn } from "@/lib/utils";
 import { type GuidResolverMaps } from "@/lib/role-names";
-import { buildUserConditionRows } from "@/lib/policy-plan-visualizer";
 import { plain, plainAll } from "./plain-text";
+import { PolicyConfigGrid, sessionLines, userRows } from "./policy-config";
+import { IssueFix } from "./issue-fix";
 import { describeAuthenticationFlows } from "@/lib/condition-labels";
 import {
-  Users,
-  Cloud,
-  Filter,
-  ShieldCheck,
-  Clock,
   ChevronDown,
   ChevronRight,
   AlertCircle,
@@ -25,38 +21,6 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { useState } from "react";
-
-function PolicyFlowSection({
-  icon: Icon,
-  label,
-  items,
-  emptyText = "None",
-}: {
-  icon: typeof Users;
-  label: string;
-  items: string[];
-  emptyText?: string;
-}) {
-  return (
-    <div className="flex items-start gap-2">
-      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-gray-500" />
-      <div>
-        <p className="text-xs font-medium text-gray-400">{label}</p>
-        {items.length > 0 ? (
-          <ul className="mt-0.5">
-            {items.map((item, i) => (
-              <li key={i} className="text-sm text-gray-300">
-                {item}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-sm text-gray-500">{emptyText}</p>
-        )}
-      </div>
-    </div>
-  );
-}
 
 // ─── Risk badge for excluded app details ─────────────────────────────────────
 
@@ -126,13 +90,7 @@ function FindingRow({ finding }: { finding: Finding }) {
 
       {open && (
         <div className="border-t border-gray-800/50 p-3 space-y-3">
-          <p className="text-xs text-gray-400">{plain(finding.description)}</p>
-
-          {/* Recommendation */}
-          <div className="flex items-start gap-2 rounded-md bg-blue-500/5 border border-blue-500/10 p-2">
-            <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-blue-400" />
-            <p className="min-w-0 text-xs text-blue-300 [overflow-wrap:anywhere]">{plain(finding.recommendation)}</p>
-          </div>
+          <IssueFix description={finding.description} recommendation={finding.recommendation} />
 
           {/* Excluded app details with per-app descriptions */}
           {hasDetails && (
@@ -244,16 +202,14 @@ export function PolicySignInMatchesSection({ policyId, policyName, result }: { p
   // or an offline export that predates this dataset).
   if (!result) {
     return (
-      <div className="mt-4 border-t border-gray-800 pt-4">
-        <div className="flex items-start gap-2 rounded-lg border border-dashed border-gray-700 px-3 py-2.5 text-xs text-gray-500">
-          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          <span>
-            Sign-in log matches not scanned — turn on{" "}
-            <strong className="text-gray-400">Scan sign-in logs</strong> and
-            re-run the analysis to see this.
-          </span>
-        </div>
-      </div>
+      <p className="mt-4 flex items-start gap-1.5 text-xs text-gray-500">
+        <Info aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+        <span>
+          Sign-in log matches not scanned — turn on{" "}
+          <strong className="text-gray-400">Scan sign-in logs</strong> and
+          re-run the analysis to see this.
+        </span>
+      </p>
     );
   }
 
@@ -546,77 +502,18 @@ function PolicyCard({ result, resolverMaps, policySignInMatches }: { result: Pol
       {/* Expanded Detail */}
       {expanded && (
         <div className="border-t border-gray-800 p-4">
-          {/* Flow Visualization */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            <PolicyFlowSection
-              icon={Users}
-              label="Users"
-              items={[visualization.targetUsers]}
-            />
-            <PolicyFlowSection
-              icon={Cloud}
-              label="Cloud Apps"
-              items={[visualization.targetApps]}
-            />
-            <PolicyFlowSection
-              icon={Filter}
-              label="Conditions"
-              items={visualization.conditions}
-              emptyText="No conditions"
-            />
-            <PolicyFlowSection
-              icon={ShieldCheck}
-              label="Grant Controls"
-              items={visualization.grantControls}
-              emptyText="No grant controls"
-            />
-            <PolicyFlowSection
-              icon={Clock}
-              label="Session Controls"
-              items={visualization.sessionControls}
-              emptyText="No session controls"
+          <div className="rounded-lg bg-gray-950 p-3">
+            <PolicyConfigGrid
+              users={visualization.targetUsers}
+              rows={userRows(policy.conditions.users, resolverMaps, visualization.targetUsers)}
+              apps={visualization.targetApps}
+              conditions={visualization.conditions}
+              grant={visualization.grantControls}
+              session={sessionLines(policy.sessionControls as unknown as Record<string, unknown> | undefined, visualization.sessionControls, false)}
             />
           </div>
 
-          {/* Condition Details - roles resolved to friendly names */}
-          {(() => {
-            const rows = buildUserConditionRows(policy.conditions.users, resolverMaps);
-            if (policy.conditions.clientAppTypes.length > 0)
-              rows.push(["Client App Types", policy.conditions.clientAppTypes.join(", ")]);
-            if (policy.conditions.platforms?.includePlatforms.length)
-              rows.push(["Platforms", policy.conditions.platforms.includePlatforms.join(", ")]);
-            if (policy.conditions.userRiskLevels.length > 0)
-              rows.push(["User Risk", policy.conditions.userRiskLevels.join(", ")]);
-            if (policy.conditions.signInRiskLevels.length > 0)
-              rows.push(["Sign-in Risk", policy.conditions.signInRiskLevels.join(", ")]);
-
-            if (rows.length === 0) return null;
-            return (
-              <div className="mt-4">
-                <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">
-                  Condition Details
-                </h4>
-                <div className="rounded-lg border border-gray-800 overflow-hidden">
-                  <table className="w-full text-xs">
-                    <tbody>
-                      {rows.map(([label, value], index) => (
-                        <tr key={`${label}-${index}`} className="border-b border-gray-800 last:border-0">
-                          <td className="px-3 py-1.5 text-gray-500 font-medium w-[40%] sm:w-36 sm:whitespace-nowrap bg-gray-900/50">
-                            {label}
-                          </td>
-                          <td className="px-3 py-1.5 text-gray-300 [overflow-wrap:anywhere]">
-                            {value}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            );
-          })()}
-
-{/* Policy Findings - grouped by severity with dropdowns */}
+          {/* Policy Findings - grouped by severity with dropdowns */}
             {findings.length > 0 && (
               <div className="mt-4 space-y-2">
                 <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -630,7 +527,7 @@ function PolicyCard({ result, resolverMaps, policySignInMatches }: { result: Pol
           <PolicySignInMatchesSection policyId={policy.id} policyName={policy.displayName} result={policySignInMatches} />
 
           {/* Raw Policy ID */}
-          <p className="mt-3 text-xs text-gray-500 font-mono">
+          <p className="mt-1 text-xs text-gray-500 font-mono">
             ID: {policy.id}
           </p>
         </div>

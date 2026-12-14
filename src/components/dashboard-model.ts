@@ -55,8 +55,8 @@ export interface LicenseLight {
   name: string;
   on: boolean;
   status: string;
-  uses: string;
-  result: string;
+  /** Short label/value lines for the tooltip. */
+  rows: [string, string][];
   naNames: string[];
 }
 
@@ -196,9 +196,9 @@ const LICENSES: { key: keyof TenantLicenses; req?: string; name: string }[] = [
 ];
 
 export const LICENSE_SOURCE_LABEL: Record<LicenseSource, string> = {
-  subscribedSkus: "From the tenant's subscribed SKUs.",
-  exportFlags: "From the licenses listed in the export.",
-  inferred: "Inferred from the policies, because no license list was available.",
+  subscribedSkus: "Subscribed SKUs",
+  exportFlags: "License list in the export",
+  inferred: "Inferred from policies",
 };
 
 export function licenseLights(input: DashInput): LicenseLight[] {
@@ -209,38 +209,23 @@ export function licenseLights(input: DashInput): LicenseLight[] {
   return LICENSES.map(({ key, req, name }) => {
     const on = licenses[key];
     const status = on ? (inferred ? "Inferred" : "Detected") : "Not detected";
-    if (!req) {
-      // inferLicensesFromPolicies: "CA itself requires P1".
-      return { key, name, on, status, uses: "Conditional Access itself requires it.", result: "", naNames: [] };
-    }
+    // inferLicensesFromPolicies: "CA itself requires P1".
+    if (!req) return { key, name, on, status, rows: [["Needed for", "Conditional Access"]] as [string, string][], naNames: [] };
     const tpl = scored.filter((m) => m.template.licenseRequirement === req);
     const ctl = (cis?.controls ?? []).filter((c) => c.control.licenseRequirement === req);
-    const needs = tpl.length + ctl.length;
-    const uses = needs
-      ? `Needed by ${plural(tpl.length, "template")} and ${plural(ctl.length, "CIS control")}.`
-      : "Not needed by any check here.";
-    let result = "";
-    if (needs && on) {
+    const both = (t: string, c: string) => [tpl.length ? t : "", ctl.length ? c : ""].filter(Boolean).join(" · ");
+    const rows: [string, string][] = [
+      ["Used by", tpl.length + ctl.length ? both(plural(tpl.length, "template"), plural(ctl.length, "CIS control")) : "No check here"],
+    ];
+    if (tpl.length + ctl.length && on) {
       const tOk = tpl.filter((m) => m.status === "present").length;
       const cOk = ctl.filter((c) => c.result.status === "pass").length;
-      result =
-        (tpl.length ? `${tOk} of ${tpl.length} templates in place` : "") +
-        (tpl.length && ctl.length ? ", " : "") +
-        (ctl.length ? `${cOk} of ${ctl.length} CIS controls pass` : "") +
-        ".";
-    } else if (needs) {
+      rows.push(["Met", both(`${tOk}/${tpl.length} templates`, `${cOk}/${ctl.length} CIS`)]);
+    } else if (tpl.length + ctl.length) {
       const na = tpl.filter((m) => m.status === "not-applicable").length + ctl.filter((c) => c.result.status === "not-applicable").length;
-      result = `${plural(na, "check")} marked N/A and left out of the score.`;
+      rows.push(["N/A", `${plural(na, "check")}, not scored`]);
     }
-    return {
-      key,
-      name,
-      on,
-      status,
-      uses,
-      result,
-      naNames: on ? [] : tpl.map((m) => m.template.displayName),
-    };
+    return { key, name, on, status, rows, naNames: on ? [] : tpl.map((m) => m.template.displayName) };
   });
 }
 

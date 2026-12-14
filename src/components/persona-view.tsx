@@ -8,7 +8,7 @@ import {
   ControlStatus,
 } from "@/lib/persona-coverage";
 import { PERSONA_META } from "@/lib/personas";
-import { ScoreRing, Card } from "./ui-primitives";
+import { Card, PageSummary } from "./ui-primitives";
 import {
   CheckCircle2,
   XCircle,
@@ -85,8 +85,8 @@ function ControlRow({ ctrl }: { ctrl: ControlCoverage }) {
         disabled={!hasPolicies}
         aria-expanded={hasPolicies ? open : undefined}
         className={cn(
-          "flex w-full items-start gap-3 rounded-md py-2 text-left",
-          hasPolicies && "hover:bg-gray-800/60"
+          "flex w-full items-start gap-3 rounded-md px-1 py-2 text-left",
+          hasPolicies && "hover:bg-gray-900"
         )}
       >
         <span className="mt-0.5 w-4 shrink-0">
@@ -103,26 +103,24 @@ function ControlRow({ ctrl }: { ctrl: ControlCoverage }) {
         </span>
       </button>
       {open && hasPolicies && (
-        <div className="pb-2 pl-7 text-xs">
-          {ctrl.satisfyingPolicies.length > 0 && (
-            <div className="mb-1.5">
-              <p className="mb-1 text-gray-400">Enforced by:</p>
-              <ul className="space-y-0.5 text-gray-300">
-                {ctrl.satisfyingPolicies.map((p) => (
-                  <li key={p.id}>{p.displayName}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {ctrl.reportOnlyPolicies.length > 0 && (
-            <div>
-              <p className="mb-1 text-gray-400">Report-only:</p>
-              <ul className="space-y-0.5 text-gray-300">
-                {ctrl.reportOnlyPolicies.map((p) => (
-                  <li key={p.id}>{p.displayName}</li>
-                ))}
-              </ul>
-            </div>
+        <div className="mb-2 ml-7 space-y-2 text-xs">
+          {([
+            ["Enforced by:", ctrl.satisfyingPolicies, "bg-b-on"],
+            ["Report-only:", ctrl.reportOnlyPolicies, "bg-b-ro"],
+          ] as const).map(([label, list, dot]) =>
+            list.length > 0 ? (
+              <div key={label}>
+                <p className="mb-1 text-gray-400">{label}</p>
+                <ul className="flex flex-wrap gap-1">
+                  {list.map((p) => (
+                    <li key={p.id} className="inline-flex items-center gap-1.5 rounded-md border border-gray-800 bg-gray-900 px-2 py-0.5 text-gray-300">
+                      <span aria-hidden="true" className={cn("h-1.5 w-1.5 shrink-0 rounded-full", dot)} />
+                      {p.displayName}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null
           )}
         </div>
       )}
@@ -166,24 +164,19 @@ function PersonaCard({ row, only }: { row: PersonaCoverageRow; only: ControlStat
       </button>
 
       {open && (
-        <div className="mt-2 border-t border-gray-800 pt-2">
-          <p className="flex items-center gap-2 py-1 text-xs text-gray-400">
-            <Users aria-hidden="true" className="h-3.5 w-3.5" />
-            {row.enabledCount} enabled / {n} total {n === 1 ? "policy" : "policies"} matched to this persona
-          </p>
-
+        <div className="mt-3 space-y-2">
           {row.controls.length === 0 ? (
             <p className="py-1 text-xs text-gray-500">No required controls defined for this persona.</p>
           ) : (
-            <ul className="divide-y divide-gray-800">
+            <ul className="-mx-2 divide-y divide-gray-800 rounded-lg bg-gray-950 px-1">
               {controls.map((c) => (
                 <ControlRow key={c.control} ctrl={c} />
               ))}
             </ul>
           )}
 
-          {n > 0 && (
-            <div className="mt-1 border-t border-gray-800 pt-1">
+          <div className="flex flex-wrap items-center gap-x-4">
+            {n > 0 && (
               <button
                 type="button"
                 aria-expanded={showPolicies}
@@ -193,20 +186,24 @@ function PersonaCard({ row, only }: { row: PersonaCoverageRow; only: ControlStat
                 <ChevronRight aria-hidden="true" className={cn("h-3.5 w-3.5 transition-transform", showPolicies && "rotate-90")} />
                 Show {n} matched {n === 1 ? "policy" : "policies"}
               </button>
-              {showPolicies && (
-                <ul tabIndex={0} aria-label="Matched policies" className="max-h-72 divide-y divide-gray-800 overflow-y-auto overscroll-contain rounded-lg border border-gray-800 bg-gray-950">
-                  {row.assignedPolicies.map((p) => {
-                    const [label, cls] = STATE_LABEL[p.state] ?? [p.state, "bg-gray-800 text-gray-400"];
-                    return (
-                      <li key={p.id} className="flex items-center justify-between gap-3 px-3 py-1.5 text-xs">
-                        <span className="min-w-0 text-gray-300">{p.displayName}</span>
-                        <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium", cls)}>{label}</span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
+            )}
+            <p className="flex items-center gap-2 text-xs text-gray-500">
+              <Users aria-hidden="true" className="h-3.5 w-3.5" />
+              {row.enabledCount} enabled / {n} total {n === 1 ? "policy" : "policies"} matched to this persona
+            </p>
+          </div>
+          {n > 0 && showPolicies && (
+            <ul tabIndex={0} aria-label="Matched policies" className="max-h-72 divide-y divide-gray-800 overflow-y-auto overscroll-contain rounded-lg bg-gray-950">
+              {row.assignedPolicies.map((p) => {
+                const [label, cls] = STATE_LABEL[p.state] ?? [p.state, "bg-gray-800 text-gray-400"];
+                return (
+                  <li key={p.id} className="flex items-center justify-between gap-3 px-3 py-1.5 text-xs">
+                    <span className="min-w-0 text-gray-300">{p.displayName}</span>
+                    <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium", cls)}>{label}</span>
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </div>
       )}
@@ -242,43 +239,30 @@ export function PersonaView({ result }: PersonaViewProps) {
 
   return (
     <div className="space-y-6">
-      {/* Summary: one strip */}
-      <Card className="flex flex-wrap items-center gap-x-8 gap-y-4">
-        <div className="flex min-w-0 flex-[1_1_24rem] items-center gap-4">
-          <ScoreRing score={result.overallScore} size={76} />
-          <div className="min-w-0">
-            <h2 className="text-sm font-semibold text-white">Persona × Control Coverage</h2>
-            <p className="max-w-xl text-xs text-gray-500">
-              Required controls per Zero Trust persona, scored against the
-              tenant&apos;s enabled CA policies. Aligned with{" "}
-              <a
-                href="https://github.com/microsoft/ConditionalAccessforZeroTrustResources"
-                target="_blank"
-                rel="noreferrer"
-                className="text-acc underline underline-offset-2 hover:text-acc2"
-              >
-                Claus Jespersen&apos;s persona framework
-              </a>
-              .
-            </p>
-          </div>
-        </div>
-        <dl className="flex flex-wrap gap-x-8 gap-y-2">
-          {([
-            ["Present", presentCount, "bg-b-on"],
-            ["Report-only", partialCount, "bg-b-ro"],
-            ["Missing", missingCount, "bg-b-off"],
-          ] as const).map(([label, n, dot]) => (
-            <div key={label} className="flex items-baseline gap-2">
-              <span aria-hidden="true" className={cn("h-2.5 w-2.5 self-center rounded-[3px]", dot)} />
-              <dd className="text-2xl font-semibold tabular-nums text-white">{n}</dd>
-              <dt className="whitespace-nowrap text-xs text-gray-400">{label}</dt>
-            </div>
-          ))}
-        </dl>
-      </Card>
-
-      {/* Filter by control status, e.g. only what is missing */}
+      <PageSummary
+        score={result.overallScore}
+        title="Persona × Control Coverage"
+        sub={
+          <p className="max-w-xl">
+            Required controls per Zero Trust persona, scored against the
+            tenant&apos;s enabled CA policies. Aligned with{" "}
+            <a
+              href="https://github.com/microsoft/ConditionalAccessforZeroTrustResources"
+              target="_blank"
+              rel="noreferrer"
+              className="text-acc underline underline-offset-2 hover:text-acc2"
+            >
+              Claus Jespersen&apos;s persona framework
+            </a>
+            .
+          </p>
+        }
+        stats={[
+          ["Present", presentCount, "bg-b-on"],
+          ["Report-only", partialCount, "bg-b-ro"],
+          ["Missing", missingCount, "bg-b-off"],
+        ]}
+      >
       <div role="group" aria-label="Control status" data-added="persona-filter" className="flex flex-wrap items-center gap-1">
         {FILTERS.filter(([f]) => f === "all" || countOf(f) > 0).map(([f, label]) => (
           <button
@@ -295,6 +279,8 @@ export function PersonaView({ result }: PersonaViewProps) {
           </button>
         ))}
       </div>
+
+      </PageSummary>
 
       {/* Per-persona cards */}
       <div className="space-y-2">

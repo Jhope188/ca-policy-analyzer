@@ -18,7 +18,7 @@ import {
   detectPersona,
   KNOWN_BASELINES,
 } from "@/lib/personas";
-import { ScoreRing, Card } from "./ui-primitives";
+import { PageSummary } from "./ui-primitives";
 import {
   CheckCircle2,
   AlertCircle,
@@ -677,36 +677,79 @@ export function TemplatesView({
   return (
     <TemplateLookups.Provider value={lookups ?? { context: { namedLocations: [], servicePrincipals: new Map() } }}>
     <div className="space-y-6">
-      {/* Summary: one strip */}
-      <Card className="flex flex-wrap items-center gap-x-8 gap-y-4">
-        <div className="flex items-center gap-4">
-          <ScoreRing score={displayScore} size={76} />
-          <div>
-            <p className="text-sm font-semibold text-white">Template Coverage</p>
-            <p className="text-xs text-gray-500">
-              Based on {displayTotal - displayNA} applicable policies
-              {displayNA > 0 && <span> ({displayNA} excluded - license N/A)</span>}
-            </p>
-          </div>
-        </div>
-        <dl className="flex flex-wrap gap-x-8 gap-y-2">
-          {([
-            ["Present", displayPresent, "bg-b-on"],
-            ["Partial", displayPartial, "bg-b-ro"],
-            ["Missing", displayMissing, "bg-b-off"],
-          ] as const).map(([label, n, dot]) => (
-            <div key={label} className="flex items-baseline gap-2">
-              <span aria-hidden="true" className={cn("h-2.5 w-2.5 self-center rounded-[3px]", dot)} />
-              <dd className="text-2xl font-semibold tabular-nums text-white">{n}</dd>
-              <dt className="text-xs text-gray-400">{label}</dt>
-            </div>
-          ))}
-        </dl>
-      </Card>
+      <PageSummary
+        score={displayScore}
+        title="Template Coverage"
+        sub={
+          <>
+            Based on {displayTotal - displayNA} applicable policies
+            {displayNA > 0 && <span> ({displayNA} excluded - license N/A)</span>}
+          </>
+        }
+        stats={[
+          ["Present", displayPresent, "bg-b-on"],
+          ["Partial", displayPartial, "bg-b-ro"],
+          ["Missing", displayMissing, "bg-b-off"],
+        ]}
+        actions={
+          <>
+            {onLoadGitHub && !customRepoDisplay && (
+              <button
+                onClick={() => setShowGitHubInput(!showGitHubInput)}
+                className="flex items-center gap-1.5 rounded-md border border-gray-700 px-3 py-1.5 text-xs text-gray-300 hover:bg-gray-800 transition-colors"
+              >
+                <Github className="h-3.5 w-3.5" />
+                Compare Custom Repo
+              </button>
+            )}
+            <button
+              onClick={handleExportAll}
+              disabled={result.missingCount === 0}
+              className={cn(
+                "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs transition-colors",
+                result.missingCount > 0
+                  ? "border border-gray-700 text-gray-300 hover:bg-gray-800"
+                  : "text-gray-500 cursor-not-allowed"
+              )}
+            >
+              <Download className="h-3.5 w-3.5" />
+              Export Missing ({result.missingCount})
+            </button>
+          </>
+        }
+      >
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="flex flex-wrap items-center gap-1">
+        <Filter aria-hidden="true" className="h-4 w-4 text-gray-500" />
+        {(["all", "missing", "partial", "present", "not-applicable"] as const).map((f) => (
+          <button
+            key={f}
+            onClick={() => setStatusFilter(f)}
+            className={cn(
+              "whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
+              statusFilter === f
+                ? "bg-acc text-onacc"
+                : "bg-gray-800 text-gray-400 hover:text-white"
+            )}
+          >
+            {f === "all" ? "All" : f === "not-applicable" ? "N/A" : f.charAt(0).toUpperCase() + f.slice(1)}
+            {f !== "all" && (
+              <span className="ml-1 text-gray-500">
+                (
+                {f === "missing"
+                  ? result.missingCount
+                  : f === "partial"
+                    ? result.partialCount
+                    : f === "not-applicable"
+                      ? result.notApplicableCount
+                      : result.presentCount}
+                )
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
 
-      {/* Source Attribution & GitHub Input */}
-      <div className="rounded-lg border border-gray-800 bg-gray-900 px-4 py-3 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm text-gray-400">
             <ClipboardList aria-hidden="true" className="h-4 w-4 shrink-0 text-gray-400" />
             {customRepoDisplay ? (
@@ -741,32 +784,7 @@ export function TemplatesView({
               </>
             )}
           </div>
-          <div className="flex flex-wrap gap-2">
-            {onLoadGitHub && !customRepoDisplay && (
-              <button
-                onClick={() => setShowGitHubInput(!showGitHubInput)}
-                className="flex items-center gap-1.5 rounded-md border border-gray-700 px-3 py-1.5 text-xs text-gray-300 hover:bg-gray-800 transition-colors"
-              >
-                <Github className="h-3.5 w-3.5" />
-                Compare Custom Repo
-              </button>
-            )}
-            <button
-              onClick={handleExportAll}
-              disabled={result.missingCount === 0}
-              className={cn(
-                "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs transition-colors",
-                result.missingCount > 0
-                  ? "border border-gray-700 text-gray-300 hover:bg-gray-800"
-                  : "text-gray-500 cursor-not-allowed"
-              )}
-            >
-              <Download className="h-3.5 w-3.5" />
-              Export Missing ({result.missingCount})
-            </button>
-          </div>
         </div>
-
         {/* GitHub URL Input */}
         {showGitHubInput && (
           <div className="space-y-3">
@@ -904,39 +922,7 @@ export function TemplatesView({
             )}
           </div>
         )}
-      </div>
-
-      {/* Filters */}
-      <div className="flex items-center gap-2 flex-wrap">
-        <Filter className="h-4 w-4 text-gray-500" />
-        {(["all", "missing", "partial", "present", "not-applicable"] as const).map((f) => (
-          <button
-            key={f}
-            onClick={() => setStatusFilter(f)}
-            className={cn(
-              "rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
-              statusFilter === f
-                ? "bg-gray-700 text-white"
-                : "text-gray-400 hover:text-white"
-            )}
-          >
-            {f === "all" ? "All" : f === "not-applicable" ? "N/A" : f.charAt(0).toUpperCase() + f.slice(1)}
-            {f !== "all" && (
-              <span className="ml-1 text-gray-500">
-                (
-                {f === "missing"
-                  ? result.missingCount
-                  : f === "partial"
-                    ? result.partialCount
-                    : f === "not-applicable"
-                      ? result.notApplicableCount
-                      : result.presentCount}
-                )
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
+      </PageSummary>
 
       {/* Category / Prefix / Persona Sections */}
       <div className="space-y-2">

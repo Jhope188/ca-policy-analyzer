@@ -27,6 +27,7 @@ import {
 import { useState, useMemo } from "react";
 import { cn } from "@/lib/utils";
 import { plain } from "./plain-text";
+import { IssueFix } from "./issue-fix";
 
 import {
   AppliedCaPolicy,
@@ -818,25 +819,12 @@ function FindingGroupCard({
             )}
           </div>
           <h4 className="text-sm font-medium text-gray-200">{plain(group.title)}</h4>
-          {!expanded && (
-            <p className="mt-1 text-xs text-gray-500">
-              {plain(group.description)}
-            </p>
-          )}
         </div>
       </button>
 
       {expanded && (
-        <div className="border-t border-gray-800 px-4 pb-4 pt-3 ml-7 space-y-3">
-          <p className="text-sm text-gray-400 leading-relaxed">
-            {plain(group.description)}
-          </p>
-
-          {/* Recommendation */}
-          <div className="flex items-start gap-2 rounded-lg bg-blue-500/5 border border-blue-500/20 p-3">
-            <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-blue-400" />
-            <p className="min-w-0 text-sm text-blue-300 [overflow-wrap:anywhere]">{plain(group.recommendation)}</p>
-          </div>
+        <div className="border-t border-gray-800 px-4 pb-4 pt-3 space-y-3">
+          <IssueFix description={group.description} recommendation={group.recommendation} />
 
           {/* Affected policies */}
           {policyCount > 0 && (

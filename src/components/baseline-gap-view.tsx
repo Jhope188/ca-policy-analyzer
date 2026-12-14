@@ -10,7 +10,6 @@ import {
 import { TemplateAnalysisResult } from "@/lib/template-matcher";
 import { buildDeploymentPlan, downloadDeploymentBundle } from "@/lib/deployment-plan";
 import {
-  GitCompareArrows,
   ChevronDown,
   ChevronRight,
   AlertOctagon,
@@ -19,6 +18,7 @@ import {
   Download,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { PageSummary } from "./ui-primitives";
 
 interface Props {
   result: BaselineGapResult;
@@ -70,7 +70,7 @@ function GapEntryRow({ entry }: { entry: BaselineGapEntry }) {
   const meta = KIND_META[entry.kind];
   const fact = entry.templateId ? facts.get(entry.templateId) : undefined;
   return (
-    <div className="rounded-lg border border-gray-800 bg-gray-950">
+    <div className="rounded-lg bg-gray-950">
       <button
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
@@ -102,14 +102,20 @@ function GapEntryRow({ entry }: { entry: BaselineGapEntry }) {
         </span>
       </button>
       {open && entry.details.length > 0 && (
-        <ul className="space-y-1 border-t border-gray-800 px-3 py-2 pl-9 text-xs text-gray-300">
-          {entry.details.map((d, i) => (
-            <li key={i} className="flex gap-2">
-              <span aria-hidden="true" className="mt-[7px] h-px w-2 shrink-0 bg-gray-500" />
-              <span className="min-w-0">{d}</span>
-            </li>
-          ))}
-        </ul>
+        <dl className="mb-3 ml-9 mr-3 grid gap-x-3 gap-y-1 rounded-md bg-gray-900 px-3 py-2 text-xs sm:grid-cols-[auto_minmax(0,1fr)]">
+          {entry.details.map((d, i) => {
+            // "Label: value" lines read as a two-column diff; anything else spans both columns.
+            const at = d.indexOf(": ");
+            return at > 0 && at < 40 ? (
+              <div key={i} className="contents">
+                <dt className="text-gray-500">{d.slice(0, at)}</dt>
+                <dd className="min-w-0 text-gray-200">{d.slice(at + 2)}</dd>
+              </div>
+            ) : (
+              <p key={i} className="text-gray-200 sm:col-span-2">{d}</p>
+            );
+          })}
+        </dl>
       )}
     </div>
   );
@@ -130,7 +136,8 @@ function PersonaBucketCard({
     <div className="rounded-xl border border-gray-800 bg-gray-900">
       <button
         onClick={() => setOpen((o) => !o)}
-        className="flex w-full flex-wrap items-center justify-between gap-3 p-4 text-left"
+        aria-expanded={open}
+        className="flex w-full flex-wrap items-center justify-between gap-3 px-4 py-3 text-left"
       >
         <div className="flex items-center gap-3">
           {open ? (
@@ -164,7 +171,7 @@ function PersonaBucketCard({
         </div>
       </button>
       {open && (
-        <div className="space-y-1.5 border-t border-gray-800 p-3">
+        <div className="space-y-1.5 px-3 pb-3">
           {visible.map((e) => (
             <GapEntryRow key={e.id} entry={e} />
           ))}
@@ -210,115 +217,67 @@ export function BaselineGapView({ result, baselineLabel, templateResult }: Props
     [result.entries, active]
   );
 
-  const coverageColor =
-    result.coverageScore >= 80
-      ? "text-emerald-400"
-      : result.coverageScore >= 50
-        ? "text-amber-400"
-        : "text-rose-400";
-
   const facts = new Map((templateResult?.matches ?? []).map((m) => [m.template.id, { summary: m.template.summary, confidence: m.confidence }]));
   return (
     <TemplateFacts.Provider value={facts}>
-    <div className="space-y-4">
-      {/* Header */}
-      <div className="rounded-xl border border-gray-800 bg-gray-900 p-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <GitCompareArrows className="h-4 w-4 text-blue-400" />
-              <h2 className="text-base font-semibold text-white">
-                Baseline Gap Analysis
-              </h2>
-            </div>
-            <p className="mt-1 max-w-2xl text-xs text-gray-400">
-              Tenant policies compared against{" "}
-              <span className="font-medium text-gray-200">
-                {baselineLabel ?? "the loaded baseline"}
-              </span>
-              . <span className="text-rose-400">Missing</span> = the baseline
-              has it, the tenant doesn&apos;t.{" "}
-              <span className="text-amber-400">Drift</span> = both have it but
-              they differ. <span className="text-sky-400">Tenant-only</span> =
-              an enabled tenant policy with no baseline equivalent.
-            </p>
-          </div>
-          <div className="flex items-start gap-3">
-            {templateResult && deployableCount > 0 && (
+    <div className="space-y-6">
+      <PageSummary
+        score={result.coverageScore}
+        title="Baseline Gap Analysis"
+        sub={
+          <p className="max-w-2xl">
+            Tenant policies compared against{" "}
+            <span className="font-medium text-gray-200">
+              {baselineLabel ?? "the loaded baseline"}
+            </span>
+            . <span className="text-rose-400">Missing</span> = the baseline
+            has it, the tenant doesn&apos;t.{" "}
+            <span className="text-amber-400">Drift</span> = both have it but
+            they differ. <span className="text-sky-400">Tenant-only</span> =
+            an enabled tenant policy with no baseline equivalent.
+          </p>
+        }
+        actions={
+          templateResult && deployableCount > 0 ? (
+            <button
+              onClick={handleDownloadPlan}
+              title="Download Graph-ready deployment plan (JSON)"
+              className="flex items-center gap-1.5 rounded-lg border border-gray-700 px-3 py-1.5 text-xs font-medium text-gray-300 transition-colors hover:bg-gray-800"
+            >
+              <Download aria-hidden="true" className="h-3.5 w-3.5" />
+              Download deployment bundle ({deployableCount})
+            </button>
+          ) : undefined
+        }
+      >
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div role="group" aria-label="Gap kinds" className="flex flex-wrap items-center gap-1">
+            {([
+              ["missing", result.missing, "bg-b-off"],
+              ["drift", result.drift, "bg-b-ro"],
+              ["tenant-only", result.tenantOnly, "bg-fill-low"],
+            ] as const).map(([k, n, dot]) => (
               <button
-                onClick={handleDownloadPlan}
-                title="Download Graph-ready deployment plan (JSON)"
-                className="flex items-center gap-1.5 self-start rounded-lg border border-blue-500/40 bg-blue-500/10 px-3 py-1.5 text-xs font-medium text-blue-300 transition-colors hover:bg-blue-500/20"
+                key={k}
+                type="button"
+                aria-pressed={active.has(k)}
+                onClick={() => toggle(k)}
+                className={cn(
+                  "inline-flex items-center gap-2 whitespace-nowrap rounded-lg px-3 text-xs font-medium transition-colors",
+                  active.has(k) ? "bg-acc text-onacc" : "bg-gray-800 text-gray-400 hover:text-white"
+                )}
               >
-                <Download className="h-3.5 w-3.5" />
-                Download deployment bundle ({deployableCount})
+                <span aria-hidden="true" className={cn("h-2 w-2 rounded-[3px]", dot)} />
+                <span className="tabular-nums">{n}</span>
+                {KIND_META[k].label}
               </button>
-            )}
-            <div className="text-right">
-              <div className={cn("text-3xl font-bold tabular-nums", coverageColor)}>
-                {result.coverageScore}
-              </div>
-              <div className="text-[10px] uppercase tracking-wider text-gray-500">
-                Baseline coverage
-              </div>
-            </div>
+            ))}
           </div>
+          <p className="text-xs text-gray-500">
+            <span className="tabular-nums">{result.baselineTemplateCount}</span> Baseline templates · {result.tenantPolicyCount} tenant policies
+          </p>
         </div>
-
-        {/* Stat row */}
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <button
-            onClick={() => toggle("missing")}
-            className={cn(
-              "rounded-md border p-3 text-left transition-colors",
-              active.has("missing")
-                ? "border-rose-500/40 bg-rose-500/10"
-                : "border-dashed border-gray-700 bg-gray-950 hover:border-gray-600"
-            )}
-          >
-            <div className="text-xl font-bold text-rose-400 tabular-nums">
-              {result.missing}
-            </div>
-            <div className="text-xs text-gray-400">Missing</div>
-          </button>
-          <button
-            onClick={() => toggle("drift")}
-            className={cn(
-              "rounded-md border p-3 text-left transition-colors",
-              active.has("drift")
-                ? "border-amber-500/40 bg-amber-500/10"
-                : "border-dashed border-gray-700 bg-gray-950 hover:border-gray-600"
-            )}
-          >
-            <div className="text-xl font-bold text-amber-400 tabular-nums">
-              {result.drift}
-            </div>
-            <div className="text-xs text-gray-400">Drift</div>
-          </button>
-          <button
-            onClick={() => toggle("tenant-only")}
-            className={cn(
-              "rounded-md border p-3 text-left transition-colors",
-              active.has("tenant-only")
-                ? "border-sky-500/40 bg-sky-500/10"
-                : "border-dashed border-gray-700 bg-gray-950 hover:border-gray-600"
-            )}
-          >
-            <div className="text-xl font-bold text-sky-400 tabular-nums">
-              {result.tenantOnly}
-            </div>
-            <div className="text-xs text-gray-400">Tenant-only</div>
-          </button>
-          <div className="rounded-md border border-gray-800 bg-gray-950 p-3">
-            <div className="text-xl font-bold text-gray-100 tabular-nums">
-              {result.baselineTemplateCount}
-            </div>
-            <div className="text-xs text-gray-400">
-              Baseline templates · {result.tenantPolicyCount} tenant policies
-            </div>
-          </div>
-        </div>
-      </div>
+      </PageSummary>
 
       {/* Buckets */}
       {visibleTotal === 0 ? (

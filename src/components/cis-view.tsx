@@ -12,7 +12,7 @@ import {
   PrerequisiteSection,
   PrerequisiteStep,
 } from "@/data/cis-benchmarks";
-import { ScoreRing, Card } from "./ui-primitives";
+import { PageSummary } from "./ui-primitives";
 import {
   CheckCircle2,
   XCircle,
@@ -20,7 +20,6 @@ import {
   ChevronDown,
   ChevronRight,
   Filter,
-  Shield,
   ClipboardList,
   AlertTriangle,
   BookOpen,
@@ -96,7 +95,7 @@ function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
       {/* Header */}
       <button
         onClick={() => setExpanded(!expanded)}
-        className="flex w-full items-center justify-between gap-3 p-4 text-left"
+        className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left"
       >
         <div className="flex items-center gap-3 min-w-0">
           {expanded ? (
@@ -114,7 +113,6 @@ function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
                 {control.title}
               </h4>
             </div>
-            <p className="text-xs text-gray-500 mt-0.5">{control.section}</p>
           </div>
         </div>
         <CISStatusBadge status={result.status} />
@@ -122,33 +120,47 @@ function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
 
       {/* Expanded Content */}
       {expanded && (
-        <div className="border-t border-gray-800 p-4 space-y-4">
-          {/* Description */}
-          <div>
-            <h5 className="text-xs font-medium text-gray-400 uppercase mb-1">
-              CIS Requirement
-            </h5>
-            <p className="text-sm text-gray-300">{control.description}</p>
-          </div>
-
+        <div
+          className={cn(
+            "grid gap-x-6 gap-y-4 border-t border-gray-800 p-4",
+            (result.status === "fail" || result.status === "manual") && control.policyGuidance && "lg:grid-cols-2"
+          )}
+        >
+          <div className="min-w-0 space-y-4">
           {/* Result Detail */}
           <div>
             <h5 className="text-xs font-medium text-gray-400 uppercase mb-1">
               Assessment Result
             </h5>
-            <p
-              className={cn(
-                "text-sm",
-                result.status === "pass"
-                  ? "text-emerald-300"
-                  : result.status === "fail"
-                    ? "text-red-300"
-                    : "text-amber-300"
+            <p className="flex items-start gap-2 text-sm text-gray-200">
+              {result.status === "pass" ? (
+                <CheckCircle2 aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-fill-good" />
+              ) : result.status === "fail" ? (
+                <XCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-fill-bad" />
+              ) : (
+                <HelpCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-fill-warn" />
               )}
-            >
-              {result.detail}
+              <span className="min-w-0">{result.detail}</span>
             </p>
           </div>
+
+          {/* Remediation */}
+          {result.status === "fail" && result.remediation && (
+            <div>
+              <h5 className="text-xs font-medium text-gray-400 uppercase mb-1">
+                Remediation
+              </h5>
+              <p className="rounded-lg bg-raised p-3 text-sm text-gray-200">{result.remediation}</p>
+            </div>
+          )}
+
+          {/* Description */}
+          <details>
+            <summary className="cursor-pointer text-xs font-medium uppercase text-gray-400 hover:text-white">
+              CIS Requirement
+            </summary>
+            <p className="mt-1 text-sm text-gray-400">{control.description}</p>
+          </details>
 
           {/* Matching Policies */}
           {result.matchingPolicies.length > 0 && (
@@ -156,17 +168,17 @@ function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
               <h5 className="text-xs font-medium text-gray-400 uppercase mb-1">
                 Satisfying Policies
               </h5>
-              <div className="space-y-1">
+              <ul className="flex flex-wrap gap-1.5">
                 {result.matchingPolicies.map((name, i) => (
-                  <div
+                  <li
                     key={i}
-                    className="flex items-center gap-2 rounded bg-gray-800 px-3 py-2 text-sm text-gray-300"
+                    className="inline-flex items-center gap-1.5 rounded-md bg-raised px-2 py-1 text-xs text-gray-300"
                   >
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                    <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-fill-good" />
                     {name}
-                  </div>
+                  </li>
                 ))}
-              </div>
+              </ul>
             </div>
           )}
 
@@ -216,18 +228,6 @@ function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
                     ))}
                   </div>
                 ))}
-              </div>
-            </div>
-          )}
-
-          {/* Remediation */}
-          {result.status === "fail" && result.remediation && (
-            <div>
-              <h5 className="text-xs font-medium text-gray-400 uppercase mb-1">
-                Remediation
-              </h5>
-              <div className="rounded bg-red-400/5 border border-red-800/30 p-3">
-                <p className="text-sm text-red-300">{result.remediation}</p>
               </div>
             </div>
           )}
@@ -300,18 +300,18 @@ function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
           {/* MS Learn References */}
           {control.msLearnLinks && control.msLearnLinks.length > 0 && (
             <div>
-              <h5 className="text-xs font-medium text-blue-400 uppercase mb-1 flex items-center gap-1.5">
-                <BookOpen className="h-3.5 w-3.5" />
+              <h5 className="text-xs font-medium text-gray-400 uppercase flex items-center gap-1.5">
+                <BookOpen aria-hidden="true" className="h-3.5 w-3.5" />
                 MS Learn References
               </h5>
-              <div className="rounded bg-blue-400/5 border border-blue-800/30 p-3 space-y-1">
+              <div className="flex flex-wrap gap-x-4">
                 {control.msLearnLinks.map((link, i) => (
                   <a
                     key={i}
                     href={link.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex min-h-11 items-center gap-2 text-xs text-blue-400 hover:text-blue-300 transition-colors"
+                    className="inline-flex min-h-11 items-center gap-1.5 text-xs text-acc underline-offset-2 hover:underline"
                   >
                     <ExternalLink className="h-3 w-3 shrink-0" />
                     {link.label}
@@ -321,33 +321,35 @@ function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
             </div>
           )}
 
+          </div>
+
           {/* Policy Creation Guidance */}
           {(result.status === "fail" || result.status === "manual") && control.policyGuidance && (
-            <div className="space-y-4">
+            <div className="min-w-0 space-y-4">
               {/* Prerequisite Steps (e.g. Intune App Protection Policies) */}
               {control.policyGuidance.prerequisiteSteps && control.policyGuidance.prerequisiteSteps.length > 0 && (
                 control.policyGuidance.prerequisiteSteps.map((section, si) => (
                   <div key={si}>
-                    <h5 className="text-xs font-medium text-purple-400 uppercase mb-2 flex items-center gap-1.5">
-                      <ClipboardList className="h-3.5 w-3.5" />
+                    <h5 className="text-xs font-medium text-gray-400 uppercase mb-2 flex items-center gap-1.5">
+                      <ClipboardList aria-hidden="true" className="h-3.5 w-3.5" />
                       {section.title}
                     </h5>
-                    <div className="rounded-lg bg-purple-400/5 border border-purple-800/30 p-4 space-y-4">
+                    <div className="rounded-lg bg-raised p-3 space-y-3">
                       {section.steps.map((step, stepIdx) => (
                         <div key={stepIdx}>
                           <div className="flex items-center gap-2 mb-2">
-                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-purple-400/10 text-xs font-bold text-purple-400">
+                            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-gray-900 text-[11px] font-semibold text-gray-400">
                               {stepIdx + 1}
                             </span>
-                            <span className="text-sm font-semibold text-purple-300">
+                            <span className="text-sm font-semibold text-white">
                               {step.label}
                             </span>
                           </div>
-                          <ul className="ml-8 space-y-1">
+                          <ul className="ml-7 space-y-0.5">
                             {step.instructions.map((inst, j) => (
                               <li
                                 key={j}
-                                className="text-sm text-gray-300 before:content-['\2192_'] before:text-purple-600"
+                                className="text-sm text-gray-300"
                               >
                                 {inst}
                               </li>
@@ -362,19 +364,19 @@ function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
 
               {/* Part 2: CA Policy Creation */}
               <div>
-                <h5 className="text-xs font-medium text-teal-400 uppercase mb-2 flex items-center gap-1.5">
-                  <ClipboardList className="h-3.5 w-3.5" />
+                <h5 className="text-xs font-medium text-gray-400 uppercase mb-2 flex items-center gap-1.5">
+                  <ClipboardList aria-hidden="true" className="h-3.5 w-3.5" />
                   {control.policyGuidance.prerequisiteSteps && control.policyGuidance.prerequisiteSteps.length > 0
                     ? "Part 2: Create Conditional Access Policy"
                     : "Recommended Policy"}
                 </h5>
-                <div className="rounded-lg bg-teal-400/5 border border-teal-800/30 p-4 space-y-3">
+                <div className="rounded-lg bg-raised p-3 space-y-3">
                   {/* Suggested name */}
-                  <div>
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="text-xs text-gray-400">Suggested Name:</span>
-                    <div className="mt-1 rounded bg-gray-800 px-3 py-2 font-mono text-sm text-teal-300">
+                    <code className="rounded bg-gray-900 px-2 py-1 font-mono text-xs text-gray-200 [overflow-wrap:anywhere]">
                       {control.policyGuidance.suggestedName}
-                    </div>
+                    </code>
                   </div>
 
                   {/* Portal steps */}
@@ -382,27 +384,20 @@ function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
                     <span className="text-xs text-gray-400">
                       Entra Admin Center → Protection → Conditional Access → + New policy:
                     </span>
-                    <ol className="mt-2 space-y-2">
+                    <ol className="mt-2 divide-y divide-gray-700">
                       {control.policyGuidance.portalSteps.map((step, i) => (
-                        <li key={i} className="flex gap-3">
-                          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-teal-400/10 text-xs font-bold text-teal-400">
+                        <li key={i} className="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-2.5 py-1.5 sm:grid-cols-[1.25rem_8rem_minmax(0,1fr)]">
+                          <span className="mt-px flex h-5 w-5 items-center justify-center rounded-full bg-gray-900 text-[11px] font-semibold tabular-nums text-gray-400">
                             {i + 1}
                           </span>
-                          <div className="min-w-0">
-                            <span className="text-sm font-semibold text-white">
-                              {step.tab}
-                            </span>
-                            <ul className="mt-0.5 space-y-0.5">
-                              {step.instructions.map((inst, j) => (
-                                <li
-                                  key={j}
-                                  className="text-sm text-gray-300 before:content-['\2192_'] before:text-teal-600"
-                                >
-                                  {inst}
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
+                          <span className="text-sm font-semibold text-white">{step.tab}</span>
+                          <ul className="col-start-2 space-y-0.5 sm:col-start-3">
+                            {step.instructions.map((inst, j) => (
+                              <li key={j} className="text-sm text-gray-300">
+                                {inst}
+                              </li>
+                            ))}
+                          </ul>
                         </li>
                       ))}
                     </ol>
@@ -489,98 +484,59 @@ export function CISView({ result, initialStatus = "all" }: CISViewProps) {
 
   return (
     <div className="space-y-6">
-      {/* Summary: one strip */}
-      <Card className="flex flex-wrap items-center gap-x-8 gap-y-4">
-        <div className="flex items-center gap-4">
-          <ScoreRing score={result.alignmentScore} size={76} />
-          <div>
-            <p className="text-sm font-semibold text-white">CIS Alignment Score</p>
-            <p className="text-xs text-gray-500">
-              CIS Microsoft 365 Foundations Benchmark v{result.benchmarkVersion ?? "7.0.0"}
-            </p>
+      <PageSummary
+        score={result.alignmentScore}
+        title="CIS Alignment Score"
+        sub={
+          <>
+            <p>CIS Microsoft 365 Foundations Benchmark v{result.benchmarkVersion ?? "7.0.0"}</p>
             {result.notApplicableCount > 0 && (
-              <p className="text-xs text-gray-500">
+              <p>
                 {result.notApplicableCount} control{result.notApplicableCount > 1 ? "s" : ""} excluded (license N/A)
               </p>
             )}
+          </>
+        }
+        stats={[
+          ["Passing", result.passCount, "bg-b-on"],
+          ["Failing", result.failCount, "bg-b-off"],
+          ["Manual", result.manualCount, "bg-b-ro"],
+          ["Applicable", result.totalControls - result.notApplicableCount, "bg-gray-600"],
+        ]}
+        actions={
+          <div className="grid w-full gap-x-6 gap-y-2 sm:w-auto sm:grid-cols-2">
+            {([
+              ["Level 1 (Essential)", l1Pass, l1Controls.length],
+              ["Level 2 (Defense-in-Depth)", l2Pass, l2Controls.length],
+            ] as const).map(([label, pass, total]) => (
+              <div key={label} className="min-w-44">
+                <div className="flex items-baseline justify-between gap-3 text-xs">
+                  <span className="font-medium text-white">{label}</span>
+                  <span className="font-mono text-white">
+                    {pass}/{total}
+                  </span>
+                </div>
+                <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-gray-800">
+                  <div className="h-full rounded-full bg-acc" style={{ width: `${total > 0 ? (pass / total) * 100 : 0}%` }} />
+                </div>
+              </div>
+            ))}
           </div>
-        </div>
-        <dl className="flex flex-wrap gap-x-8 gap-y-2">
-          {([
-            ["Passing", result.passCount, "bg-b-on"],
-            ["Failing", result.failCount, "bg-b-off"],
-            ["Manual", result.manualCount, "bg-b-ro"],
-            ["Applicable", result.totalControls - result.notApplicableCount, "bg-gray-600"],
-          ] as const).map(([label, n, dot]) => (
-            <div key={label} className="flex items-baseline gap-2">
-              <span aria-hidden="true" className={cn("h-2.5 w-2.5 self-center rounded-[3px]", dot)} />
-              <dd className="text-2xl font-semibold tabular-nums text-white">{n}</dd>
-              <dt className="text-xs text-gray-400">{label}</dt>
-            </div>
-          ))}
-        </dl>
-      </Card>
-
-      {/* Level Breakdown */}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Card className="p-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Shield className="h-4 w-4 text-amber-400" />
-              <span className="text-sm font-medium text-white">
-                Level 1 (Essential)
-              </span>
-            </div>
-            <span className="text-sm font-mono text-white">
-              {l1Pass}/{l1Controls.length}
-            </span>
-          </div>
-          <div className="mt-2 h-2 rounded-full bg-gray-800 overflow-hidden">
-            <div
-              className="h-full rounded-full bg-amber-500 transition-all"
-              style={{
-                width: `${l1Controls.length > 0 ? (l1Pass / l1Controls.length) * 100 : 0}%`,
-              }}
-            />
-          </div>
-        </Card>
-        <Card className="p-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Shield className="h-4 w-4 text-blue-400" />
-              <span className="text-sm font-medium text-white">
-                Level 2 (Defense-in-Depth)
-              </span>
-            </div>
-            <span className="text-sm font-mono text-white">
-              {l2Pass}/{l2Controls.length}
-            </span>
-          </div>
-          <div className="mt-2 h-2 rounded-full bg-gray-800 overflow-hidden">
-            <div
-              className="h-full rounded-full bg-blue-500 transition-all"
-              style={{
-                width: `${l2Controls.length > 0 ? (l2Pass / l2Controls.length) * 100 : 0}%`,
-              }}
-            />
-          </div>
-        </Card>
-      </div>
-
-      {/* Filters */}
+        }
+      >
       <div className="flex flex-wrap items-center gap-4">
         <div className="flex flex-wrap items-center gap-2">
-          <Filter className="h-4 w-4 text-gray-500" />
+          <Filter aria-hidden="true" className="h-4 w-4 text-gray-500" />
           <span className="text-xs text-gray-500">Status:</span>
           {(["all", "pass", "fail", "manual", "not-applicable"] as const).map((f) => (
             <button
               key={f}
               onClick={() => setStatusFilter(f)}
               className={cn(
-                "rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
+                "whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
                 statusFilter === f
-                  ? "bg-gray-700 text-white"
-                  : "text-gray-400 hover:text-white"
+                  ? "bg-acc text-onacc"
+                  : "bg-gray-800 text-gray-400 hover:text-white"
               )}
             >
               {f === "all"
@@ -598,10 +554,10 @@ export function CISView({ result, initialStatus = "all" }: CISViewProps) {
               key={f}
               onClick={() => setLevelFilter(f)}
               className={cn(
-                "rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
+                "whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
                 levelFilter === f
-                  ? "bg-gray-700 text-white"
-                  : "text-gray-400 hover:text-white"
+                  ? "bg-acc text-onacc"
+                  : "bg-gray-800 text-gray-400 hover:text-white"
               )}
             >
               {f === "all" ? "All" : f}
@@ -609,6 +565,8 @@ export function CISView({ result, initialStatus = "all" }: CISViewProps) {
           ))}
         </div>
       </div>
+
+      </PageSummary>
 
       {/* Control Cards by Section */}
       {sections.map((section) => {
@@ -618,7 +576,7 @@ export function CISView({ result, initialStatus = "all" }: CISViewProps) {
         if (sectionControls.length === 0) return null;
 
         return (
-          <div key={section} className="space-y-3">
+          <div key={section} className="space-y-2">
             <h3 className="text-sm font-semibold text-gray-300">{section}</h3>
             <div className="space-y-2">
               {sectionControls.map((cr) => (

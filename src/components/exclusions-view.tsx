@@ -203,10 +203,10 @@ export function ExclusionsView({ findings }: ExclusionsViewProps) {
             key={f.key}
             onClick={() => setSeverityFilter(f.key)}
             className={cn(
-              "rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
+              "whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
               severityFilter === f.key
-                ? "bg-gray-700 text-white"
-                : "text-gray-400 hover:text-white"
+                ? "bg-acc text-onacc"
+                : "bg-gray-800 text-gray-400 hover:text-white"
             )}
           >
             {f.label}

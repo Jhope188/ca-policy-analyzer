@@ -70,7 +70,7 @@ function Step({
 }: {
   n: string;
   title: string;
-  sub: string;
+  sub?: string;
   index: number;
   dest?: boolean;
   children: React.ReactNode;
@@ -100,7 +100,7 @@ function Step({
           {title}
         </h2>
       </div>
-      <p className="mb-4 ml-[34px] mt-1 text-[13px] text-muted">{sub}</p>
+      {sub ? <p className="mb-4 ml-[34px] mt-1 text-[13px] text-muted">{sub}</p> : <div className="mb-4" />}
       {children}
     </section>
   );
@@ -160,25 +160,27 @@ function LicenseLights({ model }: { model: DashModel }) {
             <div
               id={`lic-${l.key}`}
               role="tooltip"
-              className="absolute right-0 top-full z-50 mt-1 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-line bg-panel p-4 text-left shadow-[0_12px_32px_-12px_rgb(0_0_0/0.45)]"
+              className="absolute right-0 top-full z-50 mt-1 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-line bg-panel p-3.5 text-left shadow-[0_12px_32px_-12px_rgb(0_0_0/0.45)]"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[15px] font-semibold">{l.name}</span>
                 <span className={cn(pill, l.on ? "bg-good/12 text-good" : "bg-raised text-muted")}>{l.status}</span>
               </div>
-              <p className="mt-2 text-[13px]">{l.uses}</p>
-              {l.result && <p className="mt-1 text-[13px] text-muted">{l.result}</p>}
+              <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-[13px]">
+                {[...l.rows, ...(model.licenseSourceLabel ? [["Source", model.licenseSourceLabel]] : [])].map(([k, v]) => (
+                  <div key={k} className="contents">
+                    <dt className="text-muted">{k}</dt>
+                    <dd>{v}</dd>
+                  </div>
+                ))}
+              </dl>
               {l.naNames.length > 0 && (
-                <ul className="mt-2 space-y-0.5 font-mono text-[11px]">
+                <ul className="mt-2 space-y-0.5 border-t border-line pt-2 font-mono text-[11px] text-muted">
                   {l.naNames.map((name) => (
                     <li key={name}>{name}</li>
                   ))}
                 </ul>
               )}
-              <p className="mt-3 border-t border-line pt-3 text-[12px] text-muted">
-                {model.licenseSourceLabel ? `${model.licenseSourceLabel} ` : ""}
-                Controls requiring undetected licenses are excluded from scoring and marked &ldquo;N/A&rdquo;.
-              </p>
             </div>
           )}
         </div>
@@ -217,7 +219,7 @@ export function Dashboard({
       </div>
 
       <div className="mt-4 grid grid-cols-1 border-y border-line md:grid-cols-2 xl:grid-cols-4">
-        <Step n="01" title="Where you stand" sub="Your score, and what is in the tenant." index={0}>
+        <Step n="01" title="Where you stand" index={0}>
           <div className="flex flex-wrap items-end gap-3.5">
             <span className={cn("text-[96px] font-semibold leading-[0.86] tracking-[-0.06em]", TONE_BIG[scoreTone])}>
               {m.score}
@@ -353,7 +355,7 @@ export function Dashboard({
           </div>
         </Step>
 
-        <Step n="02" title="What holds up" sub="What already passes the checks." index={1}>
+        <Step n="02" title="What holds up" index={1}>
           {m.strong.length === 0 && <p className="text-sm text-muted">Nothing passes yet.</p>}
           {m.strong.map((r) => (
             <QuietRow key={r.label} row={r} onNavigate={onNavigate} />
@@ -434,7 +436,7 @@ export function Dashboard({
           )}
         </Step>
 
-        <Step n="03" title="Where the risk is" sub="Gaps the checks found." index={2}>
+        <Step n="03" title="Where the risk is" index={2}>
           {m.atRisk.map((r) => (
             <QuietRow key={r.label} row={r} onNavigate={onNavigate} />
           ))}
@@ -472,7 +474,7 @@ export function Dashboard({
           )}
         </Step>
 
-        <Step n="04" title="What to fix first" sub="Biggest gain first, scored by the analyzer. Start at the top." index={3} dest>
+        <Step n="04" title="What to fix first" sub="Biggest gain first." index={3} dest>
           {m.fix.length === 0 && (
             <p className="text-sm">
               No scored action raises the posture further.{m.also.length > 0 && " The items below still close gaps."}
@@ -522,7 +524,7 @@ export function Dashboard({
             })}
           </ol>
           {m.fix.length > 0 && (
-            <p className="mt-3 text-xs text-muted">Points are the analyzer&rsquo;s own posture score, recalculated after each step.</p>
+            <p className="mt-3 text-xs text-muted">Points: posture score after each step.</p>
           )}
           {m.also.length > 0 && (
             <div className="mt-3.5 border-t border-line">
@@ -540,7 +542,7 @@ export function Dashboard({
               </button>
               {showAlso && (
                 <>
-                  <p className="mb-1.5 text-xs text-muted">Worth doing, but without a recalculated score here.</p>
+                  <p className="mb-1.5 text-xs text-muted">Not scored here.</p>
                   {m.also.map((x) => (
                     <button
                       key={x.title}
