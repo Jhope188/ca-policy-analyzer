@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { useState, useMemo } from "react";
 import { cn } from "@/lib/utils";
+import { plain } from "./plain-text";
 
 import {
   AppliedCaPolicy,
@@ -816,10 +817,10 @@ function FindingGroupCard({
               </span>
             )}
           </div>
-          <h4 className="text-sm font-medium text-gray-200">{group.title}</h4>
+          <h4 className="text-sm font-medium text-gray-200">{plain(group.title)}</h4>
           {!expanded && (
             <p className="mt-1 text-xs text-gray-500">
-              {group.description}
+              {plain(group.description)}
             </p>
           )}
         </div>
@@ -828,13 +829,13 @@ function FindingGroupCard({
       {expanded && (
         <div className="border-t border-gray-800 px-4 pb-4 pt-3 ml-7 space-y-3">
           <p className="text-sm text-gray-400 leading-relaxed">
-            {group.description}
+            {plain(group.description)}
           </p>
 
           {/* Recommendation */}
           <div className="flex items-start gap-2 rounded-lg bg-blue-500/5 border border-blue-500/20 p-3">
             <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-blue-400" />
-            <p className="min-w-0 text-sm text-blue-300 [overflow-wrap:anywhere]">{group.recommendation}</p>
+            <p className="min-w-0 text-sm text-blue-300 [overflow-wrap:anywhere]">{plain(group.recommendation)}</p>
           </div>
 
           {/* Affected policies */}
@@ -981,11 +982,11 @@ export function FindingCard({ finding }: { finding: Finding }) {
             </span>
           </div>
           <h4 className="text-sm font-medium text-gray-200">
-            {finding.title}
+            {plain(finding.title)}
           </h4>
           {!expanded && (
             <p className="mt-1 text-xs text-gray-500">
-              {finding.description}
+              {plain(finding.description)}
             </p>
           )}
         </div>
@@ -994,11 +995,11 @@ export function FindingCard({ finding }: { finding: Finding }) {
       {expanded && (
         <div className="border-t border-gray-800 px-4 pb-4 pt-3 ml-7">
           <p className="text-sm text-gray-400 leading-relaxed">
-            {finding.description}
+            {plain(finding.description)}
           </p>
           <div className="mt-3 flex items-start gap-2 rounded-lg bg-blue-500/5 border border-blue-500/20 p-3">
             <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-blue-400" />
-            <p className="min-w-0 text-sm text-blue-300 [overflow-wrap:anywhere]">{finding.recommendation}</p>
+            <p className="min-w-0 text-sm text-blue-300 [overflow-wrap:anywhere]">{plain(finding.recommendation)}</p>
           </div>
           {finding.excludedApps && finding.excludedApps.length > 0 && (
             <div className="mt-3 space-y-2">

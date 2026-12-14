@@ -154,7 +154,6 @@ function PersonaCard({ row }: { row: PersonaCoverageRow }) {
           ) : (
             <ChevronRight className="h-4 w-4 shrink-0 text-gray-500" />
           )}
-          <span className="text-2xl">{meta.emoji}</span>
           <div className="min-w-0">
             <h3 className="min-w-0 text-base font-semibold text-white">
               {meta.label}

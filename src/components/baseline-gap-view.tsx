@@ -135,7 +135,6 @@ function PersonaBucketCard({
           ) : (
             <ChevronRight className="h-4 w-4 text-gray-500" />
           )}
-          <span className="text-lg">{bucket.emoji}</span>
           <div>
             <h3 className="text-sm font-semibold text-white">{bucket.label}</h3>
             <p className="text-xs text-gray-500">

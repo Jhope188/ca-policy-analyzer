@@ -177,12 +177,9 @@ export function Card({
   className?: string;
 }) {
   return (
-    <div
-      className={cn(
-        "rounded-xl border border-gray-800 bg-gray-900 p-6",
-        className
-      )}
-    >
+    // A section, not a box: the items inside carry their own borders, so wrapping them
+    // in another card only nests boxes. className can still add padding or layout.
+    <div className={cn("min-w-0", className)}>
       {children}
     </div>
   );

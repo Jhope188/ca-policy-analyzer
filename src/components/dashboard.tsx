@@ -1,19 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronRight, CircleHelp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { GRADES, plural, tone, type DashLink, type DashModel, type DashRow } from "./dashboard-model";
 
 const TONE_TEXT = { good: "text-good", warn: "text-sev-medium", bad: "text-sev-critical" } as const;
 const TONE_FILL = { good: "bg-good", warn: "bg-sev-medium", bad: "bg-sev-critical" } as const;
-const SEV_PILL: Record<string, string> = {
-  critical: "bg-sev-critical/12 text-sev-critical",
-  high: "bg-sev-high/12 text-sev-high",
-  medium: "bg-sev-medium/12 text-sev-medium",
-  low: "bg-sev-low/12 text-sev-low",
-  info: "bg-raised text-muted",
-};
 const SEV_FILL: Record<string, string> = {
   critical: "bg-sev-critical",
   high: "bg-sev-high",
@@ -113,23 +106,41 @@ function Step({
 }
 
 function LicenceLights({ model }: { model: DashModel }) {
+  // One floating tooltip at a time. Hover or focus opens it on desktop, a tap toggles it
+  // on touch; it closes on pointer leave, blur, Escape or a click elsewhere.
   const [open, setOpen] = useState<string | null>(null);
+  const wrap = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (wrap.current && !wrap.current.contains(e.target as Node)) setOpen(null);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(null);
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
   if (model.licences.length === 0) return null;
   return (
-    <div className="w-full sm:w-auto">
-      <div className="flex flex-wrap items-center gap-x-1 gap-y-1">
-        <span className={cn(cap, "mr-2")}>Licences</span>
-        {model.licences.map((l) => (
+    <div ref={wrap} className="flex flex-wrap items-center gap-x-1 gap-y-1">
+      <span className={cn(cap, "mr-2")}>Licences</span>
+      {model.licences.map((l) => (
+        <div
+          key={l.key}
+          className="relative"
+          onMouseEnter={() => setOpen(l.key)}
+          onMouseLeave={() => setOpen((o) => (o === l.key ? null : o))}
+        >
           <button
-            key={l.key}
             type="button"
-            aria-expanded={open === l.key}
-            aria-controls="licence-details"
-            onClick={() => setOpen(open === l.key ? null : l.key)}
-            className={cn(
-              "inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-[13px] font-medium hover:bg-raised",
-              open === l.key && "bg-soft"
-            )}
+            aria-describedby={open === l.key ? `lic-${l.key}` : undefined}
+            onFocus={() => setOpen(l.key)}
+            onBlur={() => setOpen((o) => (o === l.key ? null : o))}
+            onClick={() => setOpen((o) => (o === l.key ? null : l.key))}
+            className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-[13px] font-medium hover:bg-raised"
           >
             <span
               aria-hidden="true"
@@ -143,35 +154,33 @@ function LicenceLights({ model }: { model: DashModel }) {
             <span>{l.name}</span>
             <span className="sr-only">: {l.status}</span>
           </button>
-        ))}
-      </div>
-      {open && (
-        <div id="licence-details" className="mt-2 rounded-2xl border border-line bg-panel p-4 sm:max-w-xl">
-          {model.licences
-            .filter((l) => l.key === open)
-            .map((l) => (
-              <div key={l.key}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[15px] font-semibold">{l.name}</span>
-                  <span className={cn(pill, l.on ? "bg-good/12 text-good" : "bg-raised text-muted")}>{l.status}</span>
-                </div>
-                <p className="mt-2 text-[13px]">{l.uses}</p>
-                {l.result && <p className="mt-1 text-[13px] text-muted">{l.result}</p>}
-                {l.naNames.length > 0 && (
-                  <ul className="mt-2 space-y-0.5 font-mono text-[11px]">
-                    {l.naNames.map((name) => (
-                      <li key={name}>{name}</li>
-                    ))}
-                  </ul>
-                )}
+          {open === l.key && (
+            <div
+              id={`lic-${l.key}`}
+              role="tooltip"
+              className="absolute right-0 top-full z-50 mt-1 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-line bg-panel p-4 text-left shadow-[0_12px_32px_-12px_rgb(0_0_0/0.45)]"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[15px] font-semibold">{l.name}</span>
+                <span className={cn(pill, l.on ? "bg-good/12 text-good" : "bg-raised text-muted")}>{l.status}</span>
               </div>
-            ))}
-          <p className="mt-3 border-t border-line pt-3 text-[12px] text-muted">
-            {model.licenceSource ? `${model.licenceSource} ` : ""}
-            Controls requiring undetected licenses are excluded from scoring and marked &ldquo;N/A&rdquo;.
-          </p>
+              <p className="mt-2 text-[13px]">{l.uses}</p>
+              {l.result && <p className="mt-1 text-[13px] text-muted">{l.result}</p>}
+              {l.naNames.length > 0 && (
+                <ul className="mt-2 space-y-0.5 font-mono text-[11px]">
+                  {l.naNames.map((name) => (
+                    <li key={name}>{name}</li>
+                  ))}
+                </ul>
+              )}
+              <p className="mt-3 border-t border-line pt-3 text-[12px] text-muted">
+                {model.licenceSource ? `${model.licenceSource} ` : ""}
+                Controls requiring undetected licenses are excluded from scoring and marked &ldquo;N/A&rdquo;.
+              </p>
+            </div>
+          )}
         </div>
-      )}
+      ))}
     </div>
   );
 }
@@ -326,15 +335,16 @@ export function Dashboard({
               ))}
             </div>
           )}
-          <div role="group" aria-label="Open findings by severity" className="mt-2 flex flex-wrap gap-1.5">
+          <div role="group" aria-label="Open findings by severity" className="mt-1 grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-x-4">
             {m.sevRows.map((r) => (
               <button
                 key={r.key}
                 type="button"
                 onClick={() => onNavigate({ tab: "findings", filter: r.key })}
-                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line pl-1.5 pr-3 text-[13px] hover:border-line2"
+                className="-mx-1.5 flex min-h-11 items-center gap-2.5 rounded-md border-b border-line px-1.5 text-left text-[13px] hover:bg-raised"
               >
-                <span className={cn(pill, SEV_PILL[r.key])}>{r.label}</span>
+                <span aria-hidden="true" className={cn("h-2.5 w-2.5 shrink-0 rounded-[3px]", SEV_FILL[r.key])} />
+                <span className="flex-1">{r.label}</span>
                 <span className="font-semibold tabular-nums">{r.n}</span>
               </button>
             ))}
@@ -371,7 +381,11 @@ export function Dashboard({
                       </span>
                     </button>
                     {open && (
-                      <ul className="pb-2.5">
+                      <ul
+                        tabIndex={0}
+                        aria-label={`${p.name} signals`}
+                        className="mb-2.5 max-h-80 overflow-y-auto overscroll-contain rounded-md pr-1"
+                      >
                         <li className="pb-2 text-xs text-muted">{p.description}</li>
                         {p.signals.map((g) => (
                           <li
@@ -444,7 +458,7 @@ export function Dashboard({
                 {m.baseline.top.map((e) => (
                   <li key={e.id} className="flex items-baseline gap-2">
                     <span className={cn(pill, "shrink-0", GAP_LABEL[e.kind]?.[1])}>{GAP_LABEL[e.kind]?.[0]}</span>
-                    <span className="font-mono text-[11px]">{e.label}</span>
+                    <span className="text-[13px]">{e.what}</span>
                   </li>
                 ))}
               </ul>

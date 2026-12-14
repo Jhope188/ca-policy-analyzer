@@ -25,6 +25,7 @@ import { type PlanRulePolicyConflict } from "@/lib/policy-plan-conflict-detector
 import { SeverityBadge } from "@/components/ui-primitives";
 import { resolveGuidList, type GuidResolverMaps } from "@/lib/role-names";
 import { cn } from "@/lib/utils";
+import { plain, plainAll } from "./plain-text";
 import { describeAuthenticationFlows } from "@/lib/condition-labels";
 import {
   ChevronDown,
@@ -134,7 +135,7 @@ function ConflictNotice({ conflict }: { conflict: PlanRulePolicyConflict }) {
           <p className="mt-2 text-xs font-medium text-gray-100">{conflict.recommendation}</p>
           <p className="mt-2 text-xs text-gray-500">
             Matched policy: <span className="font-mono text-gray-400">{conflict.matchedPolicyDisplayName}</span> (
-            {PLAN_RULE_STATE_LABEL[conflict.matchedPolicyState] ?? conflict.matchedPolicyState}) ·{" "}
+            {plain(PLAN_RULE_STATE_LABEL[conflict.matchedPolicyState] ?? conflict.matchedPolicyState)}) ·{" "}
             {conflict.matchType === "exact-name" ? "same name" : `~${conflict.confidence}% field match`}
           </p>
         </div>
@@ -157,8 +158,8 @@ function RuleCard({
   sharedConditions?: ConditionalAccessConditionSet;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const conditionSummary = summarizeConditionSet(rule.conditions, context);
-  const controlsSummary = summarizeControls(rule.controls);
+  const conditionSummary = plainAll(summarizeConditionSet(rule.conditions, context));
+  const controlsSummary = plainAll(summarizeControls(rule.controls));
   const authFlows = describeAuthenticationFlows(rule.conditions?.authenticationFlows ?? sharedConditions?.authenticationFlows);
 
   return (
@@ -184,7 +185,7 @@ function RuleCard({
                   : "bg-gray-800 text-gray-500"
               )}
             >
-              {PLAN_RULE_STATE_LABEL[rule.state] ?? rule.state}
+              {plain(PLAN_RULE_STATE_LABEL[rule.state] ?? rule.state)}
             </span>
             <h4 className="text-sm font-semibold text-white min-w-0">
               {rule.displayName}
@@ -253,7 +254,7 @@ export function PlanCard({
   conflictsByRuleId: Map<string, PlanRulePolicyConflict>;
 }) {
   const [expanded, setExpanded] = useState(true);
-  const sharedSummary = summarizeConditionSet(plan.sharedConditions, context);
+  const sharedSummary = plainAll(summarizeConditionSet(plan.sharedConditions, context));
   const planConflictCount = plan.rules.filter((r) => conflictsByRuleId.has(r.id)).length;
 
   return (

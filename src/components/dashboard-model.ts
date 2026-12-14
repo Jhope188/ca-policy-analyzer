@@ -387,7 +387,13 @@ export function buildDashboard(input: DashInput) {
     na: r.status === "n/a",
   }));
 
-  const baseTop = (B?.entries ?? []).filter((e) => e.kind !== "tenant-only").slice(0, 3);
+  // Name the kind of policy (the template's own summary) rather than a template name
+  // the tenant has never seen.
+  const tplSummary = new Map((T?.matches ?? []).map((m) => [m.template.id, m.template.summary]));
+  const baseTop = (B?.entries ?? [])
+    .filter((e) => e.kind !== "tenant-only")
+    .slice(0, 3)
+    .map((e) => ({ id: e.id, kind: e.kind, what: (e.templateId && tplSummary.get(e.templateId)) || e.label }));
 
   return {
     total,

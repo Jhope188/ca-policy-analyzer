@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useMsal, useIsAuthenticated } from "@azure/msal-react";
 import { loginRequest } from "@/lib/msal-config";
 import { LogIn, LogOut } from "lucide-react";
@@ -23,6 +24,16 @@ export default function Header() {
   };
 
   const account = accounts[0];
+  // The sign-in screen has its own Connect button; the header only offers one once an
+  // offline export is open, to switch to a live scan. page.tsx announces the mode.
+  const [mode, setMode] = useState<string | null>(null);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- storage is client-only; read once after mount
+    setMode(localStorage.getItem("caAnalyzerMode"));
+    const onMode = (e: Event) => setMode((e as CustomEvent<string | null>).detail);
+    window.addEventListener("ca-analyzer-mode", onMode);
+    return () => window.removeEventListener("ca-analyzer-mode", onMode);
+  }, []);
 
   return (
     <header className="border-b border-line bg-bg">
@@ -48,7 +59,7 @@ export default function Header() {
             <LogOut className="h-4 w-4" aria-hidden="true" />
             Disconnect
           </button>
-        ) : (
+        ) : mode === "offline" ? (
           <button
             type="button"
             onClick={handleLogin}
@@ -57,7 +68,7 @@ export default function Header() {
             <LogIn className="h-4 w-4" aria-hidden="true" />
             Connect Tenant
           </button>
-        )}
+        ) : null}
       </div>
     </header>
   );

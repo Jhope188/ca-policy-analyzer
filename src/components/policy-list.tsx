@@ -6,6 +6,7 @@ import { SeverityBadge, Card } from "./ui-primitives";
 import { cn } from "@/lib/utils";
 import { type GuidResolverMaps } from "@/lib/role-names";
 import { buildUserConditionRows } from "@/lib/policy-plan-visualizer";
+import { plain, plainAll } from "./plain-text";
 import { describeAuthenticationFlows } from "@/lib/condition-labels";
 import {
   Users,
@@ -107,16 +108,12 @@ function FindingRow({ finding }: { finding: Finding }) {
     <div className="rounded-lg bg-gray-950/50 overflow-hidden">
       <button
         onClick={() => setOpen(!open)}
-        className="flex w-full items-start gap-2 p-3 text-left hover:bg-gray-950/80 transition-colors"
+        aria-expanded={open}
+        className="flex w-full items-start gap-2 px-3 py-2 text-left hover:bg-gray-950/80 transition-colors"
       >
         <SeverityBadge severity={finding.severity} />
         <div className="flex-1 min-w-0">
-          <p className="text-sm text-gray-300">{finding.title}</p>
-          {!open && (
-            <p className="mt-0.5 text-xs text-gray-500">
-              {finding.description}
-            </p>
-          )}
+          <p className="text-sm text-gray-300">{plain(finding.title)}</p>
         </div>
         <div className="shrink-0 mt-0.5">
           {open ? (
@@ -129,12 +126,12 @@ function FindingRow({ finding }: { finding: Finding }) {
 
       {open && (
         <div className="border-t border-gray-800/50 p-3 space-y-3">
-          <p className="text-xs text-gray-400">{finding.description}</p>
+          <p className="text-xs text-gray-400">{plain(finding.description)}</p>
 
           {/* Recommendation */}
           <div className="flex items-start gap-2 rounded-md bg-blue-500/5 border border-blue-500/10 p-2">
             <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-blue-400" />
-            <p className="min-w-0 text-xs text-blue-300 [overflow-wrap:anywhere]">{finding.recommendation}</p>
+            <p className="min-w-0 text-xs text-blue-300 [overflow-wrap:anywhere]">{plain(finding.recommendation)}</p>
           </div>
 
           {/* Excluded app details with per-app descriptions */}
@@ -462,7 +459,8 @@ function SignInMatchRow({ match, fallbackLogQueryUrl }: { match: PolicySignInMat
 
 function PolicyCard({ result, resolverMaps, policySignInMatches }: { result: PolicyResult; resolverMaps?: GuidResolverMaps; policySignInMatches?: PolicySignInLogResult }) {
   const [expanded, setExpanded] = useState(false);
-  const { policy, visualization, findings } = result;
+  const { policy, findings } = result;
+  const visualization = plainAll(result.visualization);
 
   const hasCritical = findings.some((f) => f.severity === "critical");
   const hasHigh = findings.some((f) => f.severity === "high");

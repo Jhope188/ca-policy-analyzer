@@ -12,6 +12,7 @@ import {
 } from "@/lib/policy-plan-visualizer";
 import type { GuidResolverMaps } from "@/lib/role-names";
 import { cn } from "@/lib/utils";
+import { plainAll } from "./plain-text";
 
 // Session controls summarizeControls() already describes. Anything else that is set
 // in the template is listed by name below, so the readable view never hides a control
@@ -31,6 +32,29 @@ const SESSION_LABELS: Record<string, string> = {
 };
 
 type Json = Record<string, unknown>;
+
+export type DeployState = "enabled" | "enabledForReportingButNotEnforced" | "disabled";
+export const DEPLOY_STATES: [DeployState, string][] = [
+  ["enabled", "Enabled"],
+  ["enabledForReportingButNotEnforced", "Report-only"],
+  ["disabled", "Disabled"],
+];
+
+// Colours JSON.stringify output: keys, strings, numbers, booleans/null.
+const JSON_TOKEN = /("(?:\\u[0-9a-fA-F]{4}|\\[^u]|[^\\"])*"(?:\s*:)?|\b(?:true|false|null)\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
+function highlightJson(json: string) {
+  const out: React.ReactNode[] = [];
+  let last = 0;
+  for (const m of json.matchAll(JSON_TOKEN)) {
+    const t = m[0], at = m.index ?? 0;
+    if (at > last) out.push(json.slice(last, at));
+    const cls = t.startsWith('"') ? (t.trimEnd().endsWith(":") ? "text-acc" : "text-good") : /^(true|false|null)$/.test(t) ? "text-[var(--violet)]" : "text-sev-medium";
+    out.push(<span key={at} className={cls}>{t}</span>);
+    last = at + t.length;
+  }
+  out.push(json.slice(last));
+  return out;
+}
 
 function sessionLines(session: Json | undefined, summarised: string[]): string[] {
   if (!session) return summarised;
@@ -83,16 +107,22 @@ function Column({ icon: Icon, label, items, empty }: { icon: typeof Users; label
  * Policies and Policy plans tabs, with the full deployment JSON one click away.
  */
 export function TemplateConfig({
-  policy,
+  policy: template,
   context,
   resolverMaps,
+  state,
+  onStateChange,
 }: {
   policy: DeploymentPolicy;
   context: PlanVisualizerContext;
   resolverMaps?: GuidResolverMaps;
+  /** State the JSON is shown, copied and downloaded with. */
+  state: DeployState;
+  onStateChange: (state: DeployState) => void;
 }) {
   const [showJson, setShowJson] = useState(false);
   const [copied, setCopied] = useState(false);
+  const policy = { ...template, state };
   const json = JSON.stringify(policy, null, 2);
 
   // Templates from a custom repo are user-supplied JSON: guard the shapes the
@@ -101,11 +131,11 @@ export function TemplateConfig({
   const conditions = (raw.conditions ?? undefined) as ConditionalAccessConditionSet | undefined;
   const grant = raw.grantControls as Json | undefined;
   const session = raw.sessionControls as Json | undefined;
-  const summary = summarizeConditionSet(conditions, context);
-  const controls = summarizeControls({
+  const summary = plainAll(summarizeConditionSet(conditions, context));
+  const controls = plainAll(summarizeControls({
     grantControls: grant && Array.isArray(grant.builtInControls) ? grant : undefined,
     sessionControls: session,
-  } as ConditionalAccessPolicyRuleControls);
+  } as ConditionalAccessPolicyRuleControls));
   const userRows = buildUserConditionRows(conditions?.users, resolverMaps);
 
   const copy = async () => {
@@ -141,9 +171,28 @@ export function TemplateConfig({
           </dl>
         )}
 
-        <p className="mt-3 text-xs text-gray-500">
-          Deploys with state <code className="font-mono text-gray-300">{String(raw.state ?? "not set")}</code>.
-        </p>
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-gray-800 pt-3">
+          <span id={`state-${template.displayName}`} className="text-xs font-medium text-gray-400">
+            State when deployed
+          </span>
+          <div role="radiogroup" aria-labelledby={`state-${template.displayName}`} className="inline-flex flex-wrap gap-1 rounded-lg border border-gray-800 p-1">
+            {DEPLOY_STATES.map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={state === value}
+                onClick={() => onStateChange(value)}
+                className={cn(
+                  "rounded-md px-3 text-xs font-medium transition-colors",
+                  state === value ? "bg-acc text-onacc" : "text-gray-400 hover:text-white"
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
 
         <div className="mt-2 flex flex-wrap gap-2">
           <button
@@ -168,7 +217,7 @@ export function TemplateConfig({
         </div>
         {showJson && (
           <pre className="mt-2 max-h-[28rem] overflow-auto whitespace-pre-wrap rounded-md border border-gray-800 bg-gray-900 p-3 font-mono text-[11px] leading-relaxed text-gray-300">
-            {json}
+            {highlightJson(json)}
           </pre>
         )}
       </div>

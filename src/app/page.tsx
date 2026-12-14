@@ -31,7 +31,7 @@ import { buildAnalysisExport } from "@/lib/analysis-export";
 import { RUN_STEPS, liveStepList, offlineStepList } from "@/lib/run-steps";
 import { RunProgress } from "@/components/run-progress";
 import { ScanComplete } from "@/components/scan-complete";
-import { Play, Download, RefreshCw, FileSpreadsheet, Presentation, ScanSearch, Upload } from "lucide-react";
+import { Play, Download, RefreshCw, FileSpreadsheet, Presentation, ScanSearch, Upload, LogIn, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import brandLogo from "../../public/conditionalaccess-tech.png";
@@ -420,132 +420,117 @@ export default function Home() {
     </div>
   );
 
+  // Shared by the sign-in and the connected screens: one centred column, the live
+  // action first, offline import under a divider.
+  const offlineBlock = (inputId: string, label: string) => (
+    <>
+      <div className="my-6 flex items-center gap-3 text-xs font-medium uppercase tracking-[0.12em] text-muted">
+        <span aria-hidden="true" className="h-px flex-1 bg-line" />
+        or work offline
+        <span aria-hidden="true" className="h-px flex-1 bg-line" />
+      </div>
+      <label htmlFor={inputId} className={cn(btn, "w-full cursor-pointer justify-center")}>
+        <Download className="h-4 w-4" aria-hidden="true" />
+        {label}
+      </label>
+      {importInput(inputId)}
+      <p className="mt-3 text-center text-[13px] leading-relaxed text-muted">
+        Default mode for least privilege and fully offline analysis. Export once, then upload JSON (up to 20MB).
+      </p>
+      <Link href="/offline-export" className="mx-auto inline-flex min-h-11 items-center text-[13px] font-semibold text-acc underline underline-offset-2 hover:text-acc2">
+        Offline Export Instructions
+      </Link>
+    </>
+  );
+
+  const column = (children: React.ReactNode) => (
+    <div className="mx-auto flex min-h-[calc(100dvh-4.5rem)] w-full max-w-[28rem] flex-col justify-center px-4 py-10">
+      {children}
+    </div>
+  );
+
   // ── Not Authenticated and no offline result yet ──────────────────────
   if (!isAuthenticated && !result) {
-    return (
-      <div className="mx-auto w-full max-w-[1600px] px-4 pb-24 pt-10 sm:px-8 sm:pt-14">
-        {loading && runPlan ? (
-          <RunProgress steps={runPlan.steps} current={progress} note={runPlan.note} />
-        ) : (
-          <>
-            <div className="flex flex-wrap items-center gap-6">
-              <Image src={brandLogo} alt="conditionalaccess.tech" width={120} height={120} priority className="-my-4 shrink-0" />
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-acc">Conditional Access, made clearer</p>
-                <h1 className="mt-2 text-[40px] font-semibold leading-[1.02] tracking-[-0.055em] sm:text-[52px]">Policy Analyzer</h1>
-              </div>
-            </div>
-            <p className="mt-4 max-w-[690px] text-[17px] leading-relaxed text-muted">
-              Analyze Conditional Access policies for best practices, FOCI token-sharing risks, and known bypasses.
-              Built on research by{" "}
-              <a
-                href="https://www.entrascopes.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-acc underline underline-offset-2 hover:text-acc2"
-              >
-                Fabian Bader / EntraScopes
-              </a>.
-            </p>
-            <div className="mt-8 grid gap-4 md:grid-cols-2">
-              <div className="rounded-2xl border border-line bg-panel p-6">
-                <h2 className="text-[17px] font-semibold tracking-[-0.02em]">Offline export import</h2>
-                <p className="mt-1.5 text-sm text-muted">
-                  Default mode for least privilege and fully offline analysis. Export once, then upload JSON.
-                </p>
-                <p className="mt-2 text-[13px] text-muted">Limits: offline import supports JSON files up to 20MB.</p>
-                <div className="mt-5 flex flex-wrap gap-2">
-                  <label htmlFor="offline-import" className={btnPrimary}>
-                    <Download className="h-4 w-4" aria-hidden="true" />
-                    Import Offline Export
-                  </label>
-                  <Link href="/offline-export" className={btn}>
-                    Offline Export Instructions
-                  </Link>
-                </div>
-                {importInput("offline-import")}
-              </div>
+    if (loading && runPlan) return column(<RunProgress steps={runPlan.steps} current={progress} note={runPlan.note} />);
+    return column(
+      <>
+        <Image src={brandLogo} alt="conditionalaccess.tech" width={96} height={96} priority className="mx-auto -mb-2" />
+        <h1 className="text-center text-[34px] font-semibold leading-tight tracking-[-0.045em]">Policy Analyzer</h1>
+        <p className="mx-auto mt-2 max-w-[34ch] text-center text-[15px] leading-relaxed text-muted">
+          Analyze Conditional Access policies for best practices, FOCI token-sharing risks, and known bypasses.
+        </p>
 
-              <div className="rounded-2xl border border-line bg-panel p-6">
-                <h2 className="text-[17px] font-semibold tracking-[-0.02em]">Direct tenant connection</h2>
-                <p className="mt-1.5 text-sm text-muted">
-                  Connect live to Microsoft Graph for real-time reads using delegated permissions.
-                </p>
-                <p className="mt-2 text-[13px] text-muted">
-                  Requires <code className="font-mono text-ink2">Policy.Read.All</code>,{" "}
-                  <code className="font-mono text-ink2">Policy.Read.ConditionalAccess</code>,{" "}
-                  <code className="font-mono text-ink2">Application.Read.All</code> and{" "}
-                  <code className="font-mono text-ink2">Directory.Read.All</code>
-                  {includeSignInLogs && (
-                    <>
-                      , plus <code className="font-mono text-ink2">AuditLog.Read.All</code> for the sign-in log scan
-                    </>
-                  )}
-                  . All read-only; administrator consent may be required.
-                </p>
-                <SignInScanToggle className="mt-4" checked={includeSignInLogs} onChange={toggleSignInLogs} />
-                <button type="button" onClick={handleLogin} className={cn(btn, "mt-4")}>
-                  <Play className="h-4 w-4" aria-hidden="true" />
-                  Connect Tenant
-                  <span className="text-xs font-medium text-muted">({scopesFor(includeSignInLogs).length} permissions)</span>
-                </button>
-              </div>
-            </div>
-          </>
-        )}
-        {error && <div className="mt-8 max-w-xl">{errorBox}</div>}
-      </div>
+        <div className="mt-8">
+          <SignInScanToggle checked={includeSignInLogs} onChange={toggleSignInLogs} />
+          <button type="button" onClick={handleLogin} className={cn(btnPrimary, "mt-3 w-full justify-center")}>
+            <LogIn className="h-4 w-4" aria-hidden="true" />
+            Connect Tenant
+          </button>
+          <details className="group mt-2 text-[13px] text-muted">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center gap-1.5 font-medium hover:text-ink [&::-webkit-details-marker]:hidden">
+              Read-only, {scopesFor(includeSignInLogs).length} permissions
+              <ChevronDown aria-hidden="true" className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
+            </summary>
+            <p className="leading-relaxed">
+              Connect live to Microsoft Graph for real-time reads using delegated permissions. Requires{" "}
+              <code className="font-mono text-ink2">Policy.Read.All</code>, <code className="font-mono text-ink2">Policy.Read.ConditionalAccess</code>,{" "}
+              <code className="font-mono text-ink2">Application.Read.All</code> and <code className="font-mono text-ink2">Directory.Read.All</code>
+              {includeSignInLogs && (
+                <>
+                  , plus <code className="font-mono text-ink2">AuditLog.Read.All</code> for the sign-in log scan
+                </>
+              )}
+              . All read-only; administrator consent may be required.
+            </p>
+          </details>
+        </div>
+
+        {offlineBlock("offline-import", "Import Offline Export")}
+        {error && <div className="mt-6">{errorBox}</div>}
+
+        <p className="mt-10 text-center text-xs text-muted">
+          Built on research by{" "}
+          <a href="https://www.entrascopes.com" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold text-acc underline underline-offset-2 hover:text-acc2">
+            Fabian Bader / EntraScopes
+          </a>
+        </p>
+      </>
     );
   }
 
   // ── Authenticated but not yet analyzed ────────────────────────────────
   if (isAuthenticated && !result) {
-    return (
-      <div className="mx-auto w-full max-w-[1600px] px-4 pb-24 pt-10 sm:px-8 sm:pt-14">
-        {loading && runPlan ? (
-          <RunProgress steps={runPlan.steps} current={progress} note={runPlan.note} />
-        ) : (
-          <>
-            <p className="text-sm font-semibold text-acc">Connected</p>
-            <h1 className="mt-2 text-[40px] font-semibold leading-[1.02] tracking-[-0.055em] sm:text-[52px]">Ready to Analyze</h1>
-            <p className="mt-4 max-w-[690px] text-[17px] leading-relaxed text-muted">
-              Connected as <strong className="font-semibold text-ink">{accounts[0]?.name ?? accounts[0]?.username}</strong>. Click below to
-              read your CA policies via Microsoft Graph and run the best-practice analysis.
+    if (loading && runPlan) return column(<RunProgress steps={runPlan.steps} current={progress} note={runPlan.note} />);
+    return column(
+      <>
+        <p className="text-center text-sm font-semibold text-acc">Connected as {accounts[0]?.name ?? accounts[0]?.username}</p>
+        <h1 className="mt-1 text-center text-[34px] font-semibold leading-tight tracking-[-0.045em]">Ready to Analyze</h1>
+        <p className="mx-auto mt-2 max-w-[36ch] text-center text-[15px] leading-relaxed text-muted">
+          Read your CA policies via Microsoft Graph and run the best-practice analysis.
+        </p>
+        {error && <div className="mt-6">{errorBox}</div>}
+        <div className="mt-8">
+          <SignInScanToggle checked={includeSignInLogs} onChange={toggleSignInLogs} />
+          <button type="button" onClick={() => runAnalysis(includeSignInLogs)} className={cn(btnPrimary, "mt-3 w-full justify-center")}>
+            <Play className="h-4 w-4" aria-hidden="true" />
+            {includeSignInLogs ? "Run Analysis with sign-in logs" : "Run Analysis"}
+          </button>
+          <p className="mt-3 text-center text-[13px] text-muted">
+            {includeSignInLogs ? "Results appear after the sign-in log scan finishes" : "Run time: fastest - no audit log queries"}
+          </p>
+          {includeSignInLogs && (
+            <p className="mt-1 text-center text-[13px] text-muted">
+              If this session has not granted <code className="font-mono text-ink2">AuditLog.Read.All</code> yet, Microsoft asks for consent
+              once before the scan starts.
             </p>
-            {error && <div className="mt-6 max-w-xl">{errorBox}</div>}
-            <div className="mt-8 max-w-lg">
-              <SignInScanToggle checked={includeSignInLogs} onChange={toggleSignInLogs} />
-              <p className="mt-3 text-[13px] text-muted">
-                {includeSignInLogs ? "Results appear after the sign-in log scan finishes" : "Run time: fastest - no audit log queries"}
-              </p>
-              <button type="button" onClick={() => runAnalysis(includeSignInLogs)} className={cn(btnPrimary, "mt-5")}>
-                <Play className="h-4 w-4" aria-hidden="true" />
-                {includeSignInLogs ? "Run Analysis with sign-in logs" : "Run Analysis"}
-              </button>
-              {includeSignInLogs && (
-                <p className="mt-3 text-[13px] text-muted">
-                  If this session has not granted <code className="font-mono text-ink2">AuditLog.Read.All</code> yet, Microsoft asks for
-                  consent once before the scan starts.
-                </p>
-              )}
-              {/* A cached MSAL session (e.g. reused browser tab) lands a user
-                  here even when they intend to use offline import instead - the
-                  import control must stay reachable, not just on the signed-out
-                  landing screen. */}
-              <div className="mt-6 flex flex-wrap gap-2">
-                <label htmlFor="offline-import-authed" className={cn(btn, "cursor-pointer")}>
-                  <Download className="h-4 w-4" aria-hidden="true" />
-                  Import Offline Export Instead
-                </label>
-                <Link href="/offline-export" className={btn}>
-                  Offline Export Instructions
-                </Link>
-              </div>
-              {importInput("offline-import-authed")}
-            </div>
-          </>
-        )}
-      </div>
+          )}
+        </div>
+        {/* A cached MSAL session (e.g. reused browser tab) lands a user
+            here even when they intend to use offline import instead - the
+            import control must stay reachable, not just on the signed-out
+            landing screen. */}
+        {offlineBlock("offline-import-authed", "Import Offline Export Instead")}
+      </>
     );
   }
 
@@ -783,7 +768,7 @@ function SignInScanToggle({
       aria-checked={checked}
       onClick={() => onChange(!checked)}
       className={cn(
-        "flex min-h-11 w-full max-w-lg items-start gap-3 rounded-xl border p-4 text-left transition-colors",
+        "flex min-h-11 w-full items-start gap-3 rounded-xl border px-3.5 py-3 text-left transition-colors",
         checked ? "border-acc/40 bg-soft" : "border-line bg-panel hover:border-line2",
         className
       )}
@@ -813,7 +798,7 @@ function SignInScanToggle({
             slower
           </span>
         </span>
-        <span className="mt-1 block text-[13px] text-muted">
+        <span className="mt-1 block text-xs leading-relaxed text-muted">
           Samples policy matches and finds apps without a service principal. The
           analysis waits while available sign-ins from the last {POLICY_SIGNIN_WINDOW_DAYS} days are scanned.
           Needs <code className="font-mono text-ink2">AuditLog.Read.All</code> (admin
