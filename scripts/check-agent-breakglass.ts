@@ -5,6 +5,8 @@ import { checkPolicyExclusions } from "../src/data/known-exclusions";
 import { analyzeAllPolicies } from "../src/lib/analyzer";
 import { inferLicensesFromSubscribedSkus, isLicensed } from "../src/lib/graph-client";
 import { buildTenantContextFromOfflineExport } from "../src/lib/offline-import";
+import { analyzePersonaCoverage } from "../src/lib/persona-coverage";
+import { buildZeroTrustScorecard } from "../src/lib/zero-trust-scorecard";
 import type {
   ConditionalAccessPolicy,
   TenantContext,
@@ -97,6 +99,80 @@ const userPolicy = policy("users", {
 });
 
 const checks: Array<[string, () => void]> = [
+  [
+    "all supported agent scopes skip break-glass recommendations and scorecard penalties",
+    () => {
+      for (const conditions of [
+        agentPolicy.conditions,
+        { agentIdRiskLevels: "high" },
+        { clientApplications: { includeServicePrincipals: [], excludeServicePrincipals: [], agentIdServicePrincipalFilter: { mode: "include", rule: "test" } } },
+        { users: { ...agentPolicy.conditions.users, includeUsers: ["None"] }, clientApplications: { includeServicePrincipals: ["All"], excludeServicePrincipals: [] } },
+        {
+          ...agentPolicy.conditions,
+          users: {
+            ...agentPolicy.conditions.users,
+            excludeGroups: ["irrelevant-human-group"],
+            excludeRoles: ["62e90394-69f5-4237-9190-012177145e10"],
+          },
+          applications: {
+            ...agentPolicy.conditions.applications,
+            includeUserActions: ["microsoft.directory/conditionalAccessPolicies/manage"],
+          },
+        },
+      ]) {
+        const p = policy("non-human", conditions);
+        const source = context([p]);
+        const result = analyzeAllPolicies(source);
+        assert.ok(!result.findings.some((f) =>
+          f.policyId === p.id && /break.?glass|emergency access/i.test(`${f.title} ${f.recommendation}`)
+        ));
+        assert.ok(!checkPolicyExclusions(p).some((f) => f.exclusion.id === "break-glass-missing"));
+        const persona = analyzePersonaCoverage(source);
+        const scorecard = buildZeroTrustScorecard(source, result, persona);
+        const signal = scorecard.pillars.flatMap((pillar) => pillar.signals)
+          .find((s) => s.id === "lp-break-glass");
+        assert.equal(signal?.status, "n/a");
+        assert.match(signal?.evidence ?? "", /Not applicable/);
+        const withEmergencyFinding = buildZeroTrustScorecard(source, {
+          ...result,
+          findings: [...result.findings, {
+            id: "synthetic-emergency-evidence",
+            policyId: "tenant-wide",
+            policyName: "Tenant-Wide Analysis",
+            severity: "info",
+            category: "Break-Glass",
+            title: "Emergency access account detected",
+            description: "",
+            recommendation: "",
+          }],
+        }, persona);
+        assert.equal(scorecard.overall, withEmergencyFinding.overall);
+        assert.equal(scorecard.pillars[1].score, withEmergencyFinding.pillars[1].score);
+      }
+    },
+  ],
+  [
+    "mixed tenants retain human break-glass guidance without including agent policies",
+    () => {
+      const human = policy("human-missing-exclusion");
+      const source = context([human, agentPolicy]);
+      const result = analyzeAllPolicies(source);
+      const scorecard = buildZeroTrustScorecard(source, result, analyzePersonaCoverage(source));
+      assert.notEqual(scorecard.pillars[1].signals.find((s) => s.id === "lp-break-glass")?.status, "n/a");
+      assert.ok(result.findings.some((f) => f.category === "Break-Glass"));
+      assert.ok(checkPolicyExclusions(human).some((f) => f.exclusion.id === "break-glass-missing"));
+      assert.ok(!result.findings.some((f) =>
+        f.policyId === agentPolicy.id && /break.?glass|emergency access/i.test(`${f.title} ${f.recommendation}`)
+      ));
+      const protectedHuman = policy("human-protected", {
+        users: { ...human.conditions.users, excludeRoles: ["62e90394-69f5-4237-9190-012177145e10"] },
+        applications: { ...human.conditions.applications, includeUserActions: ["microsoft.directory/conditionalAccessPolicies/manage"] },
+      });
+      const humanFindings = analyzeAllPolicies(context([protectedHuman])).findings;
+      assert.ok(humanFindings.some((f) => f.title === "Protected Actions policy has no user exclusions - ensure break-glass access"));
+      assert.ok(humanFindings.some((f) => f.category === "Privileged Role Exclusion"));
+    },
+  ],
   [
     "Agent 365 entitlement comes from its SKU or plan and Microsoft 365 E7 includes the prerequisite",
     () => {

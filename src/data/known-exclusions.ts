@@ -11,7 +11,7 @@
 
 import { isLicensed, type ConditionalAccessPolicy, type AuthenticationStrengthPolicy, type EamTenantState, type TenantContext } from "@/lib/graph-client";
 import { targetsAccountRecovery } from "@/lib/user-actions";
-import { targetsAgentIdentities } from "@/lib/policy-scope";
+import { policyTargetsUsers, targetsAgentIdentities } from "@/lib/policy-scope";
 import { ALL_INTERNET_GSA_APP_ID } from "./first-party-apps";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -719,7 +719,7 @@ export const DOCUMENTED_EXCLUSIONS: DocumentedExclusion[] = [
       "to prevent lockout due to policy misconfiguration. At least 2 break-glass accounts should be excluded.",
     detect: (policy) => {
       if (!isActivePolicy(policy)) return null;
-      if (targetsAgentIdentities(policy)) return null;
+      if (!policyTargetsUsers(policy)) return null;
       if (!targetsAllUsers(policy)) return null;
       // Only check for enforcement policies, not permissive ones
       if (

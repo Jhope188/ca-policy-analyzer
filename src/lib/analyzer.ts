@@ -35,7 +35,7 @@ import { matchesManagedPolicyName } from "@/data/microsoft-managed-policies";
 import { policyUsesPhishingResistant } from "./phishing-resistant";
 import { describeUserAction, targetsAccountRecovery } from "./user-actions";
 import { describeAuthenticationFlows, describeTermsOfUse, summarizeGuestsOrExternalUsers } from "./condition-labels";
-import { targetsAgentIdentities } from "./policy-scope";
+import { policyTargetsUsers } from "./policy-scope";
 
 // ─── Finding Types ───────────────────────────────────────────────────────────
 
@@ -857,6 +857,7 @@ function checkAllUsersAllApps(
   breakGlass: BreakGlassCandidate | null
 ): Finding[] {
   const findings: Finding[] = [];
+  if (!policyTargetsUsers(policy)) return findings;
   const { users, applications } = policy.conditions;
 
   const targetsAllUsers = users.includeUsers.includes("All");
@@ -1303,6 +1304,7 @@ function checkPrivilegedRoleExclusions(
   context: TenantContext
 ): Finding[] {
   const findings: Finding[] = [];
+  if (!policyTargetsUsers(policy)) return findings;
 
   const excludedRoles = policy.conditions.users.excludeRoles;
   if (excludedRoles.length === 0) return findings;
@@ -2030,6 +2032,7 @@ function checkProtectedActions(
   context: TenantContext
 ): Finding[] {
   const findings: Finding[] = [];
+  if (!policyTargetsUsers(policy)) return findings;
 
   const userActions = policy.conditions.applications.includeUserActions;
   
@@ -2312,31 +2315,6 @@ function identifyBreakGlass(context: TenantContext): BreakGlassCandidate | null 
   return primary;
 }
 
-/**
- * Whether a policy targets real (human) user principals.
- *
- * Agent-identity and other workload-only policies use the sentinel
- * `includeUsers: ["None"]`, which has array length 1 but targets no users - a
- * naive `includeUsers.length > 0` check misreads it as user-targeting.
- * Break-glass is a human emergency-access group, so it is irrelevant to these
- * policies and they must be excluded from break-glass evaluation.
- *
- * Guest/external-only policies (`includeGuestsOrExternalUsers`) are treated as
- * NOT user-targeting here, preserving prior behavior - an internal break-glass
- * group does not belong on a guest-scoped policy.
- */
-function policyTargetsUsers(policy: ConditionalAccessPolicy): boolean {
-  if (targetsAgentIdentities(policy)) return false;
-
-  const u = policy.conditions.users;
-  const realIncludeUsers = u.includeUsers.filter((x) => x !== "None");
-  return (
-    realIncludeUsers.length > 0 ||
-    u.includeGroups.length > 0 ||
-    u.includeRoles.length > 0
-  );
-}
-
 // ─── Per-Policy Break-Glass Exclusion Check ──────────────────────────────────
 
 function checkBreakGlassPerPolicy(
@@ -2507,6 +2485,7 @@ function checkTenantWideGaps(context: TenantContext): Finding[] {
     const users = p.conditions.users;
     const grant = p.grantControls;
     return (
+      policyTargetsUsers(p) &&
       users.includeUsers.includes("All") &&
       (grant?.builtInControls.includes("mfa") ||
         grant?.authenticationStrength != null)
@@ -2838,7 +2817,8 @@ function checkTenantWideGaps(context: TenantContext): Finding[] {
   ]);
 
   const policiesExcludingCritRoles = enabled.filter((p) => {
-    return p.conditions.users.excludeRoles.some((r) => critRoleIds.has(r.toLowerCase()));
+    return policyTargetsUsers(p) &&
+      p.conditions.users.excludeRoles.some((r) => critRoleIds.has(r.toLowerCase()));
   });
 
   if (policiesExcludingCritRoles.length > 0) {

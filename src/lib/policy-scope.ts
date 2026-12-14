@@ -10,3 +10,15 @@ export function targetsAgentIdentities(policy: ConditionalAccessPolicy): boolean
       clientApplications?.agentIdServicePrincipalFilter
   );
 }
+
+export function policyTargetsUsers(policy: ConditionalAccessPolicy): boolean {
+  if (targetsAgentIdentities(policy)) return false;
+
+  // "None" targets no users; guest-only object targeting is not human emergency-access scope.
+  const users = policy.conditions.users;
+  return (
+    users.includeUsers.some((id) => id !== "None") ||
+    users.includeGroups.length > 0 ||
+    users.includeRoles.length > 0
+  );
+}

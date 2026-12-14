@@ -355,7 +355,7 @@ Re-export the presentation to apply this fix to an older deck.
 | **Known CA Bypass Apps** | Apps with documented CA bypass capabilities (Azure CLI, PowerShell, AAD Connect, etc.) |
 | **Phishing-Resistant MFA Detection** | Resolves the policy's `authenticationStrength.id` against the tenant's auth-strength catalog and inspects `allowedCombinations` (FIDO2, Windows Hello for Business, x509 cert MFA, device-bound passkey, hardware OATH) - catches custom strengths whose displayName doesn't include "phishing-resistant" |
 | **Guest Authentication Strength** | Detects policies requiring auth strength for guests/externals; flags High when phishing-resistant, Medium when standard MFA |
-| **Break-Glass Coverage** | Locates break-glass accounts/groups and flags any enabled policy that does NOT exclude them |
+| **Break-Glass Coverage** | Locates break-glass accounts/groups and checks human-user-targeting policies. Agent/workload-only policies are excluded; the Zero Trust break-glass signal is N/A when no human-user-targeting policies exist |
 | **Persona × Control Matrix** | Per-persona coverage of applicable MFA, device, risk, session, and location controls |
 | **Zero Trust Scorecard** | 15 weighted signals across Verify Explicitly / Use Least Privilege / Assume Breach - rolled up from existing analyzer + persona-coverage evidence (no extra Graph calls) |
 | **Baseline Drift** | Diff against a loaded Zero Trust baseline (Kenneth / Joey / custom GitHub) - categorizes every difference into Missing / Drift / Tenant-only with concrete configuration deltas |
