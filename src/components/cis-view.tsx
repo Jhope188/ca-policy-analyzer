@@ -6,18 +6,12 @@ import {
   CISControlResult,
   CISStatus,
   CISLevel,
-  NearMissPolicy,
-  MSLearnReference,
-  Advisory,
-  PrerequisiteSection,
-  PrerequisiteStep,
 } from "@/data/cis-benchmarks";
-import { PageSummary } from "./ui-primitives";
+import { downloadText, Chips, PageSummary } from "./ui-primitives";
 import {
   CheckCircle2,
   XCircle,
   HelpCircle,
-  ChevronDown,
   ChevronRight,
   Filter,
   ClipboardList,
@@ -93,16 +87,12 @@ function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
       )}
     >
       {/* Header */}
-      <button
+      <button aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
         className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left"
       >
         <div className="flex items-center gap-3 min-w-0">
-          {expanded ? (
-            <ChevronDown className="h-4 w-4 shrink-0 text-gray-500" />
-          ) : (
-            <ChevronRight className="h-4 w-4 shrink-0 text-gray-500" />
-          )}
+          <ChevronRight aria-hidden="true" className={cn("h-4 w-4 shrink-0 text-gray-500 transition-transform", expanded && "rotate-90")} />
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xs font-mono text-gray-500">
@@ -409,16 +399,9 @@ function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
               {control.policyGuidance.sampleJson && (
                 <div className="flex gap-2 pt-2">
                   <button
-                    onClick={() => {
-                      const json = JSON.stringify(control.policyGuidance!.sampleJson, null, 2);
-                      const blob = new Blob([json], { type: "application/json" });
-                      const url = URL.createObjectURL(blob);
-                      const a = document.createElement("a");
-                      a.href = url;
-                      a.download = `${control.id.replace(/\./g, "-")}-sample-policy.json`;
-                      a.click();
-                      URL.revokeObjectURL(url);
-                    }}
+                    onClick={() =>
+                      downloadText(`${control.id.replace(/\./g, "-")}-sample-policy.json`, JSON.stringify(control.policyGuidance!.sampleJson, null, 2))
+                    }
                     className="flex items-center gap-1.5 rounded-md border border-gray-700 px-3 py-1.5 text-xs text-gray-300 hover:bg-gray-800 transition-colors"
                   >
                     <Download className="h-3.5 w-3.5" />
@@ -524,45 +507,20 @@ export function CISView({ result, initialStatus = "all" }: CISViewProps) {
           </div>
         }
       >
-      <div className="flex flex-wrap items-center gap-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <Filter aria-hidden="true" className="h-4 w-4 text-gray-500" />
           <span className="text-xs text-gray-500">Status:</span>
-          {(["all", "pass", "fail", "manual", "not-applicable"] as const).map((f) => (
-            <button
-              key={f}
-              onClick={() => setStatusFilter(f)}
-              className={cn(
-                "whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
-                statusFilter === f
-                  ? "bg-acc text-onacc"
-                  : "bg-gray-800 text-gray-400 hover:text-white"
-              )}
-            >
-              {f === "all"
-                ? "All"
-                : f === "not-applicable"
-                  ? "N/A"
-                  : f.charAt(0).toUpperCase() + f.slice(1)}
-            </button>
-          ))}
+          <Chips
+            label="Status"
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={[["all", "All"], ["pass", "Pass"], ["fail", "Fail"], ["manual", "Manual"], ["not-applicable", "N/A"]]}
+          />
         </div>
         <div className="flex items-center gap-2">
           <span className="text-xs text-gray-500">Level:</span>
-          {(["all", "L1", "L2"] as const).map((f) => (
-            <button
-              key={f}
-              onClick={() => setLevelFilter(f)}
-              className={cn(
-                "whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
-                levelFilter === f
-                  ? "bg-acc text-onacc"
-                  : "bg-gray-800 text-gray-400 hover:text-white"
-              )}
-            >
-              {f === "all" ? "All" : f}
-            </button>
-          ))}
+          <Chips label="Level" value={levelFilter} onChange={setLevelFilter} options={[["all", "All"], ["L1", "L1"], ["L2", "L2"]]} />
         </div>
       </div>
 

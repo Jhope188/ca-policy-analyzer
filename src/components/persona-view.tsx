@@ -8,7 +8,7 @@ import {
   ControlStatus,
 } from "@/lib/persona-coverage";
 import { PERSONA_META } from "@/lib/personas";
-import { Card, PageSummary } from "./ui-primitives";
+import { Chips, Card, PageSummary } from "./ui-primitives";
 import {
   CheckCircle2,
   XCircle,
@@ -234,18 +234,6 @@ export function PersonaView({ result }: PersonaViewProps) {
   const countOf = (f: ControlStatus | "all") =>
     result.rows.reduce((n, r) => n + (f === "all" ? r.controls.length : r.controls.filter((c) => c.status === f).length), 0);
   const rows = only === "all" ? result.rows : result.rows.filter((r) => r.controls.some((c) => c.status === only));
-  const presentCount = result.rows.reduce(
-    (n, r) => n + r.controls.filter((c) => c.status === "present").length,
-    0
-  );
-  const partialCount = result.rows.reduce(
-    (n, r) => n + r.controls.filter((c) => c.status === "partial").length,
-    0
-  );
-  const missingCount = result.rows.reduce(
-    (n, r) => n + r.controls.filter((c) => c.status === "missing").length,
-    0
-  );
 
   return (
     <div className="space-y-6">
@@ -268,27 +256,18 @@ export function PersonaView({ result }: PersonaViewProps) {
           </p>
         }
         stats={[
-          ["Present", presentCount, "bg-b-on"],
-          ["Report-only", partialCount, "bg-b-ro"],
-          ["Missing", missingCount, "bg-b-off"],
+          ["Present", countOf("present"), "bg-b-on"],
+          ["Report-only", countOf("partial"), "bg-b-ro"],
+          ["Missing", countOf("missing"), "bg-b-off"],
         ]}
       >
-      <div role="group" aria-label="Control status" data-added="persona-filter" className="flex flex-wrap items-center gap-1">
-        {FILTERS.filter(([f]) => f === "all" || countOf(f) > 0).map(([f, label]) => (
-          <button
-            key={f}
-            type="button"
-            aria-pressed={only === f}
-            onClick={() => setOnly(f)}
-            className={cn(
-              "whitespace-nowrap rounded-lg px-3 text-xs font-medium transition-colors",
-              only === f ? "bg-acc text-onacc" : "bg-gray-800 text-gray-400 hover:text-white"
-            )}
-          >
-            {label} ({countOf(f)})
-          </button>
-        ))}
-      </div>
+      <Chips
+        label="Control status"
+        added="persona-filter"
+        value={only}
+        onChange={setOnly}
+        options={FILTERS.filter(([f]) => f === "all" || countOf(f) > 0).map(([f, label]) => [f, `${label} (${countOf(f)})`] as const)}
+      />
 
       </PageSummary>
 

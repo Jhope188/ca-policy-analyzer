@@ -1,6 +1,7 @@
 // The engine's summary strings carry decorative emoji ("✅ Require MFA", "📊 Report-only").
 // The UI shows them without; the engine and its exports keep them unchanged.
-const PICTOGRAPH = /\p{Extended_Pictographic}️?\s*/gu;
+// ©, ® and ™ are Extended_Pictographic too, but belong to names ("Adobe® Acrobat Sign").
+const PICTOGRAPH = /(?![©®™])\p{Extended_Pictographic}️?\s*/gu;
 
 export const plain = (s: string): string => s.replace(PICTOGRAPH, "").trim();
 

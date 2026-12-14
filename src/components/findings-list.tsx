@@ -8,11 +8,9 @@ import {
 } from "@/lib/analyzer";
 import { PolicyAppImpact } from "@/lib/policy-app-impact";
 import { buildCreateServicePrincipalsScript } from "@/lib/signin-app-gap";
-import { SeverityBadge, Card } from "./ui-primitives";
+import { downloadText, Chips, SeverityBadge, Card } from "./ui-primitives";
 import {
-  ChevronDown,
   ChevronRight,
-  Lightbulb,
   ShieldAlert,
   AlertTriangle,
   Shield,
@@ -209,15 +207,11 @@ function ExcludedAppRow({ app }: { app: ExcludedAppDetail }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="rounded-md border border-gray-800 bg-gray-900/60">
-      <button
+      <button aria-expanded={open}
         onClick={() => setOpen(!open)}
         className="flex w-full flex-wrap items-center gap-2 p-2.5 text-left hover:bg-gray-800/30 transition-colors"
       >
-        {open ? (
-          <ChevronDown className="h-3 w-3 text-gray-500 shrink-0" />
-        ) : (
-          <ChevronRight className="h-3 w-3 text-gray-500 shrink-0" />
-        )}
+        <ChevronRight aria-hidden="true" className={cn("h-3 w-3 text-gray-500 shrink-0 transition-transform", open && "rotate-90")} />
         <span className="min-w-0 flex-[1_1_8rem] text-xs font-medium text-gray-300">
           {app.displayName}
         </span>
@@ -308,15 +302,11 @@ function DiscoveredAppRow({ app }: { app: DiscoveredAppDetail }) {
 
   return (
     <div className="rounded-md border border-gray-800 bg-gray-900/60">
-      <button
+      <button aria-expanded={open}
         onClick={() => setOpen(!open)}
         className="flex w-full flex-wrap items-center gap-2 p-2.5 text-left hover:bg-gray-800/30 transition-colors"
       >
-        {open ? (
-          <ChevronDown className="h-3 w-3 text-gray-500 shrink-0" />
-        ) : (
-          <ChevronRight className="h-3 w-3 text-gray-500 shrink-0" />
-        )}
+        <ChevronRight aria-hidden="true" className={cn("h-3 w-3 text-gray-500 shrink-0 transition-transform", open && "rotate-90")} />
         <span className="min-w-0 flex-[1_1_8rem] text-xs font-medium text-gray-300">
           {app.displayName}
         </span>
@@ -555,15 +545,11 @@ function SeverityAppGroup({
 
   return (
     <div>
-      <button
+      <button aria-expanded={open}
         onClick={() => setOpen(!open)}
         className="flex w-full items-center gap-2 py-1 text-left"
       >
-        {open ? (
-          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-gray-500" />
-        ) : (
-          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-gray-500" />
-        )}
+        <ChevronRight aria-hidden="true" className={cn("h-3.5 w-3.5 shrink-0 text-gray-500 transition-transform", open && "rotate-90")} />
         <SeverityBadge severity={severity} />
         <span className="text-xs text-gray-400">
           {SEVERITY_GROUP_LABELS[severity]}
@@ -645,19 +631,8 @@ export function DiscoveredAppsBlock({
     [apps, tenantDisplayName, tenantId]
   );
 
-  const download = () => {
-    const blob = new Blob([script], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `Register-MissingServicePrincipals-${new Date()
-      .toISOString()
-      .slice(0, 10)}.ps1`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
+  const download = () =>
+    downloadText(`Register-MissingServicePrincipals-${new Date().toISOString().slice(0, 10)}.ps1`, script, "text/plain;charset=utf-8");
 
   const copy = async () => {
     try {
@@ -793,16 +768,12 @@ function FindingGroupCard({
           "border-orange-500/20 hover:border-orange-500/40"
       )}
     >
-      <button
+      <button aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
         className="flex w-full items-start gap-3 p-4 text-left"
       >
         <div className="mt-0.5">
-          {expanded ? (
-            <ChevronDown className="h-4 w-4 text-gray-500" />
-          ) : (
-            <ChevronRight className="h-4 w-4 text-gray-500" />
-          )}
+          <ChevronRight aria-hidden="true" className={cn("h-4 w-4 text-gray-500 transition-transform", expanded && "rotate-90")} />
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2 mb-1">
@@ -895,15 +866,11 @@ function CategorySection({
 
   return (
     <div className="space-y-2">
-      <button
+      <button aria-expanded={open}
         onClick={() => setOpen(!open)}
         className="flex w-full flex-wrap items-center gap-2 py-1 text-left group"
       >
-        {open ? (
-          <ChevronDown className="h-4 w-4 text-gray-500" />
-        ) : (
-          <ChevronRight className="h-4 w-4 text-gray-500" />
-        )}
+        <ChevronRight aria-hidden="true" className={cn("h-4 w-4 text-gray-500 transition-transform", open && "rotate-90")} />
         <Icon className={cn("h-4 w-4", meta.color)} />
         <span className="text-sm font-semibold text-gray-300 group-hover:text-white transition-colors">
           {categoryGroup.category}
@@ -934,87 +901,6 @@ function CategorySection({
 
 // ─── Exported components ────────────────────────────────────────────────────
 
-/** Single finding card - still used by PolicyCard in the Policies tab */
-export function FindingCard({ finding }: { finding: Finding }) {
-  const [expanded, setExpanded] = useState(false);
-
-  return (
-    <div
-      className={cn(
-        "rounded-lg border border-gray-800 bg-gray-900/50 transition-colors hover:border-gray-700",
-        finding.severity === "critical" &&
-          "border-red-500/30 hover:border-red-500/50",
-        finding.severity === "high" &&
-          "border-orange-500/20 hover:border-orange-500/40"
-      )}
-    >
-      <button
-        onClick={() => setExpanded(!expanded)}
-        className="flex w-full items-start gap-3 p-4 text-left"
-      >
-        <div className="mt-0.5">
-          {expanded ? (
-            <ChevronDown className="h-4 w-4 text-gray-500" />
-          ) : (
-            <ChevronRight className="h-4 w-4 text-gray-500" />
-          )}
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="flex flex-wrap items-center gap-2 mb-1">
-            <SeverityBadge severity={finding.severity} />
-            <span className="text-xs text-gray-500 font-mono">
-              {finding.id}
-            </span>
-            <span className="rounded bg-gray-800 px-2 py-0.5 text-xs text-gray-400">
-              {finding.category}
-            </span>
-          </div>
-          <h4 className="text-sm font-medium text-gray-200">
-            {plain(finding.title)}
-          </h4>
-          {!expanded && (
-            <p className="mt-1 text-xs text-gray-500">
-              {plain(finding.description)}
-            </p>
-          )}
-        </div>
-      </button>
-
-      {expanded && (
-        <div className="border-t border-gray-800 px-4 pb-4 pt-3 ml-7">
-          <p className="text-sm text-gray-400 leading-relaxed">
-            {plain(finding.description)}
-          </p>
-          <div className="mt-3 flex items-start gap-2 rounded-lg bg-blue-500/5 border border-blue-500/20 p-3">
-            <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-blue-400" />
-            <p className="min-w-0 text-sm text-blue-300 [overflow-wrap:anywhere]">{plain(finding.recommendation)}</p>
-          </div>
-          {finding.excludedApps && finding.excludedApps.length > 0 && (
-            <div className="mt-3 space-y-2">
-              <div className="flex items-center gap-1.5">
-                <ShieldAlert className="h-3.5 w-3.5 text-gray-500" />
-                <span className="text-xs font-medium text-gray-500 uppercase">
-                  Excluded apps ({finding.excludedApps.length})
-                </span>
-              </div>
-              <div className="space-y-1">
-                {finding.excludedApps.map((app) => (
-                  <ExcludedAppRow key={app.appId} app={app} />
-                ))}
-              </div>
-            </div>
-          )}
-          {finding.policyName !== "Tenant-Wide Analysis" && (
-            <p className="mt-2 text-xs text-gray-500">
-              Policy: {finding.policyName}
-            </p>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
 /** The main Findings tab - grouped, deduplicated view */
 export function FindingsList({
   findings,
@@ -1024,7 +910,7 @@ export function FindingsList({
   initialSeverity = "all",
 }: {
   findings: Finding[];
-  title?: string;
+  title: string;
   /** Severity filter to open with (dashboard deep links). */
   initialSeverity?: string;
   /** Only stamps the generated remediation script header. */
@@ -1057,7 +943,7 @@ export function FindingsList({
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
           <h3 className="text-lg font-semibold text-white">
-            {title ?? "Findings"}{" "}
+            {title}{" "}
             <span className="text-gray-500 font-normal">
               ({uniqueIssueCount}{" "}
               {uniqueIssueCount === 1 ? "issue" : "unique issues"})
@@ -1069,38 +955,17 @@ export function FindingsList({
             type, showing affected policies
           </p>
         </div>
-        <div className="flex flex-wrap gap-1">
-          {[
-            { key: "all", label: "All" },
-            {
-              key: "critical",
-              label: `Critical (${severityCounts.critical})`,
-            },
-            { key: "high", label: `High (${severityCounts.high})` },
-            { key: "medium", label: `Medium (${severityCounts.medium})` },
-            { key: "low", label: `Low (${severityCounts.low})` },
-            { key: "info", label: `Info (${severityCounts.info})` },
-          ]
-            .filter(
-              (f) =>
-                f.key === "all" ||
-                severityCounts[f.key as keyof typeof severityCounts] > 0
-            )
-            .map((f) => (
-              <button
-                key={f.key}
-                onClick={() => setFilter(f.key)}
-                className={cn(
-                  "whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
-                  filter === f.key
-                    ? "bg-acc text-onacc"
-                    : "bg-gray-800 text-gray-400 hover:text-white"
-                )}
-              >
-                {f.label}
-              </button>
-            ))}
-        </div>
+        <Chips
+          label="Severity"
+          value={filter}
+          onChange={setFilter}
+          options={[
+            ["all", "All"],
+            ...(["critical", "high", "medium", "low", "info"] as const)
+              .filter((k) => severityCounts[k] > 0)
+              .map((k) => [k, `${k[0].toUpperCase()}${k.slice(1)} (${severityCounts[k]})`] as const),
+          ]}
+        />
       </div>
 
       {categories.length === 0 ? (

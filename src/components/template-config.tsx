@@ -35,6 +35,33 @@ function highlightJson(json: string) {
   return out;
 }
 
+// Templates from a custom repo are user-supplied JSON, and the shared summaries assume
+// Graph's shapes (arrays, objects). A shape they can't read falls back to the JSON.
+function Readable({ policy, context, resolverMaps }: { policy: Json; context: PlanVisualizerContext; resolverMaps?: GuidResolverMaps }) {
+  try {
+    const conditions = (policy.conditions ?? undefined) as ConditionalAccessConditionSet | undefined;
+    const grant = policy.grantControls as Json | undefined;
+    const session = policy.sessionControls as Json | undefined;
+    const summary = plainAll(summarizeConditionSet(conditions, context));
+    const controls = plainAll(summarizeControls({
+      grantControls: grant && Array.isArray(grant.builtInControls) ? grant : undefined,
+      sessionControls: session,
+    } as ConditionalAccessPolicyRuleControls));
+    return (
+      <PolicyConfigGrid
+        users={summary.targetUsers}
+        rows={userRows(conditions?.users, resolverMaps, summary.targetUsers)}
+        apps={summary.targetApps}
+        conditions={summary.conditions}
+        grant={controls.grantControls}
+        session={sessionLines(session, controls.sessionControls)}
+      />
+    );
+  } catch {
+    return <p className="text-sm text-gray-400">This template&apos;s shape can&apos;t be summarized. Show JSON to see its configuration.</p>;
+  }
+}
+
 /**
  * Shows how a template policy is configured, using the same summaries as the
  * Policies and Policy plans tabs, with the full deployment JSON one click away.
@@ -58,26 +85,11 @@ export function TemplateConfig({
   const policy = { ...template, state };
   const json = JSON.stringify(policy, null, 2);
 
-  // Templates from a custom repo are user-supplied JSON: guard the shapes the
-  // shared summaries assume.
-  const raw = policy as unknown as Json;
-  const conditions = (raw.conditions ?? undefined) as ConditionalAccessConditionSet | undefined;
-  const grant = raw.grantControls as Json | undefined;
-  const session = raw.sessionControls as Json | undefined;
-  const summary = plainAll(summarizeConditionSet(conditions, context));
-  const controls = plainAll(summarizeControls({
-    grantControls: grant && Array.isArray(grant.builtInControls) ? grant : undefined,
-    sessionControls: session,
-  } as ConditionalAccessPolicyRuleControls));
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(json);
+  const copy = () =>
+    navigator.clipboard.writeText(json).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
-    } catch {
-      setCopied(false);
-    }
-  };
+    }, () => {});
 
   return (
     <div data-template-config>
@@ -122,14 +134,7 @@ export function TemplateConfig({
         </div>
       </div>
       <div className="rounded-lg border border-gray-800 bg-gray-950 p-3">
-        <PolicyConfigGrid
-          users={summary.targetUsers}
-          rows={userRows(conditions?.users, resolverMaps, summary.targetUsers)}
-          apps={summary.targetApps}
-          conditions={summary.conditions}
-          grant={controls.grantControls}
-          session={sessionLines(session, controls.sessionControls)}
-        />
+        <Readable policy={policy as unknown as Json} context={context} resolverMaps={resolverMaps} />
         {showJson && (
           <pre className="mt-2 max-h-[28rem] overflow-auto whitespace-pre-wrap rounded-md border border-gray-800 bg-gray-900 p-3 font-mono text-[11px] leading-relaxed text-gray-300">
             {highlightJson(json)}

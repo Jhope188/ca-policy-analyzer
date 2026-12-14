@@ -125,14 +125,13 @@ export function fixFirstPlan(input: DashInput, maxSteps = 6): FixStep[] {
   let curCis = cis;
   let current = calculateCompositeScore(curResult, curCis, templates).overall;
   const steps: FixStep[] = [];
-  const done = new Set<string>();
 
   while (steps.length < maxSteps) {
     let best: { step: FixStep; nextResult: AnalysisResult; nextCis: CISAlignmentResult } | null = null;
 
     for (const sev of SEVS.slice(0, 4)) {
       const count = curResult.tenantSummary[`${sev}Findings`];
-      if (!count || done.has("sev:" + sev)) continue;
+      if (!count) continue;
       const nextResult = zeroBucket(curResult, sev);
       const next = calculateCompositeScore(nextResult, curCis, templates);
       const gain = next.overall - current;
@@ -156,7 +155,7 @@ export function fixFirstPlan(input: DashInput, maxSteps = 6): FixStep[] {
     }
 
     for (const c of curCis.controls) {
-      if ((c.result.status !== "fail" && c.result.status !== "manual") || done.has("cis:" + c.control.id)) continue;
+      if ((c.result.status !== "fail" && c.result.status !== "manual")) continue;
       const nextCis = passControl(curCis, c.control.id);
       const next = calculateCompositeScore(curResult, nextCis, templates);
       const gain = next.overall - current;
@@ -180,7 +179,6 @@ export function fixFirstPlan(input: DashInput, maxSteps = 6): FixStep[] {
 
     if (!best) break;
     steps.push(best.step);
-    done.add(best.step.kind === "severity" ? "sev:" + best.step.key : "cis:" + best.step.key);
     curResult = best.nextResult;
     curCis = best.nextCis;
     current = best.step.score;
@@ -241,14 +239,7 @@ export function buildDashboard(input: DashInput) {
     { key: "off" as const, label: "Disabled", n: s.disabledPolicies },
   ].map((r) => ({ ...r, pct: pct(r.n, total) }));
 
-  const sevCounts: Record<Severity, number> = {
-    critical: s.criticalFindings,
-    high: s.highFindings,
-    medium: s.mediumFindings,
-    low: s.lowFindings,
-    info: s.infoFindings,
-  };
-  const sevRows = SEVS.map((k) => ({ key: k, label: SEV_LABEL[k], n: sevCounts[k], pct: pct(sevCounts[k], s.totalFindings) }));
+  const sevRows = SEVS.map((k) => ({ key: k, label: SEV_LABEL[k], n: s[`${k}Findings`], pct: pct(s[`${k}Findings`], s.totalFindings) }));
 
   const parts = composite
     ? [
@@ -350,20 +341,7 @@ export function buildDashboard(input: DashInput) {
       })),
   ];
 
-  const pillars = (scorecard?.pillars ?? []).map((p) => ({
-    key: p.pillar,
-    name: p.label,
-    description: p.description,
-    score: p.score,
-    signals: p.signals.map((g) => ({
-      label: g.label,
-      description: g.description,
-      status: g.status,
-      evidence: g.evidence,
-      score: g.score,
-      weight: g.weight,
-    })),
-  }));
+  const pillars = scorecard?.pillars ?? [];
 
   const personaMini = (personas?.rows ?? []).map((r) => ({
     key: r.persona,

@@ -32,15 +32,9 @@ const pill = "inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11
 
 type Nav = (link: DashLink) => void;
 
-function Chevron({ open, size = 14 }: { open: boolean; size?: number }) {
-  return (
-    <ChevronRight
-      aria-hidden="true"
-      style={{ width: size, height: size }}
-      className={cn("shrink-0 transition-transform", open && "rotate-90")}
-    />
-  );
-}
+const Chevron = ({ open }: { open: boolean }) => (
+  <ChevronRight aria-hidden="true" className={cn("h-3.5 w-3.5 shrink-0 transition-transform", open && "rotate-90")} />
+);
 
 function QuietRow({ row, onNavigate }: { row: DashRow; onNavigate: Nav }) {
   const body = (
@@ -367,19 +361,19 @@ export function Dashboard({
             <>
               <div className={cn(cap, "mb-2 mt-5")}>Zero Trust · {m.ztScore} of 100</div>
               {m.pillars.map((p) => {
-                const open = openPillars.has(p.key);
+                const open = openPillars.has(p.pillar);
                 return (
-                  <div key={p.key} className="border-b border-line">
+                  <div key={p.pillar} className="border-b border-line">
                     <button
                       type="button"
                       aria-expanded={open}
-                      onClick={() => setOpenPillars((s) => toggle(s, p.key))}
+                      onClick={() => setOpenPillars((s) => toggle(s, p.pillar))}
                       className="-mx-2 flex min-h-11 w-[calc(100%+1rem)] flex-col gap-1 rounded-md px-2 py-2.5 text-left text-sm hover:bg-raised"
                     >
                       <span className="flex justify-between gap-2.5">
                         <span className="flex items-center gap-1.5">
                           <Chevron open={open} />
-                          {p.name}
+                          {p.label}
                         </span>
                         <span className="flex items-center gap-2 text-[15px] font-semibold tabular-nums">
                           <span aria-hidden="true" className={cn("h-2 w-2 rounded-full", TONE_FILL[tone(p.score)])} />
@@ -393,7 +387,7 @@ export function Dashboard({
                     {open && (
                       <ul
                         tabIndex={0}
-                        aria-label={`${p.name} signals`}
+                        aria-label={`${p.label} signals`}
                         className="mb-2.5 max-h-80 overflow-y-auto overscroll-contain rounded-md pr-1"
                       >
                         <li className="pb-2 text-xs text-muted">{p.description}</li>
@@ -477,7 +471,7 @@ export function Dashboard({
           )}
         </Step>
 
-        <Step n="04" title="What to fix first" sub="Biggest gain first." index={3} dest>
+        <Step n="04" title="What to fix first" sub="Each step takes the biggest gain left." index={3} dest>
           {m.fix.length === 0 && (
             <p className="text-sm">
               No scored action raises the posture further.{m.also.length > 0 && " The items below still close gaps."}

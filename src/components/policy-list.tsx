@@ -2,15 +2,15 @@
 
 import { PolicyResult, Finding, ExcludedAppDetail } from "@/lib/analyzer";
 import { type ConditionalAccessPolicy, PolicySignInLogResult, PolicySignInMatch, POLICY_SIGNIN_WINDOW_DAYS, buildPolicySignInLogQueryUrl, buildSignInMatchLogQueryUrl } from "@/lib/graph-client";
-import { SeverityBadge, Card } from "./ui-primitives";
+import { Chips, SeverityBadge, Card } from "./ui-primitives";
 import { cn } from "@/lib/utils";
 import { type GuidResolverMaps } from "@/lib/role-names";
 import { plain, plainAll } from "./plain-text";
 import { PolicyConfigGrid, sessionLines, userRows } from "./policy-config";
 import { IssueFix } from "./issue-fix";
+import { DEPLOY_STATES } from "./template-config";
 import { describeAuthenticationFlows } from "@/lib/condition-labels";
 import {
-  ChevronDown,
   ChevronRight,
   AlertCircle,
   Info,
@@ -80,11 +80,7 @@ function FindingRow({ finding }: { finding: Finding }) {
           <p className="text-sm text-gray-300">{plain(finding.title)}</p>
         </div>
         <div className="shrink-0 mt-0.5">
-          {open ? (
-            <ChevronDown className="h-4 w-4 text-gray-500" />
-          ) : (
-            <ChevronRight className="h-4 w-4 text-gray-500" />
-          )}
+          <ChevronRight aria-hidden="true" className={cn("h-4 w-4 text-gray-500 transition-transform", open && "rotate-90")} />
         </div>
       </button>
 
@@ -160,15 +156,11 @@ function FindingsGrouped({ findings }: { findings: Finding[] }) {
     <div className="space-y-1.5">
       {nonEmpty.map((g) => (
         <div key={g.severity}>
-          <button
+          <button aria-expanded={openGroups.has(g.severity)}
             onClick={() => toggle(g.severity)}
             className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-gray-950/50 transition-colors"
           >
-            {openGroups.has(g.severity) ? (
-              <ChevronDown className="h-3.5 w-3.5 text-gray-500" />
-            ) : (
-              <ChevronRight className="h-3.5 w-3.5 text-gray-500" />
-            )}
+            <ChevronRight aria-hidden="true" className={cn("h-3.5 w-3.5 text-gray-500 transition-transform", openGroups.has(g.severity) && "rotate-90")} />
             <span className={cn("text-xs font-medium", g.color)}>
               {g.label}
             </span>
@@ -231,7 +223,7 @@ export function PolicySignInMatchesSection({ policyId, policyName, result }: { p
 
   return (
     <div className="mt-4 border-t border-gray-800 pt-4">
-      <button
+      <button aria-expanded={open}
         onClick={() => setOpen(!open)}
         className={cn(
           "flex w-full items-center justify-between rounded-lg border px-3 py-2.5 text-left transition-colors",
@@ -264,11 +256,7 @@ export function PolicySignInMatchesSection({ policyId, policyName, result }: { p
             </span>
           )}
         </div>
-        {open ? (
-          <ChevronDown className="h-4 w-4 text-gray-500" />
-        ) : (
-          <ChevronRight className="h-4 w-4 text-gray-500" />
-        )}
+        <ChevronRight aria-hidden="true" className={cn("h-4 w-4 text-gray-500 transition-transform", open && "rotate-90")} />
       </button>
 
       {open && (
@@ -433,16 +421,12 @@ function PolicyCard({ result, resolverMaps, policySignInMatches }: { result: Pol
       )}
     >
       {/* Header */}
-      <button
+      <button aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
         className="flex w-full items-center gap-3 p-4 text-left"
       >
         <div>
-          {expanded ? (
-            <ChevronDown className="h-5 w-5 text-gray-500" />
-          ) : (
-            <ChevronRight className="h-5 w-5 text-gray-500" />
-          )}
+          <ChevronRight aria-hidden="true" className={cn("h-5 w-5 text-gray-500 transition-transform", expanded && "rotate-90")} />
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -624,49 +608,21 @@ export function PolicyList({
           )}
 
           {/* Sort buttons */}
-          <div className="flex gap-1">
-            {(["findings", "name", "state"] as const).map((s) => (
-              <button
-                key={s}
-                onClick={() => setSortBy(s)}
-                className={cn(
-                  "rounded-lg px-3 py-1.5 text-xs font-medium capitalize transition-colors",
-                  sortBy === s
-                    ? "bg-acc text-onacc"
-                    : "bg-gray-800 text-gray-400 hover:text-white"
-                )}
-              >
-                {s === "findings" ? "Most Findings" : s}
-              </button>
-            ))}
-          </div>
+          <Chips label="Sort" value={sortBy} onChange={setSortBy} options={[["findings", "Most Findings"], ["name", <span key="n" className="capitalize">name</span>], ["state", <span key="s" className="capitalize">state</span>]]} />
         </div>
       </div>
 
-      <div role="group" aria-label="Policy state" data-added="state-filter" className="mb-3 flex flex-wrap gap-1">
-        {([
-          ["all", "All"],
-          ["enabled", "Enabled"],
-          ["enabledForReportingButNotEnforced", "Report-only"],
-          ["disabled", "Disabled"],
-        ] as const).map(([key, label]) => {
-          const count = key === "all" ? results.length : results.filter((r) => r.policy.state === key).length;
-          if (key !== "all" && count === 0) return null;
-          return (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={stateFilter === key}
-              onClick={() => setStateFilter(key)}
-              className={cn(
-                "whitespace-nowrap rounded-lg px-3 text-xs font-medium transition-colors",
-                stateFilter === key ? "bg-acc text-onacc" : "bg-gray-800 text-gray-400 hover:text-white"
-              )}
-            >
-              {label} ({count})
-            </button>
-          );
-        })}
+      <div className="mb-3">
+        <Chips
+          label="Policy state"
+          added="state-filter"
+          value={stateFilter}
+          onChange={setStateFilter}
+          options={([["all", "All"], ...DEPLOY_STATES] as const)
+            .map(([key, label]) => [key, label, key === "all" ? results.length : results.filter((r) => r.policy.state === key).length] as const)
+            .filter(([key, , n]) => key === "all" || n > 0)
+            .map(([key, label, n]) => [key, `${label} (${n})`] as const)}
+        />
       </div>
 
       {/* Search */}

@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useMemo, useState } from "react";
+import { createContext, useContext, useState } from "react";
 import {
   BaselineGapResult,
   BaselineGapEntry,
@@ -10,11 +10,7 @@ import {
 import { TemplateAnalysisResult } from "@/lib/template-matcher";
 import { buildDeploymentPlan, downloadDeploymentBundle } from "@/lib/deployment-plan";
 import {
-  ChevronDown,
   ChevronRight,
-  AlertOctagon,
-  GitBranch,
-  PackageOpen,
   Download,
   Check,
 } from "lucide-react";
@@ -30,28 +26,22 @@ interface Props {
 
 const KIND_META: Record<
   GapKind,
-  { label: string; icon: typeof AlertOctagon; tone: string; bg: string; border: string }
+  { label: string; tone: string; bg: string }
 > = {
   missing: {
     label: "Missing",
-    icon: AlertOctagon,
     tone: "text-rose-400",
     bg: "bg-rose-500/10",
-    border: "border-rose-500/30",
   },
   drift: {
     label: "Drift",
-    icon: GitBranch,
     tone: "text-amber-400",
     bg: "bg-amber-500/10",
-    border: "border-amber-500/30",
   },
   "tenant-only": {
     label: "Tenant-only",
-    icon: PackageOpen,
     tone: "text-sky-400",
     bg: "bg-sky-500/10",
-    border: "border-sky-500/30",
   },
 };
 
@@ -131,11 +121,7 @@ function PersonaBucketCard({
         className="flex w-full flex-wrap items-center justify-between gap-3 px-4 py-3 text-left"
       >
         <div className="flex items-center gap-3">
-          {open ? (
-            <ChevronDown className="h-4 w-4 text-gray-500" />
-          ) : (
-            <ChevronRight className="h-4 w-4 text-gray-500" />
-          )}
+          <ChevronRight aria-hidden="true" className={cn("h-4 w-4 text-gray-500 transition-transform", open && "rotate-90")} />
           <div>
             <h3 className="text-sm font-semibold text-white">{bucket.label}</h3>
             <p className="text-xs text-gray-500">
@@ -189,24 +175,14 @@ export function BaselineGapView({ result, baselineLabel, templateResult }: Props
     await downloadDeploymentBundle(plan);
   };
 
-  const toggle = (k: GapKind) => {
-    const next = new Set(active);
-    if (next.has(k)) {
-      next.delete(k);
-    } else {
-      next.add(k);
-    }
-    if (next.size === 0) {
-      // Don't allow zero filters - re-add the one being toggled
-      next.add(k);
-    }
-    setActive(next);
-  };
-
-  const visibleTotal = useMemo(
-    () => result.entries.filter((e) => active.has(e.kind)).length,
-    [result.entries, active]
-  );
+  // At least one kind stays on: switching off the last one is ignored.
+  const toggle = (k: GapKind) =>
+    setActive((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(k)) next.add(k);
+      return next.size ? next : prev;
+    });
+  const visibleTotal = result.entries.filter((e) => active.has(e.kind)).length;
 
   const facts = new Map((templateResult?.matches ?? []).map((m) => [m.template.id, { summary: m.template.summary, confidence: m.confidence }]));
   return (

@@ -18,12 +18,11 @@ import {
   detectPersona,
   KNOWN_BASELINES,
 } from "@/lib/personas";
-import { PageSummary } from "./ui-primitives";
+import { downloadText, Chips, PageSummary } from "./ui-primitives";
 import {
   CheckCircle2,
   AlertCircle,
   XCircle,
-  ChevronDown,
   ChevronRight,
   Download,
   ExternalLink,
@@ -56,8 +55,8 @@ interface TemplatesViewProps {
   /** Callback to reset back to built-in templates */
   onResetTemplates?: () => void;
   /** Controlled baseline category filter (lifted to page.tsx so gap view stays in sync) */
-  categoryFilter?: TemplateCategory | null;
-  onCategoryFilterChange?: (v: TemplateCategory | null) => void;
+  categoryFilter: TemplateCategory | null;
+  onCategoryFilterChange: (v: TemplateCategory | null) => void;
   /** Status filter to open with (dashboard deep links). */
   initialStatus?: MatchStatus | "all";
   /** Tenant lookups so a template's configuration shows names instead of GUIDs. */
@@ -109,16 +108,7 @@ function TemplateCard({ match }: { match: TemplateMatch }) {
     (t.deploymentJson as { state?: DeployState }).state ?? "disabled"
   );
 
-  const handleExport = () => {
-    const json = JSON.stringify({ ...t.deploymentJson, state: deployState }, null, 2);
-    const blob = new Blob([json], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${t.id}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
+  const handleExport = () => downloadText(`${t.id}.json`, JSON.stringify({ ...t.deploymentJson, state: deployState }, null, 2));
 
   return (
     <div
@@ -140,11 +130,7 @@ function TemplateCard({ match }: { match: TemplateMatch }) {
         className="flex w-full flex-wrap items-center justify-between gap-3 p-4 text-left"
       >
         <div className="flex items-center gap-3 min-w-0">
-          {expanded ? (
-            <ChevronDown className="h-4 w-4 shrink-0 text-gray-500" />
-          ) : (
-            <ChevronRight className="h-4 w-4 shrink-0 text-gray-500" />
-          )}
+          <ChevronRight aria-hidden="true" className={cn("h-4 w-4 shrink-0 text-gray-500 transition-transform", expanded && "rotate-90")} />
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h4 className="text-sm font-semibold text-white min-w-0">
@@ -371,129 +357,24 @@ function hasPersonaSignal(matches: TemplateMatch[]): boolean {
   );
 }
 
-function PersonaGroupSection({
-  persona,
-  matches,
-}: {
-  persona: Persona;
-  matches: TemplateMatch[];
-}) {
-  // Sections with nothing left to do start closed, so the gaps are what you see first.
-  const [collapsed, setCollapsed] = useState(() => matches.every((m) => m.status === "present" || m.status === "not-applicable"));
-  const meta = PERSONA_META[persona];
-  const present = matches.filter((m) => m.status === "present").length;
-  const partial = matches.filter((m) => m.status === "partial").length;
-  const missing = matches.filter((m) => m.status === "missing").length;
-  const na = matches.filter((m) => m.status === "not-applicable").length;
-  const applicable = matches.length - na;
-
-  return (
-    <div className="space-y-2 rounded-xl border border-gray-800 bg-gray-900 px-3 py-1.5">
-      <button
-        onClick={() => setCollapsed(!collapsed)}
-        aria-expanded={!collapsed}
-        className="flex w-full flex-wrap items-center justify-between gap-2 rounded-lg text-left"
-      >
-        <div className="flex items-center gap-2">
-          <ChevronRight aria-hidden="true" className={cn("h-4 w-4 shrink-0 text-gray-500 transition-transform", !collapsed && "rotate-90")} />
-          <h3 className="text-base font-semibold text-white">{meta.label}</h3>
-          <span className="text-xs text-gray-500">
-            {present}/{applicable} present{na > 0 ? ` · ${na} N/A` : ""}
-          </span>
-        </div>
-        <div className="flex items-center gap-3">
-          <div className="flex gap-1.5 text-xs">
-            {present > 0 && <span className="text-emerald-400">{present}✓</span>}
-            {partial > 0 && <span className="text-amber-400">{partial}~</span>}
-            {missing > 0 && <span className="text-red-400">{missing}✗</span>}
-            {na > 0 && <span className="text-gray-500">{na} N/A</span>}
-          </div>
-        </div>
-      </button>
-      {!collapsed && <p className="-mt-1 pl-6 text-xs text-gray-500">{meta.description}</p>}
-
-      {!collapsed && (
-        <div className="space-y-2">
-          {matches.map((match) => (
-            <TemplateCard key={match.template.id} match={match} />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function PrefixGroupSection({
-  prefix,
-  matches,
-}: {
-  prefix: string;
-  matches: TemplateMatch[];
-}) {
-  // Sections with nothing left to do start closed, so the gaps are what you see first.
-  const [collapsed, setCollapsed] = useState(() => matches.every((m) => m.status === "present" || m.status === "not-applicable"));
-  const present = matches.filter((m) => m.status === "present").length;
-  const partial = matches.filter((m) => m.status === "partial").length;
-  const missing = matches.filter((m) => m.status === "missing").length;
-  const na = matches.filter((m) => m.status === "not-applicable").length;
-  const applicable = matches.length - na;
-
-  return (
-    <div className="space-y-2 rounded-xl border border-gray-800 bg-gray-900 px-3 py-1.5">
-      <button
-        onClick={() => setCollapsed(!collapsed)}
-        aria-expanded={!collapsed}
-        className="flex w-full flex-wrap items-center justify-between gap-2 rounded-lg text-left"
-      >
-        <div className="flex items-center gap-2">
-          <ChevronRight aria-hidden="true" className={cn("h-4 w-4 shrink-0 text-gray-500 transition-transform", !collapsed && "rotate-90")} />
-          <ClipboardList aria-hidden="true" className="h-5 w-5 text-gray-400" />
-          <h3 className="text-base font-semibold text-white">{prefix} Policies</h3>
-          <span className="text-xs text-gray-500">
-            {present}/{applicable} present{na > 0 ? ` · ${na} N/A` : ""}
-          </span>
-        </div>
-        <div className="flex items-center gap-3">
-          <div className="flex gap-1.5 text-xs">
-            {present > 0 && <span className="text-emerald-400">{present}✓</span>}
-            {partial > 0 && <span className="text-amber-400">{partial}~</span>}
-            {missing > 0 && <span className="text-red-400">{missing}✗</span>}
-            {na > 0 && <span className="text-gray-500">{na} N/A</span>}
-          </div>
-        </div>
-      </button>
-
-      {!collapsed && (
-        <div className="space-y-2">
-          {matches.map((match) => (
-            <TemplateCard key={match.template.id} match={match} />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ─── Category Section ────────────────────────────────────────────────────────
-
-function CategorySection({
-  category,
-  matches,
+// One collapsible group of template cards: a persona, a naming prefix or a built-in category.
+function GroupSection({
+  title,
+  icon,
+  description,
   score,
+  matches,
 }: {
-  category: TemplateCategory;
+  title: string;
+  icon?: React.ReactNode;
+  description?: string;
+  score?: number;
   matches: TemplateMatch[];
-  score: number;
 }) {
-  const meta = CATEGORY_META[category];
+  const n = (s: MatchStatus) => matches.filter((m) => m.status === s).length;
+  const [present, partial, missing, na] = [n("present"), n("partial"), n("missing"), n("not-applicable")];
   // Sections with nothing left to do start closed, so the gaps are what you see first.
-  const [collapsed, setCollapsed] = useState(() => matches.every((m) => m.status === "present" || m.status === "not-applicable"));
-
-  const present = matches.filter((m) => m.status === "present").length;
-  const partial = matches.filter((m) => m.status === "partial").length;
-  const missing = matches.filter((m) => m.status === "missing").length;
-  const na = matches.filter((m) => m.status === "not-applicable").length;
-  const applicable = matches.length - na;
+  const [collapsed, setCollapsed] = useState(() => present + na === matches.length);
 
   return (
     <div className="space-y-2 rounded-xl border border-gray-800 bg-gray-900 px-3 py-1.5">
@@ -504,47 +385,30 @@ function CategorySection({
       >
         <div className="flex items-center gap-2">
           <ChevronRight aria-hidden="true" className={cn("h-4 w-4 shrink-0 text-gray-500 transition-transform", !collapsed && "rotate-90")} />
-          <h3 className="text-base font-semibold text-white">{meta.label}</h3>
+          {icon}
+          <h3 className="text-base font-semibold text-white">{title}</h3>
           <span className="text-xs text-gray-500">
-            {present}/{applicable} present{na > 0 ? ` · ${na} N/A` : ""}
+            {present}/{matches.length - na} present{na > 0 ? ` · ${na} N/A` : ""}
           </span>
         </div>
         <div className="flex items-center gap-3">
           <div className="flex gap-1.5 text-xs">
-            {present > 0 && (
-              <span className="text-emerald-400">{present}✓</span>
-            )}
-            {partial > 0 && (
-              <span className="text-amber-400">{partial}~</span>
-            )}
-            {missing > 0 && (
-              <span className="text-red-400">{missing}✗</span>
-            )}
-            {na > 0 && (
-              <span className="text-gray-500">{na} N/A</span>
-            )}
+            {present > 0 && <span className="text-emerald-400">{present}✓</span>}
+            {partial > 0 && <span className="text-amber-400">{partial}~</span>}
+            {missing > 0 && <span className="text-red-400">{missing}✗</span>}
+            {na > 0 && <span className="text-gray-500">{na} N/A</span>}
           </div>
-          <div
-            className={cn(
-              "h-2 w-16 rounded-full bg-gray-800 overflow-hidden"
-            )}
-          >
-            <div
-              className={cn(
-                "h-full rounded-full transition-all",
-                score >= 80
-                  ? "bg-emerald-500"
-                  : score >= 50
-                    ? "bg-amber-500"
-                    : "bg-red-500"
-              )}
-              style={{ width: `${score}%` }}
-            />
-          </div>
+          {score !== undefined && (
+            <div className="h-2 w-16 overflow-hidden rounded-full bg-gray-800">
+              <div
+                className={cn("h-full rounded-full transition-all", score >= 80 ? "bg-emerald-500" : score >= 50 ? "bg-amber-500" : "bg-red-500")}
+                style={{ width: `${score}%` }}
+              />
+            </div>
+          )}
         </div>
       </button>
-      {!collapsed && <p className="-mt-1 pl-6 text-xs text-gray-500">{meta.description}</p>}
-
+      {!collapsed && description && <p className="-mt-1 pl-6 text-xs text-gray-500">{description}</p>}
       {!collapsed && (
         <div className="space-y-2">
           {matches.map((match) => (
@@ -563,18 +427,12 @@ export function TemplatesView({
   customRepoDisplay,
   onLoadGitHub,
   onResetTemplates,
-  categoryFilter: categoryFilterProp,
-  onCategoryFilterChange,
+  categoryFilter,
+  onCategoryFilterChange: setCategoryFilter,
   initialStatus = "all",
   lookups,
 }: TemplatesViewProps) {
   const [statusFilter, setStatusFilter] = useState<MatchStatus | "all">(initialStatus);
-  const [categoryFilterInternal, setCategoryFilterInternal] = useState<TemplateCategory | null>(null);
-  const categoryFilter = categoryFilterProp !== undefined ? categoryFilterProp : categoryFilterInternal;
-  const setCategoryFilter = (v: TemplateCategory | null) => {
-    setCategoryFilterInternal(v);
-    onCategoryFilterChange?.(v);
-  };
   const [showGitHubInput, setShowGitHubInput] = useState(false);
   const [gitHubUrl, setGitHubUrl] = useState("");
   const [loading, setLoading] = useState(false);
@@ -655,15 +513,7 @@ export function TemplatesView({
     const missingTemplates = result.matches
       .filter((m) => m.status === "missing")
       .map((m) => m.template.deploymentJson);
-    const blob = new Blob([JSON.stringify(missingTemplates, null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `missing-policy-templates-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadText(`missing-policy-templates-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(missingTemplates, null, 2));
   };
 
   return (
@@ -713,33 +563,18 @@ export function TemplatesView({
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <div className="flex flex-wrap items-center gap-1">
         <Filter aria-hidden="true" className="h-4 w-4 text-gray-500" />
-        {(["all", "missing", "partial", "present", "not-applicable"] as const).map((f) => (
-          <button
-            key={f}
-            onClick={() => setStatusFilter(f)}
-            className={cn(
-              "whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
-              statusFilter === f
-                ? "bg-acc text-onacc"
-                : "bg-gray-800 text-gray-400 hover:text-white"
-            )}
-          >
-            {f === "all" ? "All" : f === "not-applicable" ? "N/A" : f.charAt(0).toUpperCase() + f.slice(1)}
-            {f !== "all" && (
-              <span className="ml-1 text-gray-500">
-                (
-                {f === "missing"
-                  ? result.missingCount
-                  : f === "partial"
-                    ? result.partialCount
-                    : f === "not-applicable"
-                      ? result.notApplicableCount
-                      : result.presentCount}
-                )
-              </span>
-            )}
-          </button>
-        ))}
+        <Chips
+          label="Template status"
+          value={statusFilter}
+          onChange={setStatusFilter}
+          options={[
+            ["all", "All"],
+            ["missing", `Missing (${result.missingCount})`],
+            ["partial", `Partial (${result.partialCount})`],
+            ["present", `Present (${result.presentCount})`],
+            ["not-applicable", `N/A (${result.notApplicableCount})`],
+          ]}
+        />
       </div>
 
           <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm text-gray-400">
@@ -922,18 +757,20 @@ export function TemplatesView({
           hasPersonaSignal(filteredMatches) ? (
             /* Custom repo with persona-based naming: group by Zero Trust persona */
             groupByPersona(filteredMatches).map((group) => (
-              <PersonaGroupSection
+              <GroupSection
                 key={group.persona}
-                persona={group.persona}
+                title={PERSONA_META[group.persona].label}
+                description={PERSONA_META[group.persona].description}
                 matches={group.matches}
               />
             ))
           ) : (
             /* Otherwise group by naming prefix (CAD, CAL, CAP…) */
             groupByPrefix(filteredMatches).map((group) => (
-              <PrefixGroupSection
+              <GroupSection
                 key={group.prefix}
-                prefix={group.prefix}
+                title={`${group.prefix} Policies`}
+                icon={<ClipboardList aria-hidden="true" className="h-5 w-5 text-gray-400" />}
                 matches={group.matches}
               />
             ))
@@ -946,9 +783,10 @@ export function TemplatesView({
             );
             if (catMatches.length === 0) return null;
             return (
-              <CategorySection
+              <GroupSection
                 key={cat}
-                category={cat}
+                title={CATEGORY_META[cat].label}
+                description={CATEGORY_META[cat].description}
                 matches={catMatches}
                 score={result.byCategoryScore[cat] ?? 0}
               />

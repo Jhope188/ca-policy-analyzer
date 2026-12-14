@@ -28,7 +28,6 @@ import type { PlanRulePolicyConflict } from "@/lib/policy-plan-conflict-detector
 import type { GuidResolverMaps } from "@/lib/role-names";
 import { cn } from "@/lib/utils";
 import {
-  ChevronDown,
   ChevronRight,
   Workflow,
   Copy,
@@ -82,16 +81,12 @@ function DuplicatesNotice({ recommendation }: { recommendation: PlanMigrationRec
 
   return (
     <div className="mx-4 mt-3 rounded-lg border border-orange-500/30 bg-orange-500/5">
-      <button
+      <button aria-expanded={open}
         type="button"
         onClick={() => setOpen(!open)}
         className="flex w-full items-start gap-2 p-2.5 text-left"
       >
-        {open ? (
-          <ChevronDown className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gray-500" />
-        ) : (
-          <ChevronRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gray-500" />
-        )}
+        <ChevronRight aria-hidden="true" className={cn("mt-0.5 h-3.5 w-3.5 shrink-0 text-gray-500 transition-transform", open && "rotate-90")} />
         <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-orange-400" />
         <span className="text-xs font-medium text-white">
           {recommendation.duplicates.length} likely duplicate{recommendation.duplicates.length !== 1 ? "s" : ""}{" "}
@@ -130,11 +125,7 @@ function RolloutPanel({ recommendation }: { recommendation: PlanMigrationRecomme
         onClick={() => setOpen(!open)}
         className="flex w-full flex-wrap items-center gap-2 p-2.5 text-left"
       >
-        {open ? (
-          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-gray-500" />
-        ) : (
-          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-gray-500" />
-        )}
+        <ChevronRight aria-hidden="true" className={cn("h-3.5 w-3.5 shrink-0 text-gray-500 transition-transform", open && "rotate-90")} />
         <ListChecks className="h-3.5 w-3.5 shrink-0 text-gray-500" />
         <span className="text-xs font-medium text-white">
           Suggested rollout ({recommendation.rollout.length} phases)
@@ -252,12 +243,15 @@ function RecommendationCard({
   );
 }
 
-function UngroupedSection({
+// A closed list of policies that stay out of the draft plans.
+function PolicyListSection({
   policies,
-  modeLabel,
+  icon: Icon,
+  children,
 }: {
   policies: { policy: ConditionalAccessPolicy; alreadyInAPlan: boolean }[];
-  modeLabel: string;
+  icon: typeof Users;
+  children: React.ReactNode;
 }) {
   const [expanded, setExpanded] = useState(false);
   if (policies.length === 0) return null;
@@ -266,53 +260,12 @@ function UngroupedSection({
     <div className="rounded-xl border border-gray-800 bg-gray-900">
       <button
         onClick={() => setExpanded(!expanded)}
+        aria-expanded={expanded}
         className="flex w-full items-center gap-2 p-3 text-left text-sm text-gray-400"
       >
-        {expanded ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />}
-        <Users className="h-4 w-4 shrink-0" />
-        {policies.length} polic{policies.length === 1 ? "y" : "ies"} didn&apos;t fit a {modeLabel} -
-        scoped narrowly enough to review individually
-      </button>
-      {expanded && (
-        <ul className="space-y-1 border-t border-gray-800 p-3">
-          {policies.map(({ policy, alreadyInAPlan }) => (
-            <li key={policy.id} className="flex items-center gap-2 text-xs text-gray-400">
-              <span className="min-w-0">{policy.displayName}</span>
-              <span className="text-gray-500">·</span>
-              <span>{policy.state}</span>
-              {alreadyInAPlan && <span className="text-yellow-400">· likely already migrated</span>}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
-/**
- * Microsoft-managed policies (Security Defaults, "Baseline Security Mode", etc.) are never
- * folded into a recommended plan in any mode - Microsoft owns their lifecycle - but they're
- * always listed here so they're surfaced, never silently dropped from view. See the
- * "never ignore, never regroup" rule in `policy-plan-migration-recommender.ts`'s doc comment.
- */
-function MicrosoftManagedSection({
-  policies,
-}: {
-  policies: { policy: ConditionalAccessPolicy; alreadyInAPlan: boolean }[];
-}) {
-  const [expanded, setExpanded] = useState(false);
-  if (policies.length === 0) return null;
-
-  return (
-    <div className="rounded-xl border border-gray-800 bg-gray-900">
-      <button
-        onClick={() => setExpanded(!expanded)}
-        className="flex w-full items-center gap-2 p-3 text-left text-sm text-gray-400"
-      >
-        {expanded ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />}
-        <ShieldAlert className="h-4 w-4 shrink-0" />
-        {policies.length} potentially Microsoft-managed polic{policies.length === 1 ? "y" : "ies"} kept as-is - never
-        folded into a recommended plan
+        <ChevronRight aria-hidden="true" className={cn("h-4 w-4 shrink-0 transition-transform", expanded && "rotate-90")} />
+        <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
+        <span>{children}</span>
       </button>
       {expanded && (
         <ul className="space-y-1 border-t border-gray-800 p-3">
@@ -377,12 +330,8 @@ export function RecommendedPlanMigrations({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <button onClick={() => setExpanded(!expanded)} className="flex items-center gap-2 text-left">
-          {expanded ? (
-            <ChevronDown className="h-4 w-4 shrink-0 text-gray-500" />
-          ) : (
-            <ChevronRight className="h-4 w-4 shrink-0 text-gray-500" />
-          )}
+        <button aria-expanded={expanded} onClick={() => setExpanded(!expanded)} className="flex items-center gap-2 text-left">
+          <ChevronRight aria-hidden="true" className={cn("h-4 w-4 shrink-0 text-gray-500 transition-transform", expanded && "rotate-90")} />
           <Workflow className="h-4 w-4 shrink-0 text-acc" />
           <h3 className="text-sm font-semibold text-white">Recommended plan migrations</h3>
           <span className="text-xs text-gray-500">
@@ -458,8 +407,16 @@ export function RecommendedPlanMigrations({
               showStrategyBadge={mode === "auto"}
             />
           ))}
-          <UngroupedSection policies={report.ungrouped} modeLabel={modeLabel} />
-          <MicrosoftManagedSection policies={report.microsoftManaged} />
+          <PolicyListSection policies={report.ungrouped} icon={Users}>
+            {report.ungrouped.length} polic{report.ungrouped.length === 1 ? "y" : "ies"} didn&apos;t fit a {modeLabel} -
+            scoped narrowly enough to review individually
+          </PolicyListSection>
+          {/* Microsoft-managed policies are never folded into a plan (Microsoft owns their
+              lifecycle) but are always listed, never silently dropped. */}
+          <PolicyListSection policies={report.microsoftManaged} icon={ShieldAlert}>
+            {report.microsoftManaged.length} potentially Microsoft-managed polic{report.microsoftManaged.length === 1 ? "y" : "ies"} kept as-is - never
+            folded into a recommended plan
+          </PolicyListSection>
         </div>
       )}
     </div>

@@ -134,19 +134,17 @@ export function StatCard({
   label: string;
   value: number | string;
   icon: typeof ShieldCheck;
-  variant?: "default" | "success" | "warning" | "danger";
+  variant?: "default" | "success" | "danger";
 }) {
   const variantClasses = {
     default: "border-gray-800 bg-gray-900",
     success: "border-green-500/30 bg-green-500/5",
-    warning: "border-yellow-500/30 bg-yellow-500/5",
     danger: "border-red-500/30 bg-red-500/5",
   };
 
   const iconClasses = {
     default: "text-gray-400",
     success: "text-green-400",
-    warning: "text-yellow-400",
     danger: "text-red-400",
   };
 
@@ -234,4 +232,52 @@ export function PageSummary({
       {children && <div className="space-y-3 border-t border-gray-800 pt-3">{children}</div>}
     </Card>
   );
+}
+
+// ─── Filter chips ────────────────────────────────────────────────────────────
+
+/** One-of-several filter buttons, the same on every view. */
+export function Chips<T extends string>({
+  value,
+  options,
+  onChange,
+  label,
+  added,
+}: {
+  value: T;
+  options: readonly (readonly [T, React.ReactNode])[];
+  onChange: (value: T) => void;
+  label?: string;
+  /** Parity-test tag for chips main did not have. */
+  added?: string;
+}) {
+  return (
+    <div role="group" aria-label={label} data-added={added} className="flex flex-wrap items-center gap-1">
+      {options.map(([k, text]) => (
+        <button
+          key={k}
+          type="button"
+          aria-pressed={value === k}
+          onClick={() => onChange(k)}
+          className={cn(
+            "whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
+            value === k ? "bg-acc text-onacc" : "bg-gray-800 text-gray-400 hover:text-white"
+          )}
+        >
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Save text as a file (appended to the page first so Firefox follows the click). */
+export function downloadText(name: string, text: string, type = "application/json") {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }

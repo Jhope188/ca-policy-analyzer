@@ -15,7 +15,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { Card } from "./ui-primitives";
+import { Chips, Card } from "./ui-primitives";
 import {
   LocationAnalysisResult,
   LocationAnalysis,
@@ -32,7 +32,6 @@ import {
   Wifi,
   ShieldCheck,
   ShieldAlert,
-  ChevronDown,
   ChevronRight,
   AlertTriangle,
   AlertCircle,
@@ -153,17 +152,13 @@ function WarningCard({ warning }: { warning: LocationWarning }) {
 
   return (
     <div className={cn("rounded-lg border", config.className.replace(/text-\S+/, ""))}>
-      <button
+      <button aria-expanded={open}
         onClick={() => setOpen(!open)}
         className="flex w-full items-start gap-2 p-3 text-left"
       >
         <WarningBadge level={warning.level} />
         <p className="flex-1 text-xs text-gray-300">{warning.title}</p>
-        {open ? (
-          <ChevronDown className="h-3.5 w-3.5 text-gray-500 shrink-0 mt-0.5" />
-        ) : (
-          <ChevronRight className="h-3.5 w-3.5 text-gray-500 shrink-0 mt-0.5" />
-        )}
+        <ChevronRight aria-hidden="true" className={cn("h-3.5 w-3.5 text-gray-500 shrink-0 mt-0.5 transition-transform", open && "rotate-90")} />
       </button>
       {open && (
         <div className="border-t border-gray-800/50 px-3 pb-3 pt-2 space-y-2">
@@ -213,16 +208,12 @@ function LocationCard({ analysis }: { analysis: LocationAnalysis }) {
       )}
     >
       {/* Header */}
-      <button
+      <button aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
         className="flex w-full items-center gap-3 p-4 text-left"
       >
         <div>
-          {expanded ? (
-            <ChevronDown className="h-5 w-5 text-gray-500" />
-          ) : (
-            <ChevronRight className="h-5 w-5 text-gray-500" />
-          )}
+          <ChevronRight aria-hidden="true" className={cn("h-5 w-5 text-gray-500 transition-transform", expanded && "rotate-90")} />
         </div>
         <LocationTypeIcon type={locType} />
         <div className="flex-1 min-w-0">
@@ -432,7 +423,7 @@ function TenantWarningsBanner({
 
   return (
     <div className="rounded-xl border border-orange-500/30 bg-orange-500/5 overflow-hidden">
-      <button
+      <button aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
         className="flex w-full items-center gap-2 px-4 py-3 text-left"
       >
@@ -444,11 +435,7 @@ function TenantWarningsBanner({
           {warnings.length + (orphaned.length > 0 ? 1 : 0)} issue
           {warnings.length + (orphaned.length > 0 ? 1 : 0) !== 1 ? "s" : ""}
         </span>
-        {expanded ? (
-          <ChevronDown className="h-4 w-4 text-orange-400/60" />
-        ) : (
-          <ChevronRight className="h-4 w-4 text-orange-400/60" />
-        )}
+        <ChevronRight aria-hidden="true" className={cn("h-4 w-4 text-orange-400/60 transition-transform", expanded && "rotate-90")} />
       </button>
       {expanded && (
         <div className="border-t border-orange-500/20 px-4 pb-4 pt-3 space-y-2">
@@ -612,54 +599,19 @@ export function LocationsView({ result }: { result: LocationAnalysisResult }) {
               {showOnlyWarnings ? "Show All" : "Warnings Only"}
             </button>
 
-            {/* Type filter */}
-            <div className="flex flex-wrap gap-1">
-              {(
-                [
-                  { key: "all", label: "All Types" },
-                  { key: "ip", label: "IP" },
-                  { key: "country", label: "Country" },
-                  { key: "compliant", label: "Compliant" },
-                ] as const
-              ).map((f) => (
-                <button
-                  key={f.key}
-                  onClick={() => setTypeFilter(f.key)}
-                  className={cn(
-                    "rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors",
-                    typeFilter === f.key
-                      ? "bg-acc text-onacc"
-                      : "bg-gray-800 text-gray-400 hover:text-white"
-                  )}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
+            <Chips
+              label="Location type"
+              value={typeFilter}
+              onChange={setTypeFilter}
+              options={[["all", "All Types"], ["ip", "IP"], ["country", "Country"], ["compliant", "Compliant"]]}
+            />
 
-            {/* Trust filter */}
-            <div className="flex flex-wrap gap-1">
-              {(
-                [
-                  { key: "all", label: "Any Trust" },
-                  { key: "trusted", label: "Trusted" },
-                  { key: "untrusted", label: "Untrusted" },
-                ] as const
-              ).map((f) => (
-                <button
-                  key={f.key}
-                  onClick={() => setTrustFilter(f.key)}
-                  className={cn(
-                    "rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors",
-                    trustFilter === f.key
-                      ? "bg-acc text-onacc"
-                      : "bg-gray-800 text-gray-400 hover:text-white"
-                  )}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
+            <Chips
+              label="Trust"
+              value={trustFilter}
+              onChange={setTrustFilter}
+              options={[["all", "Any Trust"], ["trusted", "Trusted"], ["untrusted", "Untrusted"]]}
+            />
           </div>
         </div>
 

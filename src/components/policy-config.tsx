@@ -30,7 +30,8 @@ const SESSION_LABELS: Record<string, string> = {
  * for "every time", and drop the Cloud App Security mode. This fills both in.
  */
 export function sessionLines(session: Json | undefined | null, summarized: string[], listUnsummarized = true): string[] {
-  if (!session) return summarized;
+  // Custom-repo templates are user JSON: ignore anything that isn't a plain object.
+  if (!session || typeof session !== "object" || Array.isArray(session)) return summarized;
   const lines = summarized.filter((l) => !l.startsWith("Sign-in frequency:"));
   const sif = session.signInFrequency as Json | undefined;
   if (sif?.isEnabled) {
@@ -45,8 +46,8 @@ export function sessionLines(session: Json | undefined | null, summarized: strin
   if (cas?.isEnabled && cas.cloudAppSecurityType && casAt >= 0) lines[casAt] = `Cloud App Security: ${String(cas.cloudAppSecurityType)}`;
   if (listUnsummarized)
     for (const [key, value] of Object.entries(session)) {
-      if (SUMMARIZED_SESSION_KEYS.has(key) || value == null) continue;
-      const enabled = typeof value === "object" ? (value as Json).isEnabled !== false : Boolean(value);
+      if (SUMMARIZED_SESSION_KEYS.has(key) || key === "additionalProperties" || value == null) continue;
+      const enabled = typeof value === "object" ? (value as Json).isEnabled === true : value === true;
       if (enabled) lines.push(SESSION_LABELS[key] ?? key);
     }
   return lines;

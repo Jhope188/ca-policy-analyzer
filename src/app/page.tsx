@@ -8,6 +8,7 @@ import { analyzeTemplates, TemplateAnalysisResult, MatchStatus } from "@/lib/tem
 import { fetchGitHubTemplates, fetchLayeredGitHubTemplates } from "@/lib/github-templates";
 import { runCISAlignment, CISAlignmentResult, CISStatus } from "@/data/cis-benchmarks";
 import { Dashboard } from "@/components/dashboard";
+import { downloadText } from "@/components/ui-primitives";
 import { buildDashboard, type DashLink } from "@/components/dashboard-model";
 import { PolicyList } from "@/components/policy-list";
 import { FindingsList } from "@/components/findings-list";
@@ -362,15 +363,7 @@ export default function Home() {
     const exportData = buildAnalysisExport(
       result, context, compositeScore, cisResult, scorecard, personaResult, baselineGapResult,
     );
-    const blob = new Blob([JSON.stringify(exportData, null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `ca-analysis-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadText(`ca-analysis-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(exportData, null, 2));
   }, [result, compositeScore, context, cisResult, scorecard, personaResult, baselineGapResult]);
 
   const completionPanel =
@@ -571,7 +564,11 @@ export default function Home() {
     setNavKey((k) => k + 1);
     window.scrollTo({ top: 0 });
   };
-  const onDashNavigate = (link: DashLink) => openTab(link.tab, link.filter);
+  const onDashNavigate = (link: DashLink) => {
+    // Dashboard template counts are for the scored built-in set, so open that set.
+    if (link.tab === "templates") setBaselineCategory(null);
+    openTab(link.tab, link.filter);
+  };
   const activeLabel = tabs.find((t) => t.key === activeTab)?.label ?? "";
 
   return (
@@ -752,15 +749,7 @@ export default function Home() {
 
 // Shown before connecting (decides which scopes consent covers) and before
 // running (decides whether the scan happens).
-function SignInScanToggle({
-  checked,
-  onChange,
-  className,
-}: {
-  checked: boolean;
-  onChange: (next: boolean) => void;
-  className?: string;
-}) {
+function SignInScanToggle({ checked, onChange }: { checked: boolean; onChange: (next: boolean) => void }) {
   return (
     <button
       type="button"
@@ -769,8 +758,7 @@ function SignInScanToggle({
       onClick={() => onChange(!checked)}
       className={cn(
         "flex min-h-11 w-full items-start gap-3 rounded-xl border px-3.5 py-3 text-left transition-colors",
-        checked ? "border-acc/40 bg-soft" : "border-line bg-panel hover:border-line2",
-        className
+        checked ? "border-acc/40 bg-soft" : "border-line bg-panel hover:border-line2"
       )}
     >
       <span
@@ -787,12 +775,7 @@ function SignInScanToggle({
         />
       </span>
       <span>
-        <span
-          className={cn(
-            "flex flex-wrap items-center gap-2 text-sm font-medium",
-            "text-ink"
-          )}
-        >
+        <span className="flex flex-wrap items-center gap-2 text-sm font-medium text-ink">
           Scan sign-in logs
           <span className="rounded-full bg-amber-500/12 px-2 py-0.5 text-[11px] font-semibold text-amber-400">
             slower

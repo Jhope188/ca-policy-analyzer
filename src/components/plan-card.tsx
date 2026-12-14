@@ -28,7 +28,6 @@ import { cn } from "@/lib/utils";
 import { plain, plainAll } from "./plain-text";
 import { describeAuthenticationFlows } from "@/lib/condition-labels";
 import {
-  ChevronDown,
   ChevronRight,
   Users,
   Cloud,
@@ -113,16 +112,12 @@ function ConflictNotice({ conflict }: { conflict: PlanRulePolicyConflict }) {
 
   return (
     <div className={cn("mt-3 rounded-lg border", CONFLICT_BOX_CLASS[conflict.severity])}>
-      <button
+      <button aria-expanded={open}
         type="button"
         onClick={() => setOpen(!open)}
         className="flex w-full flex-wrap items-center gap-2 p-2.5 text-left"
       >
-        {open ? (
-          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-gray-500" />
-        ) : (
-          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-gray-500" />
-        )}
+        <ChevronRight aria-hidden="true" className={cn("h-3.5 w-3.5 shrink-0 text-gray-500 transition-transform", open && "rotate-90")} />
         <SeverityBadge severity={conflict.severity} />
         <span className="min-w-0 text-xs font-medium text-white">{conflict.title}</span>
         <span className="ml-auto min-w-0 pl-2 text-right text-xs text-gray-500">
@@ -164,15 +159,11 @@ function RuleCard({
 
   return (
     <div className="rounded-lg border border-gray-800 bg-gray-950/40">
-      <button
+      <button aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
         className="flex w-full items-center gap-3 p-3 text-left"
       >
-        {expanded ? (
-          <ChevronDown className="h-4 w-4 shrink-0 text-gray-500" />
-        ) : (
-          <ChevronRight className="h-4 w-4 shrink-0 text-gray-500" />
-        )}
+        <ChevronRight aria-hidden="true" className={cn("h-4 w-4 shrink-0 text-gray-500 transition-transform", expanded && "rotate-90")} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span
@@ -274,15 +265,11 @@ export function PlanCard({
           )}
         </p>
       ) : (
-      <button
+      <button aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
         className="flex w-full items-center gap-3 p-4 text-left"
       >
-        {expanded ? (
-          <ChevronDown className="h-5 w-5 shrink-0 text-gray-500" />
-        ) : (
-          <ChevronRight className="h-5 w-5 shrink-0 text-gray-500" />
-        )}
+        <ChevronRight aria-hidden="true" className={cn("h-5 w-5 shrink-0 text-gray-500 transition-transform", expanded && "rotate-90")} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-sm font-semibold text-white min-w-0">

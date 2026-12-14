@@ -15,10 +15,10 @@
 import { useState, useMemo } from "react";
 import { ExclusionFinding } from "@/data/known-exclusions";
 import type { ImpactSeverity, DocumentedExclusion, ExclusionCheckResult } from "@/data/known-exclusions";
-import { Card, PageSummary, SeverityBadge } from "./ui-primitives";
+import { Chips, Card, PageSummary, SeverityBadge } from "./ui-primitives";
+import { cn } from "@/lib/utils";
 import {
   ExternalLink,
-  ChevronDown,
   ChevronRight,
   XCircle,
   CheckCircle2,
@@ -26,7 +26,6 @@ import {
   Filter,
   Shield,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
 
 // ─── Grouped finding type ────────────────────────────────────────────────────
 
@@ -95,7 +94,7 @@ export function ExclusionsView({ findings }: ExclusionsViewProps) {
   const toggle = (id: string) =>
     setExpandedIds((prev) => {
       const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
+      if (!next.delete(id)) next.add(id);
       return next;
     });
 
@@ -159,28 +158,12 @@ export function ExclusionsView({ findings }: ExclusionsViewProps) {
       >
       <div className="flex flex-wrap items-center gap-2">
         <Filter aria-hidden="true" className="h-4 w-4 text-gray-500" />
-        {(
-          [
-            { key: "all", label: "All" },
-            { key: "critical", label: "Critical" },
-            { key: "high", label: "High" },
-            { key: "medium", label: "Medium" },
-            { key: "info", label: "Info" },
-          ] as const
-        ).map((f) => (
-          <button
-            key={f.key}
-            onClick={() => setSeverityFilter(f.key)}
-            className={cn(
-              "whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
-              severityFilter === f.key
-                ? "bg-acc text-onacc"
-                : "bg-gray-800 text-gray-400 hover:text-white"
-            )}
-          >
-            {f.label}
-          </button>
-        ))}
+        <Chips
+          label="Severity"
+          value={severityFilter}
+          onChange={setSeverityFilter}
+          options={[["all", "All"], ["critical", "Critical"], ["high", "High"], ["medium", "Medium"], ["info", "Info"]]}
+        />
       </div>
 
       </PageSummary>
@@ -213,11 +196,7 @@ export function ExclusionsView({ findings }: ExclusionsViewProps) {
                   aria-expanded={isOpen}
                   className="flex w-full items-start gap-3 px-4 py-3 text-left"
                 >
-                  {isOpen ? (
-                    <ChevronDown className="h-4 w-4 mt-0.5 text-gray-500 shrink-0" />
-                  ) : (
-                    <ChevronRight className="h-4 w-4 mt-0.5 text-gray-500 shrink-0" />
-                  )}
+                  <ChevronRight aria-hidden="true" className={cn("h-4 w-4 mt-0.5 text-gray-500 shrink-0 transition-transform", isOpen && "rotate-90")} />
 
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2 mb-1">
