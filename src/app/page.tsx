@@ -9,6 +9,7 @@ import { fetchGitHubTemplates, fetchLayeredGitHubTemplates } from "@/lib/github-
 import { runCISAlignment, CISAlignmentResult } from "@/data/cis-benchmarks";
 import { Dashboard } from "@/components/dashboard";
 import { downloadText } from "@/components/ui-primitives";
+import { MODE_EVENT, MODE_KEY } from "@/components/storage-keys";
 import { buildDashboard, type DashLink } from "@/components/dashboard-model";
 import { PolicyList } from "@/components/policy-list";
 import { FindingsList } from "@/components/findings-list";
@@ -93,11 +94,11 @@ export default function Home() {
 
   const setAppMode = useCallback((mode: "offline" | "live" | null) => {
     if (mode === null) {
-      localStorage.removeItem("caAnalyzerMode");
+      localStorage.removeItem(MODE_KEY);
     } else {
-      localStorage.setItem("caAnalyzerMode", mode);
+      localStorage.setItem(MODE_KEY, mode);
     }
-    window.dispatchEvent(new CustomEvent("ca-analyzer-mode", { detail: mode }));
+    window.dispatchEvent(new CustomEvent(MODE_EVENT, { detail: mode }));
   }, []);
 
   useEffect(() => {

@@ -8,6 +8,7 @@ import Image from "next/image";
 import Link from "next/link";
 import brandLogo from "../../public/policy-analyzer-emblem-square.png";
 import { ThemeToggle } from "./theme-toggle";
+import { MODE_EVENT, MODE_KEY } from "./storage-keys";
 
 export default function Header() {
   const { instance, accounts } = useMsal();
@@ -29,10 +30,10 @@ export default function Header() {
   const [mode, setMode] = useState<string | null>(null);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- storage is client-only; read once after mount
-    setMode(localStorage.getItem("caAnalyzerMode"));
+    setMode(localStorage.getItem(MODE_KEY));
     const onMode = (e: Event) => setMode((e as CustomEvent<string | null>).detail);
-    window.addEventListener("ca-analyzer-mode", onMode);
-    return () => window.removeEventListener("ca-analyzer-mode", onMode);
+    window.addEventListener(MODE_EVENT, onMode);
+    return () => window.removeEventListener(MODE_EVENT, onMode);
   }, []);
 
   return (

@@ -3,6 +3,7 @@ import { Onest } from "next/font/google";
 import "./globals.css";
 import AuthProvider from "@/components/auth-provider";
 import Header from "@/components/header";
+import { THEME_KEY } from "@/components/storage-keys";
 
 // Self-hosted by next/font at build time, so the CSP font-src 'self' holds.
 const onest = Onest({
@@ -12,8 +13,8 @@ const onest = Onest({
 });
 
 // Runs before first paint so the page never flashes the wrong theme. Mirrors
-// THEME_KEY / applyTheme in components/theme-toggle.tsx.
-const themeScript = `(function(){try{var t=localStorage.getItem("caTheme");var d=t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);var c=document.documentElement.classList;c.toggle("dark",d);c.toggle("light",!d);}catch(e){document.documentElement.classList.add("dark");}})();`;
+// applyTheme in components/theme-toggle.tsx.
+const themeScript = `(function(){try{var t=localStorage.getItem(${JSON.stringify(THEME_KEY)});var d=t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);var c=document.documentElement.classList;c.toggle("dark",d);c.toggle("light",!d);}catch(e){document.documentElement.classList.add("dark");}})();`;
 
 export const metadata: Metadata = {
   title: "Policy Analyzer",

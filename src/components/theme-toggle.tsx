@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
+import { THEME_KEY } from "./storage-keys";
 
 type Theme = "system" | "light" | "dark";
 
 // Same key and rule as the pre-paint script in app/layout.tsx.
-const THEME_KEY = "caTheme";
 
 function applyTheme(theme: Theme) {
   const dark =
