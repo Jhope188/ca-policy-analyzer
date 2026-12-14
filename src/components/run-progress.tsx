@@ -20,11 +20,13 @@ export function RunProgress({ steps, current, note }: RunProgressProps) {
 
   return (
     <div className="mx-auto w-full max-w-lg text-left">
-      {/* Only the current step is announced, not the whole list on every change. */}
-      <p role="status" className="mb-1 text-sm font-semibold text-acc">
-        Step {Math.min(done + 1, steps.length)} of {steps.length}
-      </p>
-      <p className="mb-5 text-[22px] font-semibold leading-tight tracking-[-0.03em]">{unlisted || activeIndex >= 0 ? current : steps[0]}</p>
+      {/* Only the counter and the current step are announced, not the whole list on every change. */}
+      <div role="status">
+        <p className="mb-1 text-sm font-semibold text-acc">
+          Step {Math.min(done + 1, steps.length)} of {steps.length}
+        </p>
+        <p className="mb-5 text-[22px] font-semibold leading-tight tracking-[-0.03em]">{unlisted || activeIndex >= 0 ? current : steps[0]}</p>
+      </div>
       <ul className="space-y-2">
         {steps.map((step, i) => {
           const isDone = i < done;

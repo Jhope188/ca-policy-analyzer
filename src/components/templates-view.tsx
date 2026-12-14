@@ -364,20 +364,27 @@ function GroupSection({
   description,
   score,
   matches,
-  filtered,
+  statusFilter,
 }: {
   title: string;
   icon?: React.ReactNode;
   description?: string;
   score?: number;
   matches: TemplateMatch[];
-  /** A status filter is active: show its matches instead of closing finished groups. */
-  filtered: boolean;
+  /** The active status filter: under a filter, groups open to show its matches. */
+  statusFilter: MatchStatus | "all";
 }) {
   const n = (s: MatchStatus) => matches.filter((m) => m.status === s).length;
   const [present, partial, missing, na] = [n("present"), n("partial"), n("missing"), n("not-applicable")];
   // Unfiltered, sections with nothing left to do start closed, so the gaps are what you see first.
-  const [collapsed, setCollapsed] = useState(() => !filtered && present + na === matches.length);
+  // A filter change re-applies that rule; the cards inside keep their own state.
+  const closedFor = (f: MatchStatus | "all") => f === "all" && present + na === matches.length;
+  const [collapsed, setCollapsed] = useState(() => closedFor(statusFilter));
+  const [seenFilter, setSeenFilter] = useState(statusFilter);
+  if (seenFilter !== statusFilter) {
+    setSeenFilter(statusFilter);
+    setCollapsed(closedFor(statusFilter));
+  }
 
   return (
     <div className="space-y-2 rounded-xl border border-gray-800 bg-gray-900 px-3 py-1.5">
@@ -763,8 +770,8 @@ export function TemplatesView({
             /* Custom repo with persona-based naming: group by Zero Trust persona */
             groupByPersona(filteredMatches).map((group) => (
               <GroupSection
-                key={`${group.persona}:${statusFilter}`}
-                filtered={statusFilter !== "all"}
+                key={group.persona}
+                statusFilter={statusFilter}
                 title={PERSONA_META[group.persona].label}
                 description={PERSONA_META[group.persona].description}
                 matches={group.matches}
@@ -774,8 +781,8 @@ export function TemplatesView({
             /* Otherwise group by naming prefix (CAD, CAL, CAP…) */
             groupByPrefix(filteredMatches).map((group) => (
               <GroupSection
-                key={`${group.prefix}:${statusFilter}`}
-                filtered={statusFilter !== "all"}
+                key={group.prefix}
+                statusFilter={statusFilter}
                 title={`${group.prefix} Policies`}
                 icon={<ClipboardList aria-hidden="true" className="h-5 w-5 text-gray-400" />}
                 matches={group.matches}
@@ -791,8 +798,8 @@ export function TemplatesView({
             if (catMatches.length === 0) return null;
             return (
               <GroupSection
-                key={`${cat}:${statusFilter}`}
-                filtered={statusFilter !== "all"}
+                key={cat}
+                statusFilter={statusFilter}
                 title={CATEGORY_META[cat].label}
                 description={CATEGORY_META[cat].description}
                 matches={catMatches}

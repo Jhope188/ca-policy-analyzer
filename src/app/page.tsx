@@ -326,7 +326,6 @@ export default function Home() {
     setLoading(true);
     setError(null);
     setCompletion(null);
-    setHideMicrosoft(false); // a view filter, not a setting: a new tenant starts unfiltered
     setRunPlan({ steps: offlineStepList });
 
     try {
@@ -352,6 +351,7 @@ export default function Home() {
         throw new Error("No Conditional Access policies found. Make sure you're uploading a raw Graph PowerShell export (Get-MgIdentityConditionalAccessPolicy | ConvertTo-Json -Depth 10).");
       }
       setAppMode("offline");
+      setHideMicrosoft(false); // a view filter, not a setting: a new tenant starts unfiltered
       await executeAnalysis(ctx);
       setSignInScanRequested(false);
       setCompletion({
