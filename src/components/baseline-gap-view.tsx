@@ -16,9 +16,11 @@ import {
   GitBranch,
   PackageOpen,
   Download,
+  Check,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PageSummary } from "./ui-primitives";
+import { DiffList } from "./diff-list";
 
 interface Props {
   result: BaselineGapResult;
@@ -102,20 +104,9 @@ function GapEntryRow({ entry }: { entry: BaselineGapEntry }) {
         </span>
       </button>
       {open && entry.details.length > 0 && (
-        <dl className="mb-3 ml-9 mr-3 grid gap-x-3 gap-y-1 rounded-md bg-gray-900 px-3 py-2 text-xs sm:grid-cols-[auto_minmax(0,1fr)]">
-          {entry.details.map((d, i) => {
-            // "Label: value" lines read as a two-column diff; anything else spans both columns.
-            const at = d.indexOf(": ");
-            return at > 0 && at < 40 ? (
-              <div key={i} className="contents">
-                <dt className="text-gray-500">{d.slice(0, at)}</dt>
-                <dd className="min-w-0 text-gray-200">{d.slice(at + 2)}</dd>
-              </div>
-            ) : (
-              <p key={i} className="text-gray-200 sm:col-span-2">{d}</p>
-            );
-          })}
-        </dl>
+        <div className="pb-3 pl-9 pr-3">
+          <DiffList items={entry.details} />
+        </div>
       )}
     </div>
   );
@@ -263,10 +254,21 @@ export function BaselineGapView({ result, baselineLabel, templateResult }: Props
                 aria-pressed={active.has(k)}
                 onClick={() => toggle(k)}
                 className={cn(
-                  "inline-flex items-center gap-2 whitespace-nowrap rounded-lg px-3 text-xs font-medium transition-colors",
-                  active.has(k) ? "bg-acc text-onacc" : "bg-gray-800 text-gray-400 hover:text-white"
+                  "inline-flex items-center gap-2 whitespace-nowrap rounded-lg border px-3 text-xs font-medium transition-colors",
+                  active.has(k)
+                    ? "border-gray-600 bg-gray-800 text-white"
+                    : "border-dashed border-gray-700 text-gray-500 hover:text-white"
                 )}
               >
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "flex h-3.5 w-3.5 items-center justify-center rounded-[4px] border",
+                    active.has(k) ? "border-transparent bg-acc text-onacc" : "border-gray-600"
+                  )}
+                >
+                  {active.has(k) && <Check className="h-2.5 w-2.5" strokeWidth={3} />}
+                </span>
                 <span aria-hidden="true" className={cn("h-2 w-2 rounded-[3px]", dot)} />
                 <span className="tabular-nums">{n}</span>
                 {KIND_META[k].label}

@@ -38,6 +38,7 @@ import { cn } from "@/lib/utils";
 import type { PlanVisualizerContext } from "@/lib/policy-plan-visualizer";
 import type { GuidResolverMaps } from "@/lib/role-names";
 import { TemplateConfig, type DeployState } from "./template-config";
+import { DiffList } from "./diff-list";
 
 /** Tenant lookups for naming locations, apps, roles and groups in a template's configuration. */
 const TemplateLookups = createContext<{ context: PlanVisualizerContext; resolverMaps?: GuidResolverMaps }>({
@@ -253,16 +254,7 @@ function TemplateCard({ match }: { match: TemplateMatch }) {
                         {mp.similarity}%
                       </span>
                     </div>
-                    {mp.differences.length > 0 && (
-                      <ul className="mt-1.5 space-y-0.5">
-                        {mp.differences.map((d, i) => (
-                          <li key={i} className="flex gap-2 text-[11px] text-gray-500">
-                            <span className="text-amber-400 shrink-0">•</span>
-                            <span>{d}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
+                    {mp.differences.length > 0 && <DiffList items={mp.differences} className="mt-2 bg-gray-950" />}
                   </div>
                 ))}
               </div>

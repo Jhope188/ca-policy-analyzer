@@ -71,6 +71,8 @@ const STATE_LABEL: Record<string, [string, string]> = {
   disabled: ["Disabled", "bg-gray-800 text-gray-400"],
 };
 
+const PIP: Record<ControlStatus, string> = { present: "bg-b-on", partial: "bg-b-ro", missing: "bg-b-off", "n/a": "bg-gray-600" };
+
 // Badges sit in one fixed right-hand column, so persona and control statuses line up.
 const BADGE_COL = "flex w-[7.5rem] shrink-0 justify-end";
 
@@ -129,7 +131,8 @@ function ControlRow({ ctrl }: { ctrl: ControlCoverage }) {
 }
 
 function PersonaCard({ row, only }: { row: PersonaCoverageRow; only: ControlStatus | "all" }) {
-  const [open, setOpen] = useState(row.status !== "present");
+  // Closed by default so every persona reads the same; a status filter opens them on the matching controls.
+  const [open, setOpen] = useState(only !== "all");
   const [showPolicies, setShowPolicies] = useState(false);
   const meta = PERSONA_META[row.persona];
   const controls = only === "all" ? row.controls : row.controls.filter((c) => c.status === only);
@@ -149,6 +152,13 @@ function PersonaCard({ row, only }: { row: PersonaCoverageRow; only: ControlStat
           <span className="block text-base font-semibold text-white">{meta.label}</span>
           <span className="block text-xs text-gray-400">{meta.description}</span>
         </span>
+        {row.controls.length > 0 && (
+          <span aria-hidden="true" className="hidden max-w-40 flex-wrap justify-end gap-1 md:flex">
+            {row.controls.map((c) => (
+              <span key={c.control} title={`${c.label}: ${STATUS_META[c.status].label}`} className={cn("h-2.5 w-2.5 rounded-[3px]", PIP[c.status])} />
+            ))}
+          </span>
+        )}
         <span className="hidden w-[5.5rem] shrink-0 text-right sm:block">
           <span className="flex items-center justify-end gap-1.5 text-lg font-bold tabular-nums text-white">
             <span aria-hidden="true" className={cn("h-2 w-2 rounded-full", scoreColor)} />
@@ -285,7 +295,7 @@ export function PersonaView({ result }: PersonaViewProps) {
       {/* Per-persona cards */}
       <div className="space-y-2">
         {rows.map((row) => (
-          <PersonaCard key={row.persona} row={row} only={only} />
+          <PersonaCard key={row.persona + only} row={row} only={only} />
         ))}
       </div>
     </div>

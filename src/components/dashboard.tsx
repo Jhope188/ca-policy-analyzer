@@ -175,9 +175,12 @@ function LicenseLights({ model }: { model: DashModel }) {
                 ))}
               </dl>
               {l.naNames.length > 0 && (
-                <ul className="mt-2 space-y-0.5 border-t border-line pt-2 font-mono text-[11px] text-muted">
+                <ul className="mt-2.5 space-y-1 border-t border-line pt-2.5 text-xs text-ink2">
                   {l.naNames.map((name) => (
-                    <li key={name}>{name}</li>
+                    <li key={name} className="flex gap-2">
+                      <span aria-hidden="true" className="mt-[5px] h-1.5 w-1.5 shrink-0 rounded-full border border-line2" />
+                      {name}
+                    </li>
                   ))}
                 </ul>
               )}

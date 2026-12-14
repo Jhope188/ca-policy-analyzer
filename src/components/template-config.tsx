@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronRight, Copy, Check } from "lucide-react";
+import { ChevronDown, ChevronRight, Copy, Check } from "lucide-react";
 import type { DeploymentPolicy } from "@/data/policy-templates";
 import type { ConditionalAccessConditionSet, ConditionalAccessPolicyRuleControls } from "@/lib/graph-client";
 import { summarizeConditionSet, summarizeControls, type PlanVisualizerContext } from "@/lib/policy-plan-visualizer";
@@ -81,7 +81,46 @@ export function TemplateConfig({
 
   return (
     <div data-template-config>
-      <h5 className="mb-2 text-xs font-medium uppercase text-gray-400">Template configuration</h5>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h5 className="text-xs font-medium uppercase text-gray-400">Template configuration</h5>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="relative inline-flex items-center">
+            <span className="sr-only">State</span>
+            <span aria-hidden="true" className="pointer-events-none absolute left-3 text-xs text-gray-500">State</span>
+            <select
+              value={state}
+              onChange={(e) => onStateChange(e.target.value as DeployState)}
+              className="min-h-11 appearance-none rounded-md border border-gray-700 bg-gray-900 py-0 pl-[3.25rem] pr-8 text-xs font-medium text-gray-200 transition-colors hover:bg-gray-800"
+            >
+              {DEPLOY_STATES.map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-gray-500" />
+          </label>
+          <button
+            type="button"
+            aria-expanded={showJson}
+            onClick={() => setShowJson(!showJson)}
+            className="inline-flex items-center gap-1.5 rounded-md border border-gray-700 bg-gray-900 px-3 text-xs text-gray-300 transition-colors hover:bg-gray-800"
+          >
+            <ChevronRight aria-hidden="true" className={cn("h-3.5 w-3.5 transition-transform", showJson && "rotate-90")} />
+            {showJson ? "Hide JSON" : "Show JSON"}
+          </button>
+          {showJson && (
+            <button
+              type="button"
+              onClick={copy}
+              className="inline-flex items-center gap-1.5 rounded-md border border-gray-700 bg-gray-900 px-3 text-xs text-gray-300 transition-colors hover:bg-gray-800"
+            >
+              {copied ? <Check aria-hidden="true" className="h-3.5 w-3.5" /> : <Copy aria-hidden="true" className="h-3.5 w-3.5" />}
+              {copied ? "Copied" : "Copy JSON"}
+            </button>
+          )}
+        </div>
+      </div>
       <div className="rounded-lg border border-gray-800 bg-gray-950 p-3">
         <PolicyConfigGrid
           users={summary.targetUsers}
@@ -91,52 +130,6 @@ export function TemplateConfig({
           grant={controls.grantControls}
           session={sessionLines(session, controls.sessionControls)}
         />
-
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-gray-800 pt-3">
-          <div className="flex items-center gap-2">
-            <span id={`state-${template.displayName}`} className="text-xs font-medium text-gray-400">
-              State
-            </span>
-            <div role="radiogroup" aria-labelledby={`state-${template.displayName}`} className="inline-flex rounded-lg bg-gray-900 p-0.5">
-              {DEPLOY_STATES.map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="radio"
-                  aria-checked={state === value}
-                  onClick={() => onStateChange(value)}
-                  className={cn(
-                    "whitespace-nowrap rounded-md px-3 text-xs font-medium transition-colors",
-                    state === value ? "bg-raised text-ink shadow-sm ring-1 ring-line2" : "text-gray-400 hover:text-white"
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2 sm:ml-auto">
-            <button
-              type="button"
-              aria-expanded={showJson}
-              onClick={() => setShowJson(!showJson)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-gray-700 px-3 text-xs text-gray-300 transition-colors hover:bg-gray-800"
-            >
-              <ChevronRight aria-hidden="true" className={cn("h-3.5 w-3.5 transition-transform", showJson && "rotate-90")} />
-              {showJson ? "Hide JSON" : "Show JSON"}
-            </button>
-            {showJson && (
-              <button
-                type="button"
-                onClick={copy}
-                className="inline-flex items-center gap-1.5 rounded-md border border-gray-700 px-3 text-xs text-gray-300 transition-colors hover:bg-gray-800"
-              >
-                {copied ? <Check aria-hidden="true" className="h-3.5 w-3.5" /> : <Copy aria-hidden="true" className="h-3.5 w-3.5" />}
-                {copied ? "Copied" : "Copy JSON"}
-              </button>
-            )}
-          </div>
-        </div>
         {showJson && (
           <pre className="mt-2 max-h-[28rem] overflow-auto whitespace-pre-wrap rounded-md border border-gray-800 bg-gray-900 p-3 font-mono text-[11px] leading-relaxed text-gray-300">
             {highlightJson(json)}

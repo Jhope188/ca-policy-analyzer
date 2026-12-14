@@ -192,13 +192,16 @@ export function Card({
  */
 export function PageSummary({
   score,
+  lead,
   title,
   sub,
   stats,
   actions,
   children,
 }: {
-  score: number;
+  /** Score ring; or pass lead for a view without a score. */
+  score?: number;
+  lead?: React.ReactNode;
   title: React.ReactNode;
   sub?: React.ReactNode;
   stats?: readonly (readonly [string, number, string])[];
@@ -209,7 +212,7 @@ export function PageSummary({
     <Card className="space-y-3 p-3 sm:p-4">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <div className="flex min-w-0 max-w-xl items-center gap-3">
-          <ScoreRing score={score} size={64} />
+          {score !== undefined ? <ScoreRing score={score} size={64} /> : lead}
           <div className="min-w-0">
             <p className="text-sm font-semibold text-white">{title}</p>
             {sub && <div className="text-xs text-gray-500">{sub}</div>}

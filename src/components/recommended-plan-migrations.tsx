@@ -123,9 +123,10 @@ function RolloutPanel({ recommendation }: { recommendation: PlanMigrationRecomme
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="mx-4 mt-3 rounded-lg border border-gray-800 bg-gray-950/40">
+    <div className="min-w-0 flex-[1_1_20rem] rounded-lg border border-gray-800 bg-gray-950/40">
       <button
         type="button"
+        aria-expanded={open}
         onClick={() => setOpen(!open)}
         className="flex w-full flex-wrap items-center gap-2 p-2.5 text-left"
       >
@@ -194,11 +195,10 @@ function RecommendationCard({
       </button>
       {open && (
       <div className="border-t border-gray-800 pb-1">
-      {!recommendation.existingPlan && (
-        <div className="flex justify-end px-4 pt-3">
-          <CopyJsonButton recommendation={recommendation} />
-        </div>
-      )}
+      <div className="mx-4 mt-3 flex flex-wrap items-start gap-2">
+        <RolloutPanel recommendation={recommendation} />
+        {!recommendation.existingPlan && <CopyJsonButton recommendation={recommendation} />}
+      </div>
 
       {recommendation.existingPlan && (
         <div className="mx-4 mt-3 rounded-lg border border-indigo-500/30 bg-indigo-500/5 p-2.5 text-xs text-gray-300">
@@ -236,7 +236,6 @@ function RecommendationCard({
       )}
 
       <DuplicatesNotice recommendation={recommendation} />
-      <RolloutPanel recommendation={recommendation} />
 
       <div className="p-4">
         <PlanCard
