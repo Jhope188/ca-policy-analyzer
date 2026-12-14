@@ -1,6 +1,5 @@
-// Which policies would hit an app once its service principal exists. Verdict is
-// three-valued because firing also depends on user, device, platform, location
-// and risk, none of which follow from an appId.
+// Scope preview for a requested resource (or client ID when the resource is unknown).
+// This is not observed impact: user, device, location and risk must also match.
 // learn.microsoft.com/entra/identity/conditional-access/concept-conditional-access-cloud-apps
 
 import { ConditionalAccessPolicy, TenantContext } from "./graph-client";
@@ -187,16 +186,17 @@ export function evaluatePolicyImpact(
   const excluded = lower(apps.excludeApplications);
   if (excluded.has(appId)) {
     return notApplied(
-      "Policy excludes this app by ID - but the app has no service principal, " +
-        "so the exclusion protects nothing today and the app is outside the policy either way.",
-      { phantomExclusion: true }
+      "Policy excludes this resource by ID. This scope preview does not establish " +
+        "the exclusion's effect on historical sign-ins.",
+      { phantomExclusion: !context.servicePrincipals.has(appId) }
     );
   }
 
   // Filters match custom security attributes and are evaluated at token
   // issuance, so a brand-new service principal never matches an include filter.
   const filter = apps.applicationFilter;
-  if (filter?.mode === "include" && filter.rule) {
+  const resourceExists = context.servicePrincipals.has(appId);
+  if (filter?.mode === "include" && filter.rule && !resourceExists) {
     return notApplied(
       `Policy scopes to apps matching the attribute filter (${filter.rule}). ` +
         "A newly created service principal has no custom security attributes, so " +
@@ -210,8 +210,7 @@ export function evaluatePolicyImpact(
 
   if (included.has(appId)) {
     reasons.push(
-      "Policy already names this app by ID, but the app has no service principal - " +
-        "there is nothing for the policy to match today."
+      "Policy already names this requested resource by ID."
     );
   } else if (included.size === 0 || (included.size === 1 && included.has("none"))) {
     return notApplied("Policy targets no applications.");
@@ -233,11 +232,17 @@ export function evaluatePolicyImpact(
   }
 
   if (filter?.mode === "exclude" && filter.rule) {
+    if (resourceExists) verdict = "mayApply";
     reasons.push(
       `Policy excludes apps matching the attribute filter (${filter.rule}). ` +
-        "A new service principal has no custom security attributes, so it is not " +
-        "filtered out and stays in scope."
+        (resourceExists
+          ? "The resource's custom security attributes must be checked before confirming scope."
+          : "A new service principal has no custom security attributes, so it is not filtered out and stays in scope.")
     );
+  }
+  if (filter?.mode === "include" && filter.rule && resourceExists) {
+    verdict = "mayApply";
+    reasons.push(`The resource must match the attribute filter (${filter.rule}); its attributes were not collected.`);
   }
 
   const clientAppTypes = lower(policy.conditions.clientAppTypes);
@@ -336,4 +341,8 @@ export function evaluateAppImpact(
 
 export function wouldBlock(impact: PolicyAppImpact): boolean {
   return impact.state === "enabled" && impact.blocks && impact.verdict === "willApply";
+}
+
+export function couldBlock(impact: PolicyAppImpact): boolean {
+  return impact.blocks && impact.verdict !== "willNotApply";
 }

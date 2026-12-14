@@ -6,7 +6,7 @@ import {
   DiscoveredAppDetail,
   Severity,
 } from "@/lib/analyzer";
-import { PolicyAppImpact } from "@/lib/policy-app-impact";
+import { PolicyAppImpact, couldBlock } from "@/lib/policy-app-impact";
 import { buildCreateServicePrincipalsScript } from "@/lib/signin-app-gap";
 import { downloadText, Chips, SeverityBadge, Card } from "./ui-primitives";
 import {
@@ -255,9 +255,7 @@ const OBSERVED_RESULT_STYLES: Record<string, string> = {
 
 /** The only impact worth showing inline: what would actually block. */
 export function blockingPolicies(impact: PolicyAppImpact[]): PolicyAppImpact[] {
-  return impact.filter(
-    (i) => i.state === "enabled" && i.blocks && i.verdict !== "willNotApply"
-  );
+  return impact.filter(couldBlock);
 }
 
 /**
@@ -312,10 +310,16 @@ function DiscoveredAppRow({ app }: { app: DiscoveredAppDetail }) {
       >
         <ChevronRight aria-hidden="true" className={cn("h-3 w-3 text-gray-500 shrink-0 transition-transform", open && "rotate-90")} />
         <span className="min-w-0 flex-[1_1_8rem] text-xs font-medium text-gray-300">
-          {app.displayName}
+          <span className="block">{app.displayName}</span>
+          <span className="block break-all font-mono text-[10px] text-gray-500">{app.appId}</span>
+          <span className="block text-[10px] text-gray-500">
+            {app.observedBlocked ? "Observed CA block" : app.severity === "high"
+              ? "Potential block if enabled" : app.evidenceMissing
+                ? "Impact unverified" : "No confirmed CA block"}
+          </span>
         </span>
         <span className="text-[10px] text-gray-500 tabular-nums">
-          {app.signInCount.toLocaleString()} sign-ins
+          {app.signInCount.toLocaleString()} sign-ins (total)
         </span>
         <ExcludedAppBadge risk={app.severity} />
       </button>
@@ -326,7 +330,7 @@ function DiscoveredAppRow({ app }: { app: DiscoveredAppDetail }) {
 
           <div className="grid gap-2 sm:grid-cols-2">
             <MetaField label="Seen in" value={app.seenIn} />
-            <MetaField label="Last seen" value={app.lastSeen} />
+            <MetaField label="Evidence date" value={app.lastSeen} />
             <MetaField
               label="Signed in by"
               value={
@@ -338,7 +342,10 @@ function DiscoveredAppRow({ app }: { app: DiscoveredAppDetail }) {
             <MetaField label="From IP" value={app.ipAddress} />
             <MetaField label="Client app" value={app.clientAppUsed} />
             <MetaField label="Reached resource" value={app.resourceDisplayName} />
+            <MetaField label="Resource app ID" value={app.resourceId} />
             <MetaField label="CA status on that sign-in" value={app.conditionalAccessStatus} />
+            <MetaField label="Sign-in error code" value={app.errorCode} />
+            <MetaField label="Sign-in failure reason" value={app.failureReason} />
             <MetaField label="Request ID" value={app.requestId} />
           </div>
 
@@ -371,10 +378,10 @@ function DiscoveredAppRow({ app }: { app: DiscoveredAppDetail }) {
           {app.phantomExclusionPolicies.length > 0 && (
             <div className="rounded border border-red-500/30 bg-red-500/5 p-2">
               <p className="text-[11px] text-red-300">
-                Excluded by name in {app.phantomExclusionPolicies.length} policy(s) -{" "}
-                {app.phantomExclusionPolicies.join(", ")} - even though the app has
-                no service principal. The exclusion protects nothing today and
-                becomes live the moment the app is created.
+                Referenced by ID in {app.phantomExclusionPolicies.length} exclusion(s) -{" "}
+                {app.phantomExclusionPolicies.join(", ")} - but no service principal
+                was found for this client app ID. This is a configuration review,
+                not proof of blocked access or a CA bypass.
               </p>
             </div>
           )}
@@ -438,26 +445,31 @@ function DiscoveredAppRow({ app }: { app: DiscoveredAppDetail }) {
 
           <div className="space-y-1.5">
             <span className="text-[10px] font-medium uppercase text-gray-500">
-              After creating the service principal
+              Policy scope preview (not observed impact)
             </span>
+            {!app.resourceId && (
+              <p className="text-[11px] text-gray-500">
+                The requested resource ID is unavailable. This preview uses the
+                client app ID and cannot confirm resource coverage.
+              </p>
+            )}
             {blocking.length === 0 ? (
               <p className="text-[11px] text-gray-500">
-                No enabled policy would block this app.
+                No block policy matches this scope preview.
               </p>
             ) : (
               <>
                 <p className="text-[11px] text-red-300">
                   {blocking.length}{" "}
                   {blocking.length === 1 ? "policy" : "policies"} could
-                  potentially block access - sign-ins that work today may stop.
+                  potentially block access if enabled and all conditions match.
+                  This preview is not a recorded block.
                   {allBlockingViaAllApps && (
                     <>
                       {" "}
                       <span className="text-gray-500">
                         {blocking.length === 1 ? "It targets" : "They all target"}{" "}
-                        All cloud apps, so{" "}
-                        {blocking.length === 1 ? "it starts" : "they start"}{" "}
-                        applying the moment this app exists.
+                        All cloud apps.
                       </span>
                     </>
                   )}
@@ -469,6 +481,9 @@ function DiscoveredAppRow({ app }: { app: DiscoveredAppDetail }) {
                   >
                     <p className="text-xs font-medium text-gray-200">
                       {i.policyName}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-gray-500">
+                      Policy state: {i.state === "enabledForReportingButNotEnforced" ? "report-only" : i.state}
                     </p>
                     {i.verdict === "mayApply" && (
                       <p className="mt-0.5 text-[11px] text-gray-500">
@@ -517,17 +532,11 @@ function DiscoveredAppRow({ app }: { app: DiscoveredAppDetail }) {
 const APP_ROWS_BEFORE_FOLD = 8;
 
 const SEVERITY_GROUP_LABELS: Record<Severity, string> = {
-  critical: "Needs a decision first",
-  high: "Actively used, policies would apply",
+  critical: "Observed CA block",
+  high: "Potential block if enabled",
   medium: "Lower impact",
   low: "Lower impact",
-  // Two different paths land an app here: the evidence override (Conditional
-  // Access already evaluated it, so policy DOES reach it) and the fallback for
-  // an app no enabled policy would apply to. Those are opposites, so this label
-  // has to be neutral - "No policy would reach them" states the inverse of the
-  // truth for every app graded info by the evidence override. Which case a
-  // given app is stays visible in its own detail.
-  info: "No action needed",
+  info: "No confirmed CA block",
 };
 
 /** One severity tier: collapsed unless it is the worst, folded after a handful
@@ -605,9 +614,7 @@ export function DiscoveredAppsBlock({
 
   const stats = useMemo(() => {
     const blocking = apps.filter((a) =>
-      a.predictedImpact.some(
-        (i) => i.state === "enabled" && i.blocks && i.verdict === "willApply"
-      )
+      a.predictedImpact.some(couldBlock)
     ).length;
     const uncovered = apps.filter(
       (a) =>
@@ -615,7 +622,7 @@ export function DiscoveredAppsBlock({
           (i) => i.state === "enabled" && i.verdict !== "willNotApply"
         )
     ).length;
-    return { blocking, uncovered };
+    return { blocking, uncovered, observedBlocked: apps.filter((a) => a.observedBlocked).length };
   }, [apps]);
 
   const severityGroups = useMemo(() => {
@@ -662,32 +669,39 @@ export function DiscoveredAppsBlock({
             <div className="flex flex-wrap gap-x-4 gap-y-1">
               <span>
                 <strong className="text-base tabular-nums text-amber-200">
+                  {stats.observedBlocked}
+                </strong>{" "}
+                apps with observed CA blocks
+              </span>
+              <span>
+                <strong className="text-base tabular-nums text-amber-200">
                   {stats.blocking}
                 </strong>{" "}
-                could be blocked
+                potential block-policy matches
               </span>
               <span>
                 <strong className="text-base tabular-nums text-amber-200">
                   {stats.uncovered}
                 </strong>{" "}
-                still unreached
+                without an enabled scope match in the preview
               </span>
             </div>
             <p>
-              Creating a service principal makes the app visible to Entra ID, so
-              policies targeting <strong>All cloud apps</strong> apply to it
-              immediately. Run the script with{" "}
+              Missing a client service principal does not prove CA bypass.
+              Policies evaluate the <strong>requested resource</strong>, not
+              just the client app ID. Registration is optional; review scope
+              and business need first. Run the script with{" "}
               <code className="text-amber-100">-WhatIf</code> first and create in
               waves.
               {stats.blocking > 0 && (
                 <>
                   {" "}
                   The {stats.blocking} app{stats.blocking === 1 ? "" : "s"} a
-                  block policy would catch{" "}
+                  block policy could affect{" "}
                   {stats.blocking === 1 ? "is" : "are"} marked{" "}
-                  <code className="text-amber-100">BLOCKED BY</code> in the
-                  script - add an exclusion or set that policy to report-only
-                  first, or delete those lines to leave them for later.
+                  <code className="text-amber-100">POTENTIAL BLOCK</code> in the
+                  script. These are predictions, not observed denials; verify
+                  all conditions, or remove those lines to leave them for later.
                 </>
               )}
             </p>

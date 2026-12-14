@@ -489,6 +489,7 @@ function normalizeSignInApps(
     const userPrincipalName = str("userPrincipalName", "userDisplayName");
     const seenIn = str("seenIn");
     const eventType = resolveSignInEventType(str("signInEventType") ?? seenIn);
+    const status = toRecord(record.status);
 
     apps.push({
       appId,
@@ -501,8 +502,14 @@ function normalizeSignInApps(
       userPrincipalName,
       ipAddress: str("ipAddress"),
       clientAppUsed: str("clientAppUsed"),
+      resourceId: str("resourceId"),
       resourceDisplayName: str("resourceDisplayName"),
       conditionalAccessStatus: str("conditionalAccessStatus"),
+      errorCode: typeof record.errorCode === "number" ? record.errorCode
+        : typeof status.errorCode === "number" ? status.errorCode : undefined,
+      failureReason: str("failureReason") ?? (
+        typeof status.failureReason === "string" ? status.failureReason : undefined
+      ),
       appliedPolicies: appliedPolicies?.length ? appliedPolicies : undefined,
       isWorkloadIdentity:
         eventType === "servicePrincipal" ||

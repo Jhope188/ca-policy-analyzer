@@ -60,6 +60,24 @@ const payload = JSON.parse(
 const ctx = buildTenantContextFromOfflineExport(payload);
 const gap = analyzeSignInAppGap(ctx);
 
+function analyzeAppEvidence(
+  fields: Record<string, unknown>,
+  policies: ConditionalAccessPolicy[] = ctx.policies
+) {
+  return analyzeSignInAppGap(buildTenantContextFromOfflineExport({
+    ...payload,
+    conditionalAccessPolicies: policies,
+    signInApps: [{
+      appId: "99999999-1111-2222-3333-444444444444",
+      signInCount: 1,
+      createdDateTime: "2026-12-01T10:00:00Z",
+      userPrincipalName: "fixture@example.com",
+      clientAppUsed: "Browser",
+      ...fields,
+    }],
+  }));
+}
+
 const findingsHtml = renderToString(
   React.createElement(FindingsList, {
     findings: gap.findings,
@@ -127,6 +145,121 @@ const breakGlassFindings = breakGlassResult.findings.filter(
 );
 
 const checks: Array<[string, () => void]> = [
+  [
+    "successful notApplied sign-ins stay informational even for catalog matches and stale exclusions",
+    () => {
+      const result = analyzeAppEvidence({
+        appId: "04b07795-8ddb-461a-bbee-02f9e1bf7b46",
+        appDisplayName: "Tenant sign-in name",
+        conditionalAccessStatus: "notApplied",
+        status: { errorCode: 0 },
+      });
+      assert.equal(result.apps[0].severity, "info");
+      assert.equal(result.apps[0].displayName, "Tenant sign-in name");
+      assert.equal(result.apps[0].errorCode, 0);
+      assert.equal(result.apps[0].observedBlocked, false);
+      assert.match(result.apps[0].evidenceNote ?? "", /error code 0 \(successful\)/);
+      assert.ok(result.apps[0].bypassNote);
+      assert.ok(result.apps[0].phantomExclusionPolicies.length);
+      assert.ok(result.findings.every((finding) => finding.severity === "info"));
+    },
+  ],
+  [
+    "Critical requires a recorded CA denial rather than a scope prediction",
+    () => {
+      const fields = {
+        conditionalAccessStatus: "failure",
+        status: { errorCode: 53003, failureReason: "Blocked by Conditional Access" },
+        appliedConditionalAccessPolicies: [{ id: "recorded-policy", result: "failure" }],
+      };
+      const blocked = analyzeAppEvidence(fields, []);
+      assert.equal(blocked.apps[0].severity, "critical");
+      assert.equal(blocked.summary.observedBlocked, 1);
+      assert.equal(blocked.apps[0].failureReason, "Blocked by Conditional Access");
+      assert.equal(blocked.apps[0].predictedImpact.length, 0);
+      for (const changed of [
+        { status: { errorCode: 0 } },
+        { status: { errorCode: 50076 } },
+        { status: {} },
+        { conditionalAccessStatus: "notApplied" },
+        { appliedConditionalAccessPolicies: undefined },
+        { createdDateTime: undefined },
+      ]) {
+        const result = analyzeAppEvidence({ ...fields, ...changed }, []);
+        assert.equal(result.apps[0].severity, "info");
+        assert.equal(result.summary.observedBlocked, 0);
+      }
+    },
+  ],
+  [
+    "report-only failure is High without claiming an enforced denial",
+    () => {
+      const result = analyzeAppEvidence({
+        conditionalAccessStatus: "notApplied",
+        status: { errorCode: 0 },
+        appliedConditionalAccessPolicies: [{ id: "recorded-policy", result: "reportOnlyFailure" }],
+      }, []);
+      assert.equal(result.apps[0].severity, "high");
+      assert.equal(result.apps[0].observedBlocked, false);
+      assert.match(result.apps[0].evidenceNote ?? "", /did not enforce/);
+    },
+  ],
+  [
+    "inactive block-policy scope is High while an enabled prediction alone is informational",
+    () => {
+      const blockPolicy = {
+        ...ctx.policies[0],
+        grantControls: { operator: "OR" as const, builtInControls: ["block"], customAuthenticationFactors: [], termsOfUse: [] },
+      };
+      for (const state of ["enabled", "disabled", "enabledForReportingButNotEnforced"] as const) {
+        const result = analyzeAppEvidence({
+          conditionalAccessStatus: "notApplied",
+          status: { errorCode: 0 },
+          resourceId: "00000003-0000-0000-c000-000000000000",
+        }, [{ ...blockPolicy, state }]);
+        assert.equal(result.apps[0].severity, state === "enabled" ? "info" : "high");
+        assert.equal(result.summary.observedBlocked, 0);
+        assert.equal(blockingPolicies(result.apps[0].predictedImpact).length, 1);
+      }
+    },
+  ],
+  [
+    "the scope preview targets the reached resource rather than conflating it with the client",
+    () => {
+      const resourceId = "00000003-0000-0000-c000-000000000000";
+      const source = {
+        ...ctx.policies[0],
+        conditions: {
+          ...ctx.policies[0].conditions,
+          applications: { ...ctx.policies[0].conditions.applications, includeApplications: [resourceId] },
+        },
+      };
+      const result = analyzeAppEvidence({
+        resourceId,
+        resourceDisplayName: "Microsoft Graph",
+        conditionalAccessStatus: "success",
+        status: { errorCode: 0 },
+      }, [source]);
+      assert.equal(result.apps[0].predictedImpact[0].verdict, "willApply");
+      assert.equal(result.apps[0].resourceId, resourceId);
+      assert.equal(result.apps[0].severity, "info");
+    },
+  ],
+  [
+    "missing detailed evidence remains explicitly unverified despite block predictions",
+    () => {
+      const result = analyzeAppEvidence({
+        appId: "04b07795-8ddb-461a-bbee-02f9e1bf7b46",
+        createdDateTime: undefined,
+      });
+      assert.equal(result.apps[0].severity, "info");
+      assert.match(result.apps[0].evidenceNote ?? "", /Impact unverified/);
+      const rendered = text(renderToString(React.createElement(DiscoveredAppsBlock, { apps: result.apps })));
+      assert.ok(rendered.includes(result.apps[0].appId), "full IDs must be visible without expanding a row");
+      assert.ok(rendered.includes("Impact unverified"));
+      assert.ok(!rendered.includes("No action needed"));
+    },
+  ],
   [
     "MS Learn empty state limits its claim to implemented checks and available evidence",
     () => {
@@ -541,11 +674,11 @@ const checks: Array<[string, () => void]> = [
     },
   ],
   [
-    "severities are graded from the impact analysis",
+    "legacy evidence without a confirmed denial is informational",
     () => {
       const byName = Object.fromEntries(gap.apps.map((a) => [a.displayName, a]));
-      assert.equal(byName["Microsoft Azure CLI"].severity, "critical");
-      assert.equal(byName["Microsoft Office"].severity, "critical");
+      assert.equal(byName["Microsoft Azure CLI"].severity, "info");
+      assert.equal(byName["Microsoft Office"].severity, "info");
       assert.equal(byName["Unknown app"].severity, "info");
       assert.equal(byName["Unknown app"].isWorkloadIdentity, true);
       assert.equal(byName["Unknown app"].seenIn, "Service principal");
@@ -599,9 +732,10 @@ const checks: Array<[string, () => void]> = [
     "banner counts match the analyzer summary exactly",
     () => {
       assert.equal(gap.summary.wouldBlock, 1);
-      assert.match(blockText, /1 could be blocked/);
+      assert.match(blockText, /1 potential block-policy matches/);
+      assert.match(blockText, /0 apps with observed CA blocks/);
       assert.equal(gap.summary.stillUncovered, 1);
-      assert.match(blockText, /1 still unreached/);
+      assert.match(blockText, /1 without an enabled scope match in the preview/);
       assert.ok(!blockText.includes("controls enforced"));
     },
   ],
@@ -615,11 +749,14 @@ const checks: Array<[string, () => void]> = [
   [
     "worst severity tier open, lower tiers collapsed",
     () => {
-      assert.ok(blockText.includes("Needs a decision first"));
-      assert.ok(blockText.includes("Microsoft Azure CLI"), "critical tier open");
+      const tiered = text(renderToString(React.createElement(DiscoveredAppsBlock, {
+        apps: [{ ...gap.apps[0], severity: "critical", observedBlocked: true }, gap.apps[2]],
+      })));
+      assert.ok(tiered.includes("Observed CA block"));
+      assert.ok(tiered.includes("Microsoft Azure CLI"), "critical tier open");
       assert.ok(
-        !blockText.includes("Unknown app"),
-        "the medium tier must start collapsed"
+        !tiered.includes("Unknown app"),
+        "the info tier must start collapsed"
       );
     },
   ],
@@ -666,12 +803,12 @@ const checks: Array<[string, () => void]> = [
       assert.ok(!/continue\s*$/m.test(script.split("foreach")[0] ?? ""));
 
       const blockedEntry = entries.find((e) => e.includes("Azure CLI"));
-      assert.match(blockedEntry ?? "", /# BLOCKED BY: Fixture - Block legacy auth/);
+      assert.match(blockedEntry ?? "", /# POTENTIAL BLOCK: Fixture - Block legacy auth/);
       assert.equal(
-        entries.filter((e) => e.includes("BLOCKED BY")).length,
+        entries.filter((e) => e.includes("POTENTIAL BLOCK")).length,
         gap.summary.wouldBlock
       );
-      assert.ok(blockText.includes("BLOCKED BY"));
+      assert.ok(blockText.includes("POTENTIAL BLOCK"));
       assert.ok(script.includes("-WhatIf"));
     },
   ],
@@ -728,7 +865,6 @@ const checks: Array<[string, () => void]> = [
       for (const gone of [
         "Would enforce controls",
         "Might apply",
-        "Report-only",
         "No effect",
         "Conditions not satisfied",
       ]) {
@@ -780,10 +916,10 @@ const checks: Array<[string, () => void]> = [
       for (const entry of entries) {
         assert.match(
           entry,
-          /^\s+@\{ AppId = '[^']+'; Name = '.*' \}(   # BLOCKED BY: .+)?$/
+          /^\s+@\{ AppId = '[^']+'; Name = '.*' \}(   # POTENTIAL BLOCK: .+)?$/
         );
       }
-      assert.match(script, /# BLOCKED BY: /);
+      assert.match(script, /# POTENTIAL BLOCK: /);
     },
   ],
   [

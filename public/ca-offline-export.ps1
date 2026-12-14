@@ -241,7 +241,7 @@ if ($namesIncomplete) { $unavailable.Add('some directory object names') }
 Write-Done "$($directoryObjects.Count) of $($objectIds.Count) referenced objects resolved"
 
 # --- Apps that sign in without a service principal --------------------------
-# Such an app cannot be selected in a CA policy, so it sits outside every policy.
+# A missing client principal does not prove CA bypass; CA evaluates requested resources.
 # One row per app over the last 30 days, diffed against the service principals.
 # $null (not an empty list) tells the analyzer the check was not run.
 $signInApps = $null
@@ -264,7 +264,7 @@ if ($SkipSignInLogs) {
         foreach ($sp in $servicePrincipals) { if ($sp['appId']) { [void]$spAppIds.Add($sp['appId']) } }
         $startIso = (Get-Date).ToUniversalTime().AddDays(-30).ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
         $select = 'id,createdDateTime,userPrincipalName,ipAddress,appDisplayName,clientAppUsed,' +
-            'resourceDisplayName,conditionalAccessStatus,appliedConditionalAccessPolicies'
+            'resourceId,resourceDisplayName,status,conditionalAccessStatus,appliedConditionalAccessPolicies'
         $unregistered = @($appSummary | Where-Object { $_['appId'] -and -not $spAppIds.Contains($_['appId']) })
         $list = [System.Collections.Generic.List[object]]::new()
         $n = 0
@@ -286,17 +286,32 @@ if ($SkipSignInLogs) {
                 }
             }
             if (-not $evidence) { $evidence = @{} }
+            $appName = $evidence['appDisplayName']
+            if (-not $appName) {
+                $appFilter = [uri]::EscapeDataString("appId eq '$($row['appId'])'")
+                $registration = Invoke-Optional "App name for $($row['appId'])" {
+                    @((Invoke-GraphGet "$v1/applications?`$filter=$appFilter&`$select=appId,displayName&`$top=1")['value']) |
+                        Where-Object { $_ } | Select-Object -First 1
+                } $null
+                if ($registration -and $registration['appId'] -eq $row['appId']) {
+                    $appName = $registration['displayName']
+                } elseif ($registration) {
+                    Write-Warning "App-name lookup returned a different app ID for $($row['appId']); leaving the name unresolved."
+                }
+            }
             $list.Add([ordered]@{
                     appId                            = $row['appId']
                     signInCount                      = $row['signInCount']
                     signInEventType                  = $eventType
-                    displayName                      = $evidence['appDisplayName']
+                    displayName                      = $appName
                     lastSeen                         = $evidence['createdDateTime']
                     requestId                        = $evidence['id']
                     userPrincipalName                = $evidence['userPrincipalName']
                     ipAddress                        = $evidence['ipAddress']
                     clientAppUsed                    = $evidence['clientAppUsed']
+                    resourceId                       = $evidence['resourceId']
                     resourceDisplayName              = $evidence['resourceDisplayName']
+                    status                           = $evidence['status']
                     conditionalAccessStatus          = $evidence['conditionalAccessStatus']
                     appliedConditionalAccessPolicies = $evidence['appliedConditionalAccessPolicies']
                 })

@@ -94,6 +94,30 @@ const userApp: ObservedAppSignIn = {
 
 const checks: Array<[string, () => void]> = [
   [
+    "registered resources do not look phantom and attribute filters remain unverified",
+    () => {
+      const source = {
+        ...context,
+        servicePrincipals: new Map([[TARGET_APP, { id: "resource-principal", appId: TARGET_APP, displayName: "Resource", servicePrincipalType: "Application" }]]),
+      };
+      const excluded = evaluatePolicyImpact(
+        policy({ applications: { excludeApplications: [TARGET_APP] } }),
+        userApp,
+        source
+      );
+      assert.equal(excluded.verdict, "willNotApply");
+      assert.equal(excluded.phantomExclusion, false);
+      for (const mode of ["include", "exclude"]) {
+        const filtered = evaluatePolicyImpact(
+          policy({ applications: { applicationFilter: { mode, rule: "CustomSecurityAttribute.Set_Tag -eq 'x'" } } }),
+          userApp,
+          source
+        );
+        assert.equal(filtered.verdict, "mayApply");
+      }
+    },
+  ],
+  [
     "All resources + all users => willApply",
     () => {
       const r = evaluatePolicyImpact(policy(), userApp, context);
@@ -131,7 +155,7 @@ const checks: Array<[string, () => void]> = [
   ],
 
   [
-    "explicit inclusion of a non-existent app => willApply",
+    "explicit resource inclusion => willApply",
     () => {
       const r = evaluatePolicyImpact(
         policy({ applications: { includeApplications: [TARGET_APP] } }),
@@ -139,7 +163,7 @@ const checks: Array<[string, () => void]> = [
         context
       );
       assert.equal(r.verdict, "willApply");
-      assert.match(r.reasons[0], /already names this app by ID/);
+      assert.match(r.reasons[0], /already names this requested resource by ID/);
     },
   ],
 

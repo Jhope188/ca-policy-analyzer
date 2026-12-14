@@ -302,11 +302,117 @@ async function checkEvidenceTimeout() {
   }
 }
 
+async function checkSharedAppEvidence() {
+  const originalFetch = globalThis.fetch;
+  const appIds = Array.from({ length: 61 }, (_, i) =>
+    `aaaaaaaa-aaaa-aaaa-aaaa-${String(i).padStart(12, "0")}`
+  );
+  const calls: string[] = [];
+  let signInPages = 0;
+  globalThis.fetch = async (input) => {
+    const url = new URL(input instanceof Request ? input.url : input.toString());
+    calls.push(url.pathname);
+    if (url.pathname.endsWith("/signInEventsAppSummary")) {
+      return new Response(JSON.stringify({
+        value: appIds.map((appId) => ({ appId, signInCount: 3 })),
+      }), { headers: { "content-type": "application/json" } });
+    }
+    assert.ok(url.pathname.endsWith("/signIns"), "shared names must not need extra directory calls");
+    const select = url.searchParams.get("$select") ?? "";
+    for (const field of ["appId", "appDisplayName", "resourceId", "status"]) assert.ok(select.includes(field));
+    signInPages++;
+    assert.ok(signInPages <= 2, "shared evidence must avoid per-app probes beyond the lookup cap");
+    const rows = appIds.map((appId, i) => ({
+      appId,
+      appDisplayName: `Tenant log app ${i}`,
+      id: `recent-${i}`,
+      createdDateTime: "2026-12-12T12:00:00Z",
+      signInEventTypes: ["interactiveUser"],
+      conditionalAccessStatus: "notApplied",
+      status: { errorCode: 0 },
+      appliedConditionalAccessPolicies: [],
+    }));
+    return new Response(JSON.stringify({
+      value: signInPages === 1 ? [
+        ...rows,
+        {
+          ...rows[0],
+          id: "older-block",
+          createdDateTime: "2026-12-11T12:00:00Z",
+          conditionalAccessStatus: "failure",
+          resourceId: "00000003-0000-0000-c000-000000000000",
+          status: { errorCode: 53003 },
+          appliedConditionalAccessPolicies: [{ id: "historical-policy", result: "failure" }],
+        },
+        ...[0, 1].map((i) => ({
+          ...rows[i],
+          id: `older-report-only-${i}`,
+          createdDateTime: "2026-12-11T13:00:00Z",
+          appliedConditionalAccessPolicies: [{ id: "report-only-policy", result: "reportOnlyFailure" }],
+        })),
+      ] : [],
+    }), { headers: { "content-type": "application/json" } });
+  };
+  try {
+    const client = Client.init({ authProvider: (done) => done(null, "test-token") });
+    const scan = await fetchPolicySignInMatches(client, []);
+    const result = await fetchUnregisteredSignInApps(client, new Map(), scan.appEvidence);
+    assert.equal(result.apps.length, 61);
+    assert.equal(result.evidenceCapped, 0);
+    assert.equal(result.apps[60].displayName, "Tenant log app 60");
+    assert.equal(result.apps[0].requestId, "older-block");
+    assert.equal(result.apps[0].errorCode, 53003);
+    assert.equal(result.apps[0].signInCount, 3);
+    assert.equal(result.apps[0].resourceId, "00000003-0000-0000-c000-000000000000");
+    assert.equal(result.apps[1].requestId, "older-report-only-1");
+    assert.equal(result.apps[1].appliedPolicies?.[0].result, "reportOnlyFailure");
+    assert.equal(calls.length, 3);
+    console.log("  ok   shared evidence resolves 61 app names and preserves CA blocks before report-only failures before successes");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+}
+
+async function checkTenantAppNameFallback() {
+  const originalFetch = globalThis.fetch;
+  const appId = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
+  let lookups = 0;
+  globalThis.fetch = async (input) => {
+    const url = new URL(input instanceof Request ? input.url : input.toString());
+    let value: unknown[] = [];
+    if (url.pathname.endsWith("/signInEventsAppSummary")) {
+      value = [{ appId, signInCount: 2 }];
+    } else if (url.pathname.endsWith("/applications")) {
+      lookups++;
+      assert.equal(url.searchParams.get("$filter"), `appId eq '${appId}'`);
+      value = [{ appId, displayName: "Tenant registration name" }];
+    } else {
+      assert.ok(url.pathname.endsWith("/signIns"));
+      assert.ok(url.searchParams.get("$select")?.includes("status"));
+    }
+    return new Response(JSON.stringify({ value }), { headers: { "content-type": "application/json" } });
+  };
+  try {
+    const client = Client.init({ authProvider: (done) => done(null, "test-token") });
+    const result = await fetchUnregisteredSignInApps(client, new Map());
+    assert.equal(lookups, 1);
+    assert.equal(result.apps[0].displayName, "Tenant registration name");
+    assert.equal(result.apps[0].appId, appId);
+    assert.equal(result.apps[0].lastSeen, undefined);
+    assert.equal(result.evidenceCapped, 1);
+    console.log("  ok   tenant app IDs resolve names without manufacturing sign-in evidence");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+}
+
 checkSignInPagination()
   .then(checkSevenDayPriorityAndBoundary)
   .then(checkIncompleteWindows)
   .then(checkBeyondFiveHundredRows)
-  .then(checkEvidenceTimeout).catch((error) => {
+  .then(checkEvidenceTimeout)
+  .then(checkSharedAppEvidence)
+  .then(checkTenantAppNameFallback).catch((error) => {
   console.error("  FAIL sign-in scan retry", error);
   process.exitCode = 1;
 });

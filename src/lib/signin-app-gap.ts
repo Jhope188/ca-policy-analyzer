@@ -1,12 +1,12 @@
 // Discovered apps -> findings + a PowerShell script to register them. Pure and
 // synchronous; every Graph call already happened during context load.
 
-import { TenantContext, UnregisteredSignInApp } from "./graph-client";
+import { TenantContext, UnregisteredSignInApp, isConfirmedCaBlock } from "./graph-client";
 import { DiscoveredAppDetail, Finding, Severity } from "./analyzer";
 import {
   PolicyAppImpact,
   evaluateAppImpact,
-  wouldBlock,
+  couldBlock,
 } from "./policy-app-impact";
 import { TemplateAnalysisResult } from "./template-matcher";
 import { APP_DESCRIPTION_MAP } from "@/data/app-descriptions";
@@ -18,6 +18,7 @@ export const SIGNIN_APP_GAP_CATEGORY = "Missing Service Principals";
 
 export interface SignInAppGapSummary {
   total: number;
+  observedBlocked: number;
   wouldBlock: number;
   wouldEnforce: number;
   mayApply: number;
@@ -55,7 +56,7 @@ function nextGapFindingId(): string {
 // ─── Name resolution ─────────────────────────────────────────────────────────
 
 function resolveDisplayName(app: UnregisteredSignInApp): string {
-  if (app.displayName) return app.displayName;
+  if (app.displayName?.trim()) return app.displayName.trim();
   const id = app.appId.toLowerCase();
   return (
     APP_DESCRIPTION_MAP.get(id)?.displayName ??
@@ -125,103 +126,47 @@ function buildBaselineNote(
 
 // ─── Severity ────────────────────────────────────────────────────────────────
 
-/**
- * Splits Graph's comma-separated `conditionsNotSatisfied`/`conditionsSatisfied`
- * enum string (e.g. "application,users") into its members.
- */
-function splitConditions(value: string | undefined): string[] {
-  return (value ?? "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
-}
-
-/**
- * A predicted "would block" is worst-case future-state reasoning - it says
- * nothing about whether Conditional Access already reaches this app today.
- * Two evidence fields, already collected for every enriched app, often
- * contradict it:
- *
- *  - `conditionalAccessStatus` is Entra's own verdict for the newest sampled
- *    sign-in. `success`/`failure` means at least one policy evaluated this
- *    exact sign-in - the app is demonstrably in scope, whatever the
- *    prediction says about a hypothetical future service principal.
- *  - `observedPolicies` (from `appliedConditionalAccessPolicies`) records,
- *    per policy, which conditions were NOT satisfied. If a policy came close
- *    only on the `users` condition (the sampled sign-in's account was
- *    excluded) and never on `application`, that's an excluded user, not an
- *    app-targeting gap - a materially smaller finding than "this app sits
- *    outside every policy".
- *
- * Only consulted for a *predicted* block - if nothing predicts a block, this
- * is never called, and no other severity tier is affected.
- * See: https://github.com/Jhope188/ca-policy-analyzer/issues/35
- */
-function evidenceOverrideForPredictedBlock(
-  app: UnregisteredSignInApp
-): { severity: Severity; note: string } | undefined {
-  if (app.conditionalAccessStatus === "success" || app.conditionalAccessStatus === "failure") {
-    return {
-      severity: "info",
-      note:
-        `This app's own evidence contradicts the prediction: the sampled sign-in recorded ` +
-        `conditionalAccessStatus "${app.conditionalAccessStatus}", meaning Conditional Access ` +
-        "already evaluated it and reached a verdict. The app is in scope today, regardless of " +
-        "what a hypothetical future service principal would predict.",
-    };
-  }
-
-  const applied = app.appliedPolicies;
-  if (!applied || applied.length === 0) {
-    // No evidence row at all - can't say anything about coverage either way,
-    // so the prediction stands unchanged.
-    return undefined;
-  }
-
-  const matchedAppExcludedUser = applied.some((p) => {
-    const notSatisfied = splitConditions(p.conditionsNotSatisfied);
-    return notSatisfied.includes("users") && !notSatisfied.includes("application");
-  });
-  if (matchedAppExcludedUser) {
-    return {
-      severity: "low",
-      note:
-        "This app's evidence shows at least one policy's application/resource condition was " +
-        "satisfied on the sampled sign-in - only the user condition was not, meaning that " +
-        "specific account was excluded. That's a narrower gap than an app unreachable by any " +
-        "policy; review the exclusion rather than treating this as a full app-targeting gap.",
-    };
-  }
-
-  // Every policy that evaluated this app missed on the application condition
-  // itself (or there's no conflicting evidence) - the prediction stands.
-  return undefined;
-}
-
 function gradeApp(
   app: UnregisteredSignInApp,
-  impact: PolicyAppImpact[],
-  bypassNote: string | undefined,
-  phantomExclusionPolicies: string[]
+  impact: PolicyAppImpact[]
 ): { severity: Severity; evidenceNote?: string } {
-  if (bypassNote) return { severity: "critical" };
-  if (phantomExclusionPolicies.length > 0) return { severity: "critical" };
-
-  if (impact.some(wouldBlock)) {
-    const override = evidenceOverrideForPredictedBlock(app);
-    if (override) return { severity: override.severity, evidenceNote: override.note };
-    return { severity: "critical" };
+  if (isConfirmedCaBlock(app)) {
+    return {
+      severity: "critical",
+      evidenceNote: `Observed CA block: the evidence sign-in recorded Conditional Access failure, ` +
+        `error ${app.errorCode}, and a failed CA policy. Review the recorded policy and reached resource.`,
+    };
   }
-
-  const enabledWillApply = impact.some(
-    (i) => i.state === "enabled" && i.verdict === "willApply"
-  );
-  if (app.seenIn === "Interactive" && enabledWillApply) return { severity: "high" };
-  if (enabledWillApply) return { severity: "medium" };
-  if (impact.some((i) => i.state === "enabled" && i.verdict === "mayApply")) {
-    return { severity: "medium" };
+  if (app.lastSeen && app.appliedPolicies?.some((policy) => policy.result === "reportOnlyFailure")) {
+    return {
+      severity: "high",
+      evidenceNote: "Potential future block: a policy recorded reportOnlyFailure on this sign-in. " +
+        "It did not enforce that denial; enabling the policy could block equivalent sign-ins.",
+    };
   }
-  return { severity: "info" };
+  if (app.lastSeen && impact.some((i) =>
+    (i.state === "disabled" || i.state === "enabledForReportingButNotEnforced") &&
+    i.blocks && i.verdict === "willApply"
+  )) {
+    return {
+      severity: "high",
+      evidenceNote: "Potential future block: an inactive block policy matches the scope preview. " +
+        "No CA block is confirmed in the collected evidence. Enabling the policy could block access " +
+        "if its user, device, location and risk conditions also match.",
+    };
+  }
+  return {
+    severity: "info",
+    evidenceNote: !app.lastSeen
+      ? "Impact unverified: no detailed sign-in event was retrieved. Counts and policy predictions " +
+        "do not establish a CA block."
+      : app.errorCode === 0
+        ? `No observed block on this evidence sign-in: error code 0 (successful), ` +
+          `Conditional Access ${app.conditionalAccessStatus ?? "status unavailable"}. ` +
+          "Missing a service principal does not prove an enforcement gap. Other sign-ins may differ."
+        : "No confirmed CA block in the collected evidence. A missing principal, catalog match, " +
+          "policy prediction or unsuccessful sign-in alone does not prove CA blocked access.",
+  };
 }
 
 function highestSeverity(apps: DiscoveredAppDetail[]): Severity {
@@ -253,10 +198,9 @@ export function analyzeSignInAppGap(
           title: "Sign-in log scan for unregistered service principals was not available",
           description:
             "This check compares the apps in your sign-in logs against the service principals " +
-            "in your tenant. An app with no service principal cannot be selected in a Conditional " +
-            "Access policy at all - it can be neither included nor excluded - so it sits outside " +
-            "your policies without appearing anywhere as a gap. No sign-in data was available " +
-            "for this run.",
+            "in your tenant. Missing a client app's service principal does not prove its sign-ins " +
+            "bypass Conditional Access: policies evaluate the resources it requests. No sign-in " +
+            "data was available for this run.",
           recommendation:
             "For a live tenant connection, switch the \"Scan sign-in logs\" option on and re-scan. " +
             "It needs AuditLog.Read.All (admin consent) and Entra ID P1 or higher, since sign-in " +
@@ -268,6 +212,7 @@ export function analyzeSignInAppGap(
       apps: [],
       summary: {
         total: 0,
+        observedBlocked: 0,
         wouldBlock: 0,
         wouldEnforce: 0,
         mayApply: 0,
@@ -297,7 +242,7 @@ export function analyzeSignInAppGap(
   const apps: DiscoveredAppDetail[] = scan.apps.map((app) => {
     const impact = evaluateAppImpact(
       {
-        appId: app.appId,
+        appId: app.resourceId ?? app.appId,
         clientAppUsed: app.clientAppUsed,
         userPrincipalName: app.userPrincipalName,
         isWorkloadIdentity: app.isWorkloadIdentity,
@@ -305,11 +250,12 @@ export function analyzeSignInAppGap(
       context
     );
 
-    const phantomExclusionPolicies = impact
-      .filter((i) => i.phantomExclusion)
-      .map((i) => i.policyName);
+    const phantomExclusionPolicies = context.policies
+      .filter((policy) => policy.conditions.applications.excludeApplications
+        .some((id) => id.toLowerCase() === app.appId.toLowerCase()))
+      .map((policy) => policy.displayName);
     const bypassNote = buildBypassNote(app.appId);
-    const grade = gradeApp(app, impact, bypassNote, phantomExclusionPolicies);
+    const grade = gradeApp(app, impact);
 
     return {
       appId: app.appId,
@@ -321,8 +267,12 @@ export function analyzeSignInAppGap(
       userPrincipalName: app.userPrincipalName,
       ipAddress: app.ipAddress,
       clientAppUsed: app.clientAppUsed,
+      resourceId: app.resourceId,
       resourceDisplayName: app.resourceDisplayName,
       conditionalAccessStatus: app.conditionalAccessStatus,
+      errorCode: app.errorCode,
+      failureReason: app.failureReason,
+      observedBlocked: isConfirmedCaBlock(app),
       isWorkloadIdentity: app.isWorkloadIdentity,
       logQueryUrl: app.logQueryUrl,
       observedPolicies: app.appliedPolicies,
@@ -341,7 +291,8 @@ export function analyzeSignInAppGap(
 
   const summary: SignInAppGapSummary = {
     total: apps.length,
-    wouldBlock: apps.filter((a) => a.predictedImpact.some(wouldBlock)).length,
+    observedBlocked: apps.filter((a) => a.observedBlocked).length,
+    wouldBlock: apps.filter((a) => a.predictedImpact.some(couldBlock)).length,
     wouldEnforce: apps.filter((a) =>
       a.predictedImpact.some(
         (i) => i.state === "enabled" && i.verdict === "willApply" && !i.blocks
@@ -380,8 +331,8 @@ export function analyzeSignInAppGap(
     }
     if (summary.stillUncovered > 0) {
       notes.push(
-        `${summary.stillUncovered} of these apps would still not be reached by any enabled policy ` +
-          "even after you create the service principal - check whether a policy targeting All resources exists."
+        `${summary.stillUncovered} app(s) have no enabled policy scope match in the preview. ` +
+          "This prediction is not proof of an observed coverage gap."
       );
     }
 
@@ -394,13 +345,12 @@ export function analyzeSignInAppGap(
       title: `${apps.length} enterprise app(s) signed in over the last 30 days but have no service principal`,
       description:
         `${apps.length} app(s) signed in over the last 30 days with no service principal in this ` +
-        "tenant. Without one they are absent from the Conditional Access app picker: you cannot " +
-        "target them in a policy, and you cannot exclude them from one either. App protection " +
-        "policies and Global Secure Access cannot reach them at all. " +
+        "tenant. The client app ID and reached resource are distinct: missing a client principal " +
+        "does not prove its resource requests bypass CA. Critical means a recorded CA block; High " +
+        "means potential impact from an inactive policy; Info means no confirmed block in the evidence. " +
         notes.join(" "),
       recommendation:
-        "Check each app against its impact preview, then create the missing service principals " +
-        "with the generated script.",
+        "Review the app ID, recorded resource and sign-in outcome before deciding whether registration is needed. The generated registration script is optional.",
       relatedIds: apps.map((a) => a.appId),
       discoveredApps: apps,
     });
@@ -412,18 +362,17 @@ export function analyzeSignInAppGap(
       id: nextGapFindingId(),
       policyId: "tenant-wide",
       policyName: "Tenant-Wide Analysis",
-      severity: "critical",
+      severity: highestSeverity(bypassApps),
       category: SIGNIN_APP_GAP_CATEGORY,
       title: `${bypassApps.length} of the unregistered service principal(s) are documented Conditional Access bypass apps`,
       description:
         `${bypassApps.map((a) => a.displayName).join(", ")} - these are in the known CA-bypass or ` +
-        "FOCI token-sharing databases and have no service principal in this tenant. That is the worst " +
-        "combination: the app is a documented route around Conditional Access, and you currently cannot " +
-        "write a policy that names it. Full detail for each is in the app list above.",
+        "FOCI token-sharing databases and have no service principal in this tenant. A catalog match " +
+        "alone does not establish exploitation, a CA bypass or blocked sign-ins in this tenant. " +
+        "Recorded impact and full app IDs are in the app list above.",
       recommendation:
-        "Create the service principal for each of these first so the app becomes targetable, then " +
-        "confirm it is covered by a policy that requires phishing-resistant MFA or blocks the app " +
-        "outright where it has no business use.",
+        "Review the actual resource requests, recorded CA decisions and business use. Do not register " +
+        "an app solely because it appears in a bypass catalog.",
       relatedIds: bypassApps.map((a) => a.appId),
     });
   }
@@ -434,7 +383,7 @@ export function analyzeSignInAppGap(
       id: nextGapFindingId(),
       policyId: "tenant-wide",
       policyName: "Tenant-Wide Analysis",
-      severity: "critical",
+      severity: highestSeverity(phantomApps),
       category: SIGNIN_APP_GAP_CATEGORY,
       title: `${phantomApps.length} policy exclusion(s) point at an app that does not exist`,
       description:
@@ -444,9 +393,8 @@ export function analyzeSignInAppGap(
               `"${a.displayName}" is excluded by ${a.phantomExclusionPolicies.join(" and ")}`
           )
           .join("; ") +
-        ". Each of these apps has no service principal, so the exclusion does nothing - which also " +
-        "means nobody has noticed the app was never in scope to begin with. If the app is created " +
-        "later, the exclusion silently becomes live.",
+        ". These app IDs have no service principal in the collected tenant inventory. This is a " +
+        "configuration review, not evidence that a sign-in was blocked or bypassed CA.",
       recommendation:
         "Decide deliberately for each one: if the exclusion is still wanted, create the service " +
         "principal so the exclusion is real and reviewable. If it is not, remove the stale exclusion " +
@@ -477,7 +425,7 @@ export function buildCreateServicePrincipalsScript(
   options: { tenantDisplayName?: string; tenantId?: string; generatedAt?: string } = {}
 ): string {
   const stamp = options.generatedAt ?? new Date().toISOString();
-  const blockedCount = apps.filter((a) => a.predictedImpact.some(wouldBlock)).length;
+  const blockedCount = apps.filter((a) => a.predictedImpact.some(couldBlock)).length;
 
   const lines: string[] = [];
 
@@ -491,25 +439,25 @@ export function buildCreateServicePrincipalsScript(
       `    Tenant       : ${options.tenantDisplayName}${options.tenantId ? ` (${options.tenantId})` : ""}`
     );
   }
-  lines.push(`    Apps found   : ${apps.length}${blockedCount > 0 ? ` (${blockedCount} would be blocked)` : ""}`);
+  lines.push(`    Apps found   : ${apps.length}${blockedCount > 0 ? ` (${blockedCount} potential block-policy scope matches)` : ""}`);
   lines.push("");
   lines.push("    READ THIS FIRST");
   lines.push("");
   lines.push("    Each app in $appsToCreate appeared in your sign-in logs over the last 30 days");
-  lines.push("    but has no service principal in this tenant. Without one it cannot be selected");
-  lines.push("    in a Conditional Access policy at all, so it is neither included nor excluded.");
+  lines.push("    but has no service principal in the collected tenant inventory.");
+  lines.push("    This does not prove those sign-ins bypassed Conditional Access.");
   lines.push("");
-  lines.push("    Creating the service principal makes the app visible to Entra ID. From that");
-  lines.push("    moment every policy that includes All resources starts applying to it. Sign-ins");
-  lines.push("    that succeed today can begin failing.");
+  lines.push("    Conditional Access evaluates requested resources, not just the client app ID.");
+  lines.push("    Registration makes an enterprise app available for configuration; it does not");
+  lines.push("    establish effective CA coverage. Review resource scope and policy conditions.");
   lines.push("");
   lines.push("    Run with -WhatIf first. Create in waves, not all at once.");
   if (blockedCount > 0) {
     lines.push("");
-    lines.push(`    ${blockedCount} app(s) below are marked "BLOCKED BY": an enabled block policy`);
-    lines.push("    would catch them the instant their service principal exists. Add an exclusion");
-    lines.push("    or move that policy to report-only first, or delete those lines from");
-    lines.push("    $appsToCreate to leave them for later.");
+    lines.push(`    ${blockedCount} app(s) below are marked "POTENTIAL BLOCK": scope predictions,`);
+    lines.push("    not observed blocks. Inactive policies do not enforce access until enabled;");
+    lines.push("    user, device, location and risk conditions must also match. Validate first");
+    lines.push("    or remove those lines from $appsToCreate to leave them for later.");
   }
   lines.push("");
   lines.push("    Requires: Microsoft.Graph.Authentication, Application.ReadWrite.All");
@@ -541,8 +489,8 @@ export function buildCreateServicePrincipalsScript(
   }
   for (const app of apps) {
     const blockers = app.predictedImpact
-      .filter(wouldBlock)
-      .map((i) => i.policyName)
+      .filter(couldBlock)
+      .map((i) => `${i.policyName} (${i.state})`)
       .join("; ");
     lines.push(
       "    @{ AppId = " +
@@ -550,7 +498,7 @@ export function buildCreateServicePrincipalsScript(
         "; Name = " +
         psQuote(app.displayName) +
         " }" +
-        (blockers ? `   # BLOCKED BY: ${blockers}` : "")
+        (blockers ? `   # POTENTIAL BLOCK: ${blockers}` : "")
     );
   }
 

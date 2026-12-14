@@ -195,8 +195,11 @@ export interface UnregisteredSignInApp {
   userPrincipalName?: string;
   ipAddress?: string;
   clientAppUsed?: string;
+  resourceId?: string;
   resourceDisplayName?: string;
   conditionalAccessStatus?: string;
+  errorCode?: number;
+  failureReason?: string;
   appliedPolicies?: AppliedCaPolicy[];
   isWorkloadIdentity: boolean;
   logQueryUrl: string;
@@ -209,6 +212,27 @@ export interface UnregisteredSignInAppsResult {
   /** Apps listed without a usable evidence row. */
   evidenceCapped: number;
   windowStart: string;
+}
+
+export type SignInAppEvidence = Omit<
+  UnregisteredSignInApp,
+  "appId" | "signInCount" | "logQueryUrl"
+>;
+
+/** CA denial codes documented in Microsoft's Conditional Access troubleshooting guidance. */
+export function isConfirmedCaBlock(app: SignInAppEvidence): boolean {
+  return Boolean(
+    app.lastSeen &&
+    app.conditionalAccessStatus === "failure" &&
+    app.errorCode !== undefined &&
+    [53000, 53001, 53002, 53003, 53004, 53009].includes(app.errorCode) &&
+    app.appliedPolicies?.some((policy) => policy.result === "failure")
+  );
+}
+
+function appEvidencePriority(app: SignInAppEvidence): number {
+  if (isConfirmedCaBlock(app)) return 2;
+  return app.lastSeen && app.appliedPolicies?.some((policy) => policy.result === "reportOnlyFailure") ? 1 : 0;
 }
 
 /**
@@ -272,6 +296,8 @@ export interface PolicySignInLogResult {
    * evidence can. See https://mikecrowley.us/2026/08/03/ca-baseline-scopes-enforcement-impact/
    */
   baselineAudienceEvidence: Map<string, string>;
+  /** Representative app evidence, preferring a confirmed CA denial, then report-only failure. */
+  appEvidence?: Map<string, SignInAppEvidence>;
 }
 
 export interface AuthenticationStrengthPolicy {
@@ -827,14 +853,51 @@ function normalizeAppliedPolicies(
   });
 }
 
+function extractSignInAppEvidence(
+  row: Record<string, unknown>,
+  fallbackEventType?: SignInEventType
+): SignInAppEvidence {
+  const str = (key: string) => {
+    const value = row[key];
+    return typeof value === "string" && value.trim() ? value : undefined;
+  };
+  const rawTypes = Array.isArray(row.signInEventTypes) ? row.signInEventTypes : [];
+  const eventType = EVIDENCE_PROBE_ORDER.find((type) => rawTypes.includes(type)) ?? fallbackEventType;
+  const status = row.status && typeof row.status === "object" && !Array.isArray(row.status)
+    ? row.status as Record<string, unknown>
+    : {};
+  const userPrincipalName = str("userPrincipalName");
+  return {
+    displayName: str("appDisplayName"),
+    signInEventType: eventType,
+    seenIn: eventType ? SIGNIN_EVENT_TYPE_LABELS[eventType] : undefined,
+    lastSeen: str("createdDateTime"),
+    requestId: str("id"),
+    userPrincipalName,
+    ipAddress: str("ipAddress"),
+    clientAppUsed: str("clientAppUsed"),
+    resourceId: str("resourceId"),
+    resourceDisplayName: str("resourceDisplayName"),
+    conditionalAccessStatus: str("conditionalAccessStatus"),
+    errorCode: typeof status.errorCode === "number" ? status.errorCode : undefined,
+    failureReason: typeof status.failureReason === "string" ? status.failureReason : undefined,
+    appliedPolicies: normalizeAppliedPolicies(row.appliedConditionalAccessPolicies),
+    isWorkloadIdentity: eventType === "servicePrincipal" || eventType === "managedIdentity" ||
+      (!eventType && !userPrincipalName),
+  };
+}
+
 const EVIDENCE_SELECT = [
   "id",
   "createdDateTime",
   "userPrincipalName",
   "ipAddress",
   "appDisplayName",
+  "signInEventTypes",
   "clientAppUsed",
   "resourceDisplayName",
+  "resourceId",
+  "status",
   "servicePrincipalId",
   "conditionalAccessStatus",
   "appliedConditionalAccessPolicies",
@@ -872,7 +935,7 @@ async function fetchAppEvidence(
   appId: string,
   windowStart: string,
   deadline: number
-): Promise<Partial<UnregisteredSignInApp>> {
+): Promise<Partial<UnregisteredSignInApp> & { lookupFailed?: boolean }> {
   for (const eventType of EVIDENCE_PROBE_ORDER) {
     const remaining = deadline - Date.now();
     if (remaining <= 0) break;
@@ -896,36 +959,52 @@ async function fetchAppEvidence(
         () => controller.abort()
       );
 
-      const row = response?.value?.[0];
+      const row: Record<string, unknown> | undefined = response?.value?.[0];
       if (!row) continue;
 
+      const evidence = extractSignInAppEvidence(row, eventType);
       return {
-        displayName: row.appDisplayName || undefined,
-        signInEventType: eventType,
-        seenIn: SIGNIN_EVENT_TYPE_LABELS[eventType],
-        lastSeen: row.createdDateTime,
-        requestId: row.id,
-        userPrincipalName: row.userPrincipalName || undefined,
-        ipAddress: row.ipAddress || undefined,
-        clientAppUsed: row.clientAppUsed || undefined,
-        resourceDisplayName: row.resourceDisplayName || undefined,
-        conditionalAccessStatus: row.conditionalAccessStatus || undefined,
-        appliedPolicies: normalizeAppliedPolicies(
-          row.appliedConditionalAccessPolicies
-        ),
-        isWorkloadIdentity:
-          eventType === "servicePrincipal" ||
-          eventType === "managedIdentity" ||
-          !row.userPrincipalName,
+        ...evidence,
         logQueryUrl: buildSignInLogQueryUrl(appId, windowStart, eventType),
       };
     } catch (error) {
       console.warn("[fetchAppEvidence] sign-in evidence could not be read:", error);
-      if (isTimeoutError(error)) break;
+      if (isTimeoutError(error)) return { lookupFailed: true };
     }
   }
 
   return {};
+}
+
+async function fetchAppRegistrationName(
+  client: Client,
+  appId: string,
+  deadline: number
+): Promise<string | undefined> {
+  const remaining = deadline - Date.now();
+  if (remaining <= 0) return undefined;
+  const controller = new AbortController();
+  try {
+    const response = await withTimeout(
+      client.api("/applications").version("v1.0")
+        .filter(`appId eq '${appId.replace(/'/g, "''")}'`)
+        .select("appId,displayName").top(1)
+        .option("signal", controller.signal).get(),
+      Math.min(APP_EVIDENCE_REQUEST_TIMEOUT_MS, remaining),
+      () => controller.abort()
+    );
+    if (!Array.isArray(response?.value)) throw new Error("Microsoft Graph returned an app-name lookup without a value array.");
+    const registration: Record<string, unknown> | undefined = response.value[0];
+    if (!registration) return undefined;
+    if (typeof registration.appId !== "string" || registration.appId.toLowerCase() !== appId.toLowerCase()) {
+      throw new Error("Microsoft Graph returned an app registration with a different or missing app ID.");
+    }
+    const name = registration.displayName;
+    return typeof name === "string" && name.trim() ? name : undefined;
+  } catch (error) {
+    console.warn("[fetchAppRegistrationName] tenant app name could not be read:", error);
+    return undefined;
+  }
 }
 
 /**
@@ -936,7 +1015,8 @@ async function fetchAppEvidence(
  */
 export async function fetchUnregisteredSignInApps(
   client: Client,
-  servicePrincipals: Map<string, ServicePrincipal>
+  servicePrincipals: Map<string, ServicePrincipal>,
+  appEvidence?: Map<string, SignInAppEvidence>
 ): Promise<UnregisteredSignInAppsResult> {
   const windowStart = new Date(
     Date.now() - DISCOVERY_WINDOW_DAYS * 24 * 60 * 60 * 1000
@@ -961,15 +1041,15 @@ export async function fetchUnregisteredSignInApps(
     .sort((a, b) => (b.signInCount ?? 0) - (a.signInCount ?? 0));
 
   const apps: UnregisteredSignInApp[] = candidates.map((row) => ({
+    ...appEvidence?.get(row.appId.toLowerCase()),
     appId: row.appId,
     signInCount: row.signInCount ?? 0,
-    isWorkloadIdentity: false,
-    // No evidence row yet, so leave the event-type clause off rather than
-    // asserting "interactive".
-    logQueryUrl: buildSignInLogQueryUrl(row.appId, windowStart),
+    isWorkloadIdentity: appEvidence?.get(row.appId.toLowerCase())?.isWorkloadIdentity ?? false,
+    // Reuse the observed type; without evidence, do not assume interactive.
+    logQueryUrl: buildSignInLogQueryUrl(row.appId, windowStart, appEvidence?.get(row.appId.toLowerCase())?.signInEventType),
   }));
 
-  const toEnrich = apps.slice(0, EVIDENCE_LOOKUP_CAP);
+  const toEnrich = apps.filter((app) => !app.lastSeen || !app.displayName).slice(0, EVIDENCE_LOOKUP_CAP);
   const enrichmentStart = Date.now();
   let enrichedCount = 0;
   for (let i = 0; i < toEnrich.length; i += EVIDENCE_BATCH_SIZE) {
@@ -988,11 +1068,19 @@ export async function fetchUnregisteredSignInApps(
     }
     const batch = toEnrich.slice(i, i + EVIDENCE_BATCH_SIZE);
     const results = await Promise.allSettled(
-      batch.map((app) => fetchAppEvidence(client, app.appId, windowStart, enrichmentStart + APP_EVIDENCE_TIME_BUDGET_MS))
+      batch.map(async (app) => {
+        const deadline = enrichmentStart + APP_EVIDENCE_TIME_BUDGET_MS;
+        const { lookupFailed, ...evidence } = app.lastSeen ? {} : await fetchAppEvidence(client, app.appId, windowStart, deadline);
+        const displayName = evidence.displayName || app.displayName ||
+          (!lookupFailed ? await fetchAppRegistrationName(client, app.appId, deadline) : undefined);
+        return { ...evidence, displayName };
+      })
     );
     results.forEach((result, index) => {
       if (result.status === "fulfilled") {
         Object.assign(batch[index], result.value);
+      } else {
+        console.warn("[fetchUnregisteredSignInApps] app enrichment failed:", result.reason);
       }
     });
     enrichedCount += batch.length;
@@ -1110,6 +1198,12 @@ const POLICY_SIGNIN_SELECT = [
   "ipAddress",
   "location",
   "clientAppUsed",
+  "appId",
+  "appDisplayName",
+  "signInEventTypes",
+  "resourceId",
+  "conditionalAccessStatus",
+  "status",
   "resourceDisplayName",
   "appliedConditionalAccessPolicies",
 ].join(",");
@@ -1189,6 +1283,7 @@ export async function fetchPolicySignInMatches(
   const knownPolicyIds = new Set(policies.map((p) => p.id));
   const byPolicy = new Map<string, PolicySignInMatches>();
   const baselineAudienceEvidence = new Map<string, string>();
+  const appEvidence = new Map<string, SignInAppEvidence>();
   let scanTruncated = false;
   let scanError: string | undefined;
   let rowsScanned = 0;
@@ -1242,6 +1337,19 @@ export async function fetchPolicySignInMatches(
         seenBoundaryIds.add(id);
       }
       rowsScanned++;
+      if (typeof row.appId === "string" && row.appId !== NULL_GUID) {
+        const key = row.appId.toLowerCase();
+        const evidence = extractSignInAppEvidence(row);
+        const previous = appEvidence.get(key);
+        const priority = appEvidencePriority(evidence);
+        const previousPriority = previous ? appEvidencePriority(previous) : 0;
+        if (!previous || priority > previousPriority ||
+            (priority === previousPriority && (evidence.lastSeen ?? "") > (previous.lastSeen ?? ""))) {
+          appEvidence.set(key, { ...evidence, displayName: evidence.displayName || previous?.displayName });
+        } else if (!previous.displayName && evidence.displayName) {
+          previous.displayName = evidence.displayName;
+        }
+      }
       const applied = normalizeAppliedPolicies(
         row.appliedConditionalAccessPolicies
       );
@@ -1339,7 +1447,7 @@ export async function fetchPolicySignInMatches(
 
   return {
     byPolicy, windowStart, scanTruncated, recentWindowComplete, rowsScanned,
-    rowsMissingCaData, scanError, baselineAudienceEvidence,
+    rowsMissingCaData, scanError, baselineAudienceEvidence, appEvidence,
   };
 }
 
@@ -1712,7 +1820,8 @@ export async function loadTenantContext(
     try {
       unregisteredSignInApps = await fetchUnregisteredSignInApps(
         client,
-        servicePrincipals
+        servicePrincipals,
+        policySignInMatches?.appEvidence
       );
     } catch (e) {
       // Needs AuditLog.Read.All and Entra ID P1 - degrade, don't fail the run

@@ -60,11 +60,15 @@ export interface DiscoveredAppDetail {
   userPrincipalName?: string;
   ipAddress?: string;
   clientAppUsed?: string;
+  resourceId?: string;
   resourceDisplayName?: string;
   conditionalAccessStatus?: string;
+  errorCode?: number;
+  failureReason?: string;
+  observedBlocked?: boolean;
   isWorkloadIdentity: boolean;
   logQueryUrl: string;
-  /** What Entra recorded on the newest sign-in - evidence, not prediction. */
+  /** What Entra recorded on the representative sign-in - evidence, not prediction. */
   observedPolicies?: AppliedCaPolicy[];
   /** What would happen once the service principal exists. */
   predictedImpact: PolicyAppImpact[];
@@ -75,12 +79,7 @@ export interface DiscoveredAppDetail {
   evidenceMissing: boolean;
   /** Tenant-owned service principals with the same display name but a different app ID. */
   sameNameServicePrincipals?: { appId: string; displayName: string }[];
-  /** Set when the predicted severity was downgraded because the app's own
-   * evidence row (conditionalAccessStatus / observedPolicies) contradicts the
-   * prediction - e.g. Conditional Access already evaluated and passed this
-   * exact sign-in, or the only reason the sampled sign-in didn't match a
-   * policy was that the specific user was excluded, not that the app is
-   * unreachable. Absent when the predicted severity stands unchanged. */
+  /** Explains recorded impact separately from hypothetical policy activation. */
   evidenceNote?: string;
 }
 
