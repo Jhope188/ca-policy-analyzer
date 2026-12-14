@@ -24,11 +24,13 @@
       Organization.Read.All           Tenant name and subscribed SKUs (licenses)
       AuditLog.Read.All               Sign-in app summary (not requested with -SkipSignInLogs)
 
-    If an optional dataset (CA settings, sign-in apps, and others) cannot be
-    read, for example 403 without the permission or license, or 400/404 where a
-    preview endpoint is not available, the script warns and leaves it empty, as
-    the online analyzer does. If Conditional Access policies cannot be read,
-    the script stops with an error.
+    Like the online analyzer, it stops with an error if Conditional Access
+    policies, named locations or service principals cannot be read: an empty
+    list there would read as "none" and produce false findings. If an optional
+    dataset (CA settings, authentication strengths, SKUs, directory object
+    names, sign-in apps) cannot be read, for example 403 without the permission
+    or license, or 400/404 where a preview endpoint is not available, the
+    script warns and leaves it out.
 
 .PARAMETER OutputPath
     Path of the JSON file to write. Defaults to .\ca-offline-export.json.
@@ -97,6 +99,17 @@ function Invoke-Optional {
     }
 }
 
+# Required datasets stop the export: an empty list would read as "none" and produce
+# false findings, so these fail loudly, as in the online analyzer.
+function Get-RequiredCollection {
+    param([string]$Name, [string]$Uri, [hashtable]$Headers = @{}, [string]$Hint)
+    try {
+        Get-GraphCollection $Uri $Headers
+    } catch {
+        throw "Could not read $Name. $Hint $($_.Exception.Message)"
+    }
+}
+
 function Write-Step { param([string]$Text) Write-Host "  - $Text" -ForegroundColor Cyan }
 function Write-Done { param([string]$Text) Write-Host "      $Text" -ForegroundColor DarkGray }
 
@@ -134,11 +147,8 @@ Write-Done "$tenantName ($tenantIdValue)"
 
 # --- Conditional Access policies (required) --------------------------------
 Write-Step 'Conditional Access policies'
-try {
-    $policies = Get-GraphCollection "$beta/identity/conditionalAccess/policies" $includeUnknownEnums
-} catch {
-    throw "Could not read Conditional Access policies. The signed-in account needs Policy.Read.All and a role such as Security Reader or Conditional Access Administrator. $($_.Exception.Message)"
-}
+$policies = Get-RequiredCollection 'Conditional Access policies' "$beta/identity/conditionalAccess/policies" $includeUnknownEnums `
+    'The signed-in account needs Policy.Read.All and a role such as Security Reader or Conditional Access Administrator.'
 Write-Done "$($policies.Count) policies"
 
 # --- Conditional Access settings (optional) --------------------------------
@@ -150,19 +160,16 @@ $caSettings = Invoke-Optional 'Conditional Access settings' {
 } $null
 if ($null -eq $caSettings) { $unavailable.Add('CA settings') } else { Write-Done 'collected' }
 
-# --- Named locations, service principals, auth strengths, SKUs ------------
+# --- Named locations and service principals (required) --------------------
 Write-Step 'Named locations'
-$namedLocations = Invoke-Optional 'Named locations' {
-    Get-GraphCollection "$beta/identity/conditionalAccess/namedLocations"
-} @()
+$namedLocations = Get-RequiredCollection 'named locations' "$beta/identity/conditionalAccess/namedLocations" @{} `
+    'The signed-in account needs Policy.Read.ConditionalAccess.'
 Write-Done "$($namedLocations.Count) named locations"
 
 Write-Step 'Service principals'
-$spUnavailable = $false
-$servicePrincipals = Invoke-Optional 'Service principals' {
-    Get-GraphCollection "$v1/servicePrincipals?`$select=id,appId,displayName,servicePrincipalType,appOwnerOrganizationId,tags&`$top=999"
-} $null
-if ($null -eq $servicePrincipals) { $spUnavailable = $true; $servicePrincipals = @(); $unavailable.Add('service principals') }
+$servicePrincipals = Get-RequiredCollection 'service principals' `
+    "$v1/servicePrincipals?`$select=id,appId,displayName,servicePrincipalType,appOwnerOrganizationId,tags&`$top=999" @{} `
+    'The signed-in account needs Application.Read.All.'
 Write-Done "$($servicePrincipals.Count) service principals"
 
 Write-Step 'Authentication strength policies'
@@ -206,21 +213,22 @@ function Add-DirectoryObject {
     $directoryObjects.Add([ordered]@{ id = $Object['id']; displayName = $Object['displayName']; '@odata.type' = $type })
 }
 
-$directoryUnavailable = $false
+# A failed batch loses only its own names, as the app's per-object lookup does.
+$namesIncomplete = $false
 $ids = @($objectIds)
-for ($i = 0; $i -lt $ids.Count -and -not $directoryUnavailable; $i += 1000) {
+for ($i = 0; $i -lt $ids.Count; $i += 1000) {
     $batch = $ids[$i..([Math]::Min($i + 999, $ids.Count - 1))]
     $result = Invoke-Optional 'Directory object names' {
         $body = @{ ids = @($batch) } | ConvertTo-Json -Depth 3
         Invoke-MgGraphRequest -Method POST -Uri "$v1/directoryObjects/getByIds" -Body $body -ContentType 'application/json' -OutputType Hashtable
     } $null
-    if ($null -eq $result) { $directoryUnavailable = $true; break }
+    if ($null -eq $result) { $namesIncomplete = $true; continue }
     foreach ($obj in @($result['value'])) { if ($obj) { Add-DirectoryObject $obj 'unknown' } }
 }
 
 # Policies reference roles by template id; resolve any getByIds did not return.
 $missingRoles = @($roleIds | Where-Object { -not $resolved.Contains($_) })
-if ($missingRoles.Count -gt 0 -and -not $directoryUnavailable) {
+if ($missingRoles.Count -gt 0) {
     $templates = Invoke-Optional 'Directory role templates' {
         Get-GraphCollection "$v1/directoryRoleTemplates?`$select=id,displayName"
     } @()
@@ -228,7 +236,7 @@ if ($missingRoles.Count -gt 0 -and -not $directoryUnavailable) {
         if ($roleIds.Contains($template['id'])) { Add-DirectoryObject $template '#microsoft.graph.directoryRoleTemplate' }
     }
 }
-if ($directoryUnavailable) { $unavailable.Add('directory object names') }
+if ($namesIncomplete) { $unavailable.Add('some directory object names') }
 Write-Done "$($directoryObjects.Count) of $($objectIds.Count) referenced objects resolved"
 
 # --- Apps that sign in without a service principal --------------------------
@@ -239,9 +247,6 @@ $signInApps = $null
 $signInAppsTruncated = $false
 if ($SkipSignInLogs) {
     Write-Step 'Sign-in app summary skipped (-SkipSignInLogs)'
-    $unavailable.Add('sign-in apps')
-} elseif ($spUnavailable) {
-    Write-Warning 'Sign-in app summary skipped: it needs the service principal list to tell registered apps apart.'
     $unavailable.Add('sign-in apps')
 } else {
     Write-Step 'Sign-in app summary (last 30 days)'

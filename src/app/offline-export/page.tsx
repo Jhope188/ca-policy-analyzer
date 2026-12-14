@@ -60,12 +60,17 @@ export default function OfflineExportGuidePage() {
         </Step>
 
         <Step n={2} title="Run it">
-          <p>Windows blocks scripts downloaded from the internet. Read the script, then unblock and run it:</p>
+          <p>
+            On Windows, PowerShell blocks downloaded scripts by default. Read the script, then allow it for this window
+            only:
+          </p>
           <code className={code}>
             Unblock-File .\ca-offline-export.ps1
             <br />
-            .\ca-offline-export.ps1
+            Set-ExecutionPolicy -Scope Process RemoteSigned
           </code>
+          <p>Then run it:</p>
+          <code className={code}>.\ca-offline-export.ps1</code>
           <p>
             Sign in with an account that can read Conditional Access, such as Global Reader or Security Reader. The
             script writes <code className="font-mono text-ink">ca-offline-export.json</code> to the current folder.
