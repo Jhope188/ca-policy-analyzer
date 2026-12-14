@@ -22,15 +22,17 @@ function rich(text: string) {
   return text.split(/\*\*(.+?)\*\*/g).map((t, i) => (i % 2 ? <strong key={i} className="font-semibold text-ink">{t}</strong> : t));
 }
 
-/** A finding's description and recommendation as an issue (cross) and a fix (check). */
-export function IssueFix({ description, recommendation }: { description: string; recommendation: string }) {
+/** A finding's description and recommendation, with positive indicators for coverage. */
+export function IssueFix({ description, recommendation, isCoverage = false }: { description: string; recommendation: string; isCoverage?: boolean }) {
   const [first, rest] = lead(plain(description));
   const rec = plain(recommendation);
   const list = steps(rec);
   return (
     <div className="grid gap-2 md:grid-cols-2">
       <div className="flex min-w-0 gap-2.5 rounded-lg bg-raised p-3">
-        <XCircle aria-label="Issue" className="mt-0.5 h-4 w-4 shrink-0 text-fill-bad" />
+        {isCoverage
+          ? <CheckCircle2 aria-label="Coverage" className="mt-0.5 h-4 w-4 shrink-0 text-fill-good" />
+          : <XCircle aria-label="Issue" className="mt-0.5 h-4 w-4 shrink-0 text-fill-bad" />}
         <div className="min-w-0 text-sm text-ink2">
           <p>{rich(first)}</p>
           {rest && (
@@ -42,7 +44,7 @@ export function IssueFix({ description, recommendation }: { description: string;
         </div>
       </div>
       <div className="flex min-w-0 gap-2.5 rounded-lg bg-raised p-3">
-        <CheckCircle2 aria-label="Fix" className="mt-0.5 h-4 w-4 shrink-0 text-fill-good" />
+        <CheckCircle2 aria-label={isCoverage ? "Guidance" : "Fix"} className="mt-0.5 h-4 w-4 shrink-0 text-fill-good" />
         <div className="min-w-0 text-sm text-ink2 [overflow-wrap:anywhere]">
           {list ? (
             <>

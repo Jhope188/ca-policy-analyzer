@@ -92,6 +92,7 @@ export interface Finding {
   title: string;
   description: string;
   recommendation: string;
+  kind?: "issue" | "coverage";
   /** Optional list of related app/resource IDs for cross-referencing */
   relatedIds?: string[];
   /** Detailed per-app info for consolidated exclusion findings */
@@ -1182,9 +1183,6 @@ function checkUserAgentBypass(
         grant?.builtInControls.includes("domainJoinedDevice");
 
       if (requiresMfa || requiresCompliance) {
-        // If a broad block-unknown-platforms policy exists, the spoofing path to
-        // an *unrecognized* platform is already closed - downgrade to info and
-        // name the companion policy instead of flagging High.
         const companion = context.policies.find(
           (p) => p.id !== policy.id && isBlockUnknownPlatformsPolicy(p)
         );
@@ -1195,7 +1193,8 @@ function checkUserAgentBypass(
             policyId: policy.id,
             policyName: policy.displayName,
             severity: "info",
-            category: "User-Agent Bypass",
+            kind: "coverage",
+            category: "Platform Coverage",
             title: `Platform condition targets ${targeted.join(", ")} - unknown-platform bypass covered by companion policy`,
             description:
               `This policy enforces controls only for platforms: ${targeted.join(", ")}. ` +

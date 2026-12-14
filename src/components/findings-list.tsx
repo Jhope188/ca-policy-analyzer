@@ -65,6 +65,7 @@ const CATEGORY_META: Record<string, { icon: React.ElementType; color: string }> 
   "Guest/External User Exclusion": { icon: AlertTriangle, color: "text-orange-400" },
   "Guest/External User Coverage": { icon: ShieldAlert, color: "text-orange-400" },
   "User-Agent Bypass": { icon: AlertTriangle, color: "text-orange-400" },
+  "Platform Coverage": { icon: Shield, color: "text-emerald-400" },
   "Microsoft-Managed Policies": { icon: Info, color: "text-blue-400" },
   "Credential Registration Constraints": { icon: ShieldAlert, color: "text-orange-400" },
   "Guest Authentication Requirements": { icon: AlertTriangle, color: "text-orange-400" },
@@ -82,6 +83,7 @@ interface FindingGroup {
   title: string;
   category: string;
   severity: Severity;
+  isCoverage: boolean;
   description: string;
   recommendation: string;
   findings: Finding[];
@@ -94,7 +96,7 @@ function groupFindings(findings: Finding[]): FindingGroup[] {
   const map = new Map<string, FindingGroup>();
 
   for (const f of findings) {
-    const key = `${f.category}::${f.title}`;
+    const key = `${f.kind ?? "issue"}::${f.category}::${f.title}`;
     const existing = map.get(key);
 
     if (existing) {
@@ -129,6 +131,7 @@ function groupFindings(findings: Finding[]): FindingGroup[] {
         title: f.title,
         category: f.category,
         severity: f.severity,
+        isCoverage: f.kind === "coverage",
         description: f.description,
         recommendation: f.recommendation,
         findings: [f],
@@ -145,6 +148,19 @@ function groupFindings(findings: Finding[]): FindingGroup[] {
   return [...map.values()].sort(
     (a, b) => (SEVERITY_ORDER[a.severity] ?? 4) - (SEVERITY_ORDER[b.severity] ?? 4)
   );
+}
+
+function findingGroupCountLabel(groups: FindingGroup[]): string {
+  const issueCount = groups.filter((group) => !group.isCoverage).length;
+  const coverageCount = groups.length - issueCount;
+  const labels: string[] = [];
+  if (issueCount > 0 || coverageCount === 0) {
+    labels.push(`${issueCount} ${issueCount === 1 ? "issue" : "issues"}`);
+  }
+  if (coverageCount > 0) {
+    labels.push(`${coverageCount} coverage ${coverageCount === 1 ? "confirmation" : "confirmations"}`);
+  }
+  return labels.join(" · ");
 }
 
 // ─── Category grouping ──────────────────────────────────────────────────────
@@ -800,6 +816,11 @@ function FindingGroupCard({
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2 mb-1">
             <SeverityBadge severity={group.severity} />
+            {group.isCoverage && (
+              <span className="rounded bg-emerald-500/10 px-2 py-0.5 text-xs text-emerald-400">
+                Coverage
+              </span>
+            )}
             {!isTenantWide && policyCount > 0 && (
               <span className="rounded bg-gray-800 px-2 py-0.5 text-xs text-gray-400">
                 {policyCount} {policyCount === 1 ? "policy" : "policies"}
@@ -817,13 +838,13 @@ function FindingGroupCard({
 
       {expanded && (
         <div className="border-t border-gray-800 px-4 pb-4 pt-3 space-y-3">
-          <IssueFix description={group.description} recommendation={group.recommendation} />
+          <IssueFix description={group.description} recommendation={group.recommendation} isCoverage={group.isCoverage} />
 
           {/* Affected policies */}
           {policyCount > 0 && (
             <div className="space-y-1.5">
               <span className="text-xs font-medium text-gray-500 uppercase">
-                Affected policies ({policyCount})
+                {group.isCoverage ? "Covered" : "Affected"} policies ({policyCount})
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {group.policyNames.map((name) => (
@@ -885,6 +906,7 @@ function CategorySection({
     color: "text-gray-400",
   };
   const Icon = meta.icon;
+  const coverageOnly = categoryGroup.groups.every((group) => group.isCoverage);
 
   return (
     <div className="space-y-2">
@@ -900,10 +922,11 @@ function CategorySection({
           {categoryGroup.category}
         </span>
         <span className="text-xs text-gray-500">
-          {categoryGroup.groups.length}{" "}
-          {categoryGroup.groups.length === 1 ? "issue" : "issues"} ·{" "}
+          {findingGroupCountLabel(categoryGroup.groups)} ·{" "}
           {categoryGroup.totalFindings}{" "}
-          {categoryGroup.totalFindings === 1 ? "finding" : "findings"}
+          {coverageOnly
+            ? categoryGroup.totalFindings === 1 ? "covered policy" : "covered policies"
+            : categoryGroup.totalFindings === 1 ? "finding" : "findings"}
         </span>
         <SeverityBadge severity={categoryGroup.severity} />
       </button>
@@ -952,8 +975,6 @@ export function FindingsList({
     [findingGroups]
   );
 
-  const uniqueIssueCount = findingGroups.length;
-
   const severityCounts = {
     critical: findings.filter((f) => f.severity === "critical").length,
     high: findings.filter((f) => f.severity === "high").length,
@@ -969,8 +990,7 @@ export function FindingsList({
           <h3 className="text-lg font-semibold text-white">
             {title}{" "}
             <span className="text-gray-500 font-normal">
-              ({uniqueIssueCount}{" "}
-              {uniqueIssueCount === 1 ? "issue" : "unique issues"})
+              ({findingGroupCountLabel(findingGroups)})
             </span>
           </h3>
           <p className="text-xs text-gray-500 mt-0.5">

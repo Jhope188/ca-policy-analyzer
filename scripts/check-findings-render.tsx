@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import React from "react";
 import { renderToString } from "react-dom/server";
 import { ExclusionsView } from "../src/components/exclusions-view";
+import { IssueFix } from "../src/components/issue-fix";
 import {
   buildTenantContextFromOfflineExport,
   type OfflineExportPayload,
@@ -144,7 +145,118 @@ const breakGlassFindings = breakGlassResult.findings.filter(
   (f) => f.category === "Break-Glass"
 );
 
+const platformPolicy: ConditionalAccessPolicy = {
+  ...ctx.policies[0],
+  id: "platform-specific-mfa",
+  displayName: "Fixture - Windows MFA",
+  conditions: {
+    ...ctx.policies[0].conditions,
+    platforms: { includePlatforms: ["windows"], excludePlatforms: [] },
+  },
+};
+const unknownPlatformBlock: ConditionalAccessPolicy = {
+  ...platformPolicy,
+  id: "block-unknown-platforms",
+  displayName: "Fixture - Block unsupported platforms",
+  conditions: {
+    ...platformPolicy.conditions,
+    platforms: { includePlatforms: ["all"], excludePlatforms: ["windows", "iOS", "android", "macOS", "linux"] },
+  },
+  grantControls: { operator: "OR", builtInControls: ["block"], customAuthenticationFactors: [], termsOfUse: [] },
+};
+
 const checks: Array<[string, () => void]> = [
+  [
+    "enabled tenant-wide unknown-platform protection is labeled as coverage rather than an issue",
+    () => {
+      const result = analyzeAllPolicies({ ...ctx, policies: [platformPolicy, unknownPlatformBlock] });
+      assert.deepEqual(result.findings.filter((finding) => finding.category === "User-Agent Bypass"), []);
+      const coverage = result.findings.filter((finding) => finding.kind === "coverage");
+      assert.equal(coverage.length, 1);
+      assert.equal(coverage[0].severity, "info");
+      assert.equal(coverage[0].category, "Platform Coverage");
+      assert.match(coverage[0].description, /Fixture - Block unsupported platforms/);
+      assert.match(coverage[0].recommendation, /No action required/);
+      assert.match(coverage[0].recommendation, /app protection \/ MAM/);
+      assert.deepEqual(
+        result.policyResults.find((entry) => entry.policy.id === platformPolicy.id)?.findings
+          .filter((finding) => finding.kind === "coverage"),
+        coverage
+      );
+      const html = renderToString(React.createElement(FindingsList, { findings: coverage, title: "All Findings" }));
+      assert.match(text(html), /Platform Coverage/);
+      assert.match(text(html), /1 coverage confirmation/);
+      assert.match(text(html), /1 covered policy/);
+      assert.doesNotMatch(text(html), /issues?/);
+      const details = renderToString(React.createElement(IssueFix, {
+        description: coverage[0].description,
+        recommendation: coverage[0].recommendation,
+        isCoverage: true,
+      }));
+      assert.match(details, /aria-label="Coverage"/);
+      assert.match(details, /aria-label="Guidance"/);
+      assert.doesNotMatch(details, /aria-label="Issue"/);
+      const mixed = renderToString(React.createElement(FindingsList, {
+        findings: [coverage[0], {
+          ...coverage[0], kind: "issue", category: "User-Agent Bypass", severity: "high", title: "Uncovered platform",
+        }],
+        title: "All Findings",
+      }));
+      assert.match(text(mixed), /All Findings \(1 issue · 1 coverage confirmation\)/);
+      assert.doesNotMatch(text(mixed), /2 (?:unique )?issues/);
+    },
+  ],
+  [
+    "missing, inactive or narrowly scoped companion protection retains the platform bypass warning",
+    () => {
+      const companions: ConditionalAccessPolicy[][] = [
+        [],
+        [{ ...unknownPlatformBlock, state: "disabled" }],
+        [{ ...unknownPlatformBlock, state: "enabledForReportingButNotEnforced" }],
+        [{
+          ...unknownPlatformBlock,
+          conditions: {
+            ...unknownPlatformBlock.conditions,
+            users: { ...unknownPlatformBlock.conditions.users, includeUsers: ["some-user"] },
+          },
+        }],
+        [{
+          ...unknownPlatformBlock,
+          conditions: {
+            ...unknownPlatformBlock.conditions,
+            applications: { ...unknownPlatformBlock.conditions.applications, includeApplications: ["some-resource"] },
+          },
+        }],
+      ];
+      for (const companion of companions) {
+        const result = analyzeAllPolicies({ ...ctx, policies: [platformPolicy, ...companion] });
+        const findings = result.findings.filter((finding) =>
+          finding.policyId === platformPolicy.id && finding.category === "User-Agent Bypass"
+        );
+        assert.equal(findings.length, 1);
+        assert.equal(findings[0].severity, "high");
+        assert.match(findings[0].title, /user-agent spoofing risk/);
+      }
+    },
+  ],
+  [
+    "covered platform bypass does not suppress a separate modern client-app MFA gap",
+    () => {
+      const result = analyzeAllPolicies({
+        ...ctx,
+        policies: [{
+          ...platformPolicy,
+          conditions: { ...platformPolicy.conditions, clientAppTypes: ["browser"] },
+        }, unknownPlatformBlock],
+      });
+      const findings = result.findings.filter((finding) =>
+        finding.policyId === platformPolicy.id && finding.category === "User-Agent Bypass"
+      );
+      assert.equal(findings.length, 1);
+      assert.equal(findings[0].severity, "medium");
+      assert.match(findings[0].title, /mobileAppsAndDesktopClients/);
+    },
+  ],
   [
     "successful notApplied sign-ins stay informational even for catalog matches and stale exclusions",
     () => {

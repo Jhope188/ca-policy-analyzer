@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Label the enabled tenant-wide block-unknown-platforms companion-policy confirmation as Platform Coverage rather than a User-Agent Bypass issue. Retain the companion explanation and optional recognized-platform/MAM guidance, exclude coverage confirmations from issue counts, and display positive coverage indicators. Missing/inactive protection and separate client-app coverage warnings remain unchanged.
 - Missing-service-principal findings now reserve Critical for recorded CA denials, use High for potential impact from inactive policies, and keep unconfirmed impact informational. Reuse sign-in scan evidence for app names and blocks, resolve missing names against tenant app registrations, show full client IDs, and distinguish reached resources and observed outcomes from scope predictions. Live/offline evidence includes sign-in error codes; registration guidance no longer claims that missing client principals prove CA bypass.
 - Centralized human-user scope checks for break-glass guidance. Agent/workload-only policies do not receive human emergency-access recommendations, and the Zero Trust break-glass signal is N/A (without a score deduction) when no human-user-targeting policies exist.
 - Fixed CIS PowerPoint tables overflowing below the slide. Automatic row sizing and pagination preserve all controls on numbered, dark-mode continuation slides. CIS summary statistics also fit when the N/A count is present.
