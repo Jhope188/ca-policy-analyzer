@@ -184,7 +184,7 @@ function RecommendationCard({
       >
         <ChevronRight aria-hidden="true" className={cn("mt-1 h-4 w-4 shrink-0 text-gray-500 transition-transform", open && "rotate-90")} />
         <span className="min-w-0 flex-1">
-          <span data-added="plan-name" className="block text-sm font-semibold text-white">{recommendation.draftPlan.displayName}</span>
+          <span className="block text-sm font-semibold text-white">{recommendation.draftPlan.displayName}</span>
           <span className="mt-0.5 block text-xs text-gray-400">{recommendation.archetype.rationale}</span>
           {showStrategyBadge && <span className="mt-0.5 block text-[11px] text-gray-500">{STRATEGY_LABEL[recommendation.strategy]}</span>}
         </span>
@@ -244,6 +244,7 @@ function RecommendationCard({
           context={context}
           resolverMaps={resolverMaps}
           conflictsByRuleId={NO_CONFLICTS}
+          embedded
         />
       </div>
       </div>

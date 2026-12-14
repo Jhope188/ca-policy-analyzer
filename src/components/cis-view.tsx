@@ -489,46 +489,37 @@ export function CISView({ result, initialStatus = "all" }: CISViewProps) {
 
   return (
     <div className="space-y-6">
-      {/* Summary Header */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
-        <Card className="flex flex-col items-center justify-center p-6 sm:col-span-2">
-          <ScoreRing score={result.alignmentScore} />
-          <p className="mt-3 text-sm text-gray-400">CIS Alignment Score</p>
-          <p className="text-xs text-gray-500">
-            CIS Microsoft 365 Foundations Benchmark v{result.benchmarkVersion ?? "7.0.0"}
-          </p>
-          {result.notApplicableCount > 0 && (
-            <p className="text-xs text-gray-500 mt-1">
-              {result.notApplicableCount} control{result.notApplicableCount > 1 ? "s" : ""} excluded (license N/A)
+      {/* Summary: one strip */}
+      <Card className="flex flex-wrap items-center gap-x-8 gap-y-4">
+        <div className="flex items-center gap-4">
+          <ScoreRing score={result.alignmentScore} size={76} />
+          <div>
+            <p className="text-sm font-semibold text-white">CIS Alignment Score</p>
+            <p className="text-xs text-gray-500">
+              CIS Microsoft 365 Foundations Benchmark v{result.benchmarkVersion ?? "7.0.0"}
             </p>
-          )}
-        </Card>
-
-        <Card className="flex flex-col items-center justify-center p-4">
-          <div className="text-3xl font-bold text-emerald-400">
-            {result.passCount}
+            {result.notApplicableCount > 0 && (
+              <p className="text-xs text-gray-500">
+                {result.notApplicableCount} control{result.notApplicableCount > 1 ? "s" : ""} excluded (license N/A)
+              </p>
+            )}
           </div>
-          <div className="text-xs text-gray-400 mt-1">Passing</div>
-        </Card>
-        <Card className="flex flex-col items-center justify-center p-4">
-          <div className="text-3xl font-bold text-red-400">
-            {result.failCount}
-          </div>
-          <div className="text-xs text-gray-400 mt-1">Failing</div>
-        </Card>
-        <Card className="flex flex-col items-center justify-center p-4">
-          <div className="text-3xl font-bold text-amber-400">
-            {result.manualCount}
-          </div>
-          <div className="text-xs text-gray-400 mt-1">Manual</div>
-        </Card>
-        <Card className="flex flex-col items-center justify-center p-4">
-          <div className="text-3xl font-bold text-gray-400">
-            {result.totalControls - result.notApplicableCount}
-          </div>
-          <div className="text-xs text-gray-400 mt-1">Applicable</div>
-        </Card>
-      </div>
+        </div>
+        <dl className="flex flex-wrap gap-x-8 gap-y-2">
+          {([
+            ["Passing", result.passCount, "bg-b-on"],
+            ["Failing", result.failCount, "bg-b-off"],
+            ["Manual", result.manualCount, "bg-b-ro"],
+            ["Applicable", result.totalControls - result.notApplicableCount, "bg-gray-600"],
+          ] as const).map(([label, n, dot]) => (
+            <div key={label} className="flex items-baseline gap-2">
+              <span aria-hidden="true" className={cn("h-2.5 w-2.5 self-center rounded-[3px]", dot)} />
+              <dd className="text-2xl font-semibold tabular-nums text-white">{n}</dd>
+              <dt className="text-xs text-gray-400">{label}</dt>
+            </div>
+          ))}
+        </dl>
+      </Card>
 
       {/* Level Breakdown */}
       <div className="grid gap-4 sm:grid-cols-2">
@@ -540,7 +531,7 @@ export function CISView({ result, initialStatus = "all" }: CISViewProps) {
                 Level 1 (Essential)
               </span>
             </div>
-            <span className="text-sm font-mono text-amber-400">
+            <span className="text-sm font-mono text-white">
               {l1Pass}/{l1Controls.length}
             </span>
           </div>
@@ -561,7 +552,7 @@ export function CISView({ result, initialStatus = "all" }: CISViewProps) {
                 Level 2 (Defense-in-Depth)
               </span>
             </div>
-            <span className="text-sm font-mono text-blue-400">
+            <span className="text-sm font-mono text-white">
               {l2Pass}/{l2Controls.length}
             </span>
           </div>

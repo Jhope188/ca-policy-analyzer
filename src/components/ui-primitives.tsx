@@ -73,14 +73,15 @@ export function ScoreRing({
   const circumference = 2 * Math.PI * radius;
   const progress = (score / 100) * circumference;
 
+  // Fill colors: the ring is a graphic and its number is large text (3:1).
   const color =
     score >= 80
-      ? "text-green-400"
+      ? "text-green-500"
       : score >= 60
-      ? "text-yellow-400"
+      ? "text-yellow-500"
       : score >= 40
-      ? "text-orange-400"
-      : "text-red-400";
+      ? "text-orange-500"
+      : "text-red-500";
 
   const bgColor =
     score >= 80

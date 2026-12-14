@@ -1,7 +1,7 @@
 /**
  * View model for the guided dashboard. Pure: every number and sentence here is
  * derived from engine output (analyzer, CIS, templates, personas, Zero Trust,
- * baseline gap, licences) or reuses copy that already lives in the repo. The
+ * baseline gap, licenses) or reuses copy that already lives in the repo. The
  * only computation of its own is the "fix first" order, and that calls the
  * engine's calculateCompositeScore for every candidate step.
  */
@@ -50,7 +50,7 @@ export interface AlsoItem {
   link: DashLink;
 }
 
-export interface LicenceLight {
+export interface LicenseLight {
   key: keyof TenantLicenses;
   name: string;
   on: boolean;
@@ -188,25 +188,25 @@ export function fixFirstPlan(input: DashInput, maxSteps = 6): FixStep[] {
   return steps;
 }
 
-const LICENCES: { key: keyof TenantLicenses; req?: string; name: string }[] = [
+const LICENSES: { key: keyof TenantLicenses; req?: string; name: string }[] = [
   { key: "hasEntraIdP1", name: "Entra ID P1" },
   { key: "hasEntraIdP2", req: "entraIdP2", name: "Entra ID P2" },
   { key: "hasIntunePlan1", req: "intunePlan1", name: "Intune Plan 1" },
   { key: "hasWorkloadIdPremium", req: "workloadIdPremium", name: "Workload ID Premium" },
 ];
 
-export const LICENCE_SOURCE_LABEL: Record<LicenseSource, string> = {
+export const LICENSE_SOURCE_LABEL: Record<LicenseSource, string> = {
   subscribedSkus: "From the tenant's subscribed SKUs.",
-  exportFlags: "From the licences listed in the export.",
-  inferred: "Inferred from the policies, because no licence list was available.",
+  exportFlags: "From the licenses listed in the export.",
+  inferred: "Inferred from the policies, because no license list was available.",
 };
 
-export function licenceLights(input: DashInput): LicenceLight[] {
+export function licenseLights(input: DashInput): LicenseLight[] {
   const { licenses, licenseSource, templates, cis } = input;
   if (!licenses) return [];
   const inferred = licenseSource === "inferred";
   const scored = (templates?.matches ?? []).filter((m) => m.template.category !== "lewis-barry");
-  return LICENCES.map(({ key, req, name }) => {
+  return LICENSES.map(({ key, req, name }) => {
     const on = licenses[key];
     const status = on ? (inferred ? "Inferred" : "Detected") : "Not detected";
     if (!req) {
@@ -315,7 +315,7 @@ export function buildDashboard(input: DashInput) {
   }
 
   if (B && T) {
-    // Same applicable set as analyzeBaselineGaps: licence-N/A templates are not
+    // Same applicable set as analyzeBaselineGaps: license-N/A templates are not
     // matches, so they count on neither side.
     const applicable = T.matches.filter(
       (m) =>
@@ -412,8 +412,8 @@ export function buildDashboard(input: DashInput) {
     personaMini,
     personaScore: personas?.overallScore ?? null,
     baseline: B ? { missing: B.missing, drift: B.drift, tenantOnly: B.tenantOnly, top: baseTop } : null,
-    licences: licenceLights(input),
-    licenceSource: input.licenseSource ? LICENCE_SOURCE_LABEL[input.licenseSource] : null,
+    licenses: licenseLights(input),
+    licenseSourceLabel: input.licenseSource ? LICENSE_SOURCE_LABEL[input.licenseSource] : null,
   };
 }
 

@@ -247,18 +247,33 @@ export function PlanCard({
   context,
   resolverMaps,
   conflictsByRuleId,
+  embedded = false,
 }: {
   plan: ConditionalAccessPolicyPlanWithRules;
   context: PlanVisualizerContext;
   resolverMaps?: GuidResolverMaps;
   conflictsByRuleId: Map<string, PlanRulePolicyConflict>;
+  /** Inside a recommendation row that already shows the plan name and description. */
+  embedded?: boolean;
 }) {
-  const [expanded, setExpanded] = useState(true);
+  const [expandedState, setExpanded] = useState(true);
+  const expanded = embedded || expandedState;
   const sharedSummary = plainAll(summarizeConditionSet(plan.sharedConditions, context));
   const planConflictCount = plan.rules.filter((r) => conflictsByRuleId.has(r.id)).length;
 
   return (
-    <div className="rounded-xl border border-gray-800 bg-gray-900">
+    <div className={embedded ? "" : "rounded-xl border border-gray-800 bg-gray-900"}>
+      {embedded ? (
+        <p className="flex flex-wrap items-center gap-2 pb-2 text-xs text-gray-500">
+          {plan.rules.length} rule{plan.rules.length !== 1 ? "s" : ""}
+          {planConflictCount > 0 && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-orange-500/30 bg-orange-500/10 px-2 py-0.5 text-xs font-medium text-orange-400">
+              <AlertTriangle aria-hidden="true" className="h-3 w-3" />
+              {planConflictCount} possible policy overlap{planConflictCount === 1 ? "" : "s"}
+            </span>
+          )}
+        </p>
+      ) : (
       <button
         onClick={() => setExpanded(!expanded)}
         className="flex w-full items-center gap-3 p-4 text-left"
@@ -288,6 +303,7 @@ export function PlanCard({
           )}
         </div>
       </button>
+      )}
 
       {expanded && (
         <div className="border-t border-gray-800 p-4 space-y-4">

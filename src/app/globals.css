@@ -5,7 +5,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ── CA Editorial tokens ─────────────────────────────────────────────────
-   Graphite surfaces, petrol accent. Every colour in the app resolves to one
+   Graphite surfaces, petrol accent. Every color in the app resolves to one
    of these, so light and dark are one variable swap. */
 :root {
   --bg: #f5f5f7;
@@ -30,7 +30,7 @@
   --b-ro: #e2801f;
   --b-off: #b52c35;
   /* Fills: bars, dots, tints and large numbers (3:1 is enough there), brighter than
-     the text colours above, which must reach 4.5:1 and so run dark in light mode. */
+     the text colors above, which must reach 4.5:1 and so run dark in light mode. */
   --fill-good: #2f8a4a;
   --fill-warn: #c27c00;
   --fill-bad: #d13a44;

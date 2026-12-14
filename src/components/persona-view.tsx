@@ -137,12 +137,7 @@ function PersonaCard({ row, only }: { row: PersonaCoverageRow; only: ControlStat
   const controls = only === "all" ? row.controls : row.controls.filter((c) => c.status === only);
   const n = row.assignedPolicies.length;
 
-  const scoreColor =
-    row.score >= 90
-      ? "text-emerald-400"
-      : row.score >= 60
-        ? "text-amber-400"
-        : "text-rose-400";
+  const scoreColor = row.score >= 90 ? "bg-emerald-500" : row.score >= 60 ? "bg-amber-500" : "bg-rose-500";
 
   return (
     <Card className="py-3">
@@ -157,7 +152,10 @@ function PersonaCard({ row, only }: { row: PersonaCoverageRow; only: ControlStat
           <span className="block text-xs text-gray-400">{meta.description}</span>
         </span>
         <span className="hidden w-[5.5rem] shrink-0 text-right sm:block">
-          <span className={cn("block text-lg font-bold tabular-nums", scoreColor)}>{row.score}%</span>
+          <span className="flex items-center justify-end gap-1.5 text-lg font-bold tabular-nums text-white">
+            <span aria-hidden="true" className={cn("h-2 w-2 rounded-full", scoreColor)} />
+            {row.score}%
+          </span>
           <span className="block text-[10px] uppercase tracking-wider text-gray-500">
             {row.controls.filter((c) => c.status === "present").length}/{row.controls.length} controls
           </span>
@@ -244,57 +242,40 @@ export function PersonaView({ result }: PersonaViewProps) {
 
   return (
     <div className="space-y-6">
-      {/* Summary card */}
-      <Card>
-        <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-          <div className="flex items-center gap-4">
-            <ScoreRing score={result.overallScore} />
-            <div>
-              <h2 className="text-lg font-semibold text-white">
-                Persona × Control Coverage
-              </h2>
-              <p className="mt-1 max-w-xl text-sm text-gray-400">
-                Required controls per Zero Trust persona, scored against the
-                tenant&apos;s enabled CA policies. Aligned with{" "}
-                <a
-                  href="https://github.com/microsoft/ConditionalAccessforZeroTrustResources"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-blue-400 hover:underline"
-                >
-                  Claus Jespersen&apos;s persona framework
-                </a>
-                .
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-x-6 gap-y-2 text-center">
-            <div>
-              <div className="text-2xl font-bold text-emerald-400">
-                {presentCount}
-              </div>
-              <div className="whitespace-nowrap text-xs uppercase tracking-wider text-gray-500">
-                Present
-              </div>
-            </div>
-            <div>
-              <div className="text-2xl font-bold text-amber-400">
-                {partialCount}
-              </div>
-              <div className="whitespace-nowrap text-xs uppercase tracking-wider text-gray-500">
-                Report-only
-              </div>
-            </div>
-            <div>
-              <div className="text-2xl font-bold text-rose-400">
-                {missingCount}
-              </div>
-              <div className="whitespace-nowrap text-xs uppercase tracking-wider text-gray-500">
-                Missing
-              </div>
-            </div>
+      {/* Summary: one strip */}
+      <Card className="flex flex-wrap items-center gap-x-8 gap-y-4">
+        <div className="flex min-w-0 flex-[1_1_24rem] items-center gap-4">
+          <ScoreRing score={result.overallScore} size={76} />
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold text-white">Persona × Control Coverage</h2>
+            <p className="max-w-xl text-xs text-gray-500">
+              Required controls per Zero Trust persona, scored against the
+              tenant&apos;s enabled CA policies. Aligned with{" "}
+              <a
+                href="https://github.com/microsoft/ConditionalAccessforZeroTrustResources"
+                target="_blank"
+                rel="noreferrer"
+                className="text-acc underline underline-offset-2 hover:text-acc2"
+              >
+                Claus Jespersen&apos;s persona framework
+              </a>
+              .
+            </p>
           </div>
         </div>
+        <dl className="flex flex-wrap gap-x-8 gap-y-2">
+          {([
+            ["Present", presentCount, "bg-b-on"],
+            ["Report-only", partialCount, "bg-b-ro"],
+            ["Missing", missingCount, "bg-b-off"],
+          ] as const).map(([label, n, dot]) => (
+            <div key={label} className="flex items-baseline gap-2">
+              <span aria-hidden="true" className={cn("h-2.5 w-2.5 self-center rounded-[3px]", dot)} />
+              <dd className="text-2xl font-semibold tabular-nums text-white">{n}</dd>
+              <dt className="whitespace-nowrap text-xs text-gray-400">{label}</dt>
+            </div>
+          ))}
+        </dl>
       </Card>
 
       {/* Filter by control status, e.g. only what is missing */}

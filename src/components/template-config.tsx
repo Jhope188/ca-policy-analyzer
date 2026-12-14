@@ -17,7 +17,7 @@ import { plainAll } from "./plain-text";
 // Session controls summarizeControls() already describes. Anything else that is set
 // in the template is listed by name below, so the readable view never hides a control
 // the JSON contains.
-const SUMMARISED_SESSION_KEYS = new Set([
+const SUMMARIZED_SESSION_KEYS = new Set([
   "signInFrequency",
   "persistentBrowser",
   "cloudAppSecurity",
@@ -40,7 +40,7 @@ export const DEPLOY_STATES: [DeployState, string][] = [
   ["disabled", "Disabled"],
 ];
 
-// Colours JSON.stringify output: keys, strings, numbers, booleans/null.
+// Colors JSON.stringify output: keys, strings, numbers, booleans/null.
 const JSON_TOKEN = /("(?:\\u[0-9a-fA-F]{4}|\\[^u]|[^\\"])*"(?:\s*:)?|\b(?:true|false|null)\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
 function highlightJson(json: string) {
   const out: React.ReactNode[] = [];
@@ -56,9 +56,9 @@ function highlightJson(json: string) {
   return out;
 }
 
-function sessionLines(session: Json | undefined, summarised: string[]): string[] {
-  if (!session) return summarised;
-  const lines = summarised.filter((l) => !l.startsWith("Sign-in frequency:"));
+function sessionLines(session: Json | undefined, summarized: string[]): string[] {
+  if (!session) return summarized;
+  const lines = summarized.filter((l) => !l.startsWith("Sign-in frequency:"));
   const sif = session.signInFrequency as Json | undefined;
   if (sif?.isEnabled) {
     // The shared summary prints value + type, which is "null null" for "every time".
@@ -73,7 +73,7 @@ function sessionLines(session: Json | undefined, summarised: string[]): string[]
   const casAt = lines.indexOf("Cloud App Security");
   if (cas?.isEnabled && cas.cloudAppSecurityType && casAt >= 0) lines[casAt] = `Cloud App Security: ${String(cas.cloudAppSecurityType)}`;
   for (const [key, value] of Object.entries(session)) {
-    if (SUMMARISED_SESSION_KEYS.has(key) || value == null) continue;
+    if (SUMMARIZED_SESSION_KEYS.has(key) || value == null) continue;
     const enabled = typeof value === "object" ? (value as Json).isEnabled !== false : Boolean(value);
     if (enabled) lines.push(SESSION_LABELS[key] ?? key);
   }

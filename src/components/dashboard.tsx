@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { GRADES, plural, tone, type DashLink, type DashModel, type DashRow } from "./dashboard-model";
 
 const TONE_FILL = { good: "bg-fill-good", warn: "bg-fill-warn", bad: "bg-fill-bad" } as const;
-// Large numbers count as large text (3:1), so they take the brighter fill colours.
+// Large numbers count as large text (3:1), so they take the brighter fill colors.
 const TONE_BIG = { good: "text-fill-good", warn: "text-fill-warn", bad: "text-fill-bad" } as const;
 const SEV_FILL: Record<string, string> = {
   critical: "bg-fill-bad",
@@ -106,7 +106,7 @@ function Step({
   );
 }
 
-function LicenceLights({ model }: { model: DashModel }) {
+function LicenseLights({ model }: { model: DashModel }) {
   // One floating tooltip at a time. Hover or focus opens it on desktop, a tap toggles it
   // on touch; it closes on pointer leave, blur, Escape or a click elsewhere.
   const [open, setOpen] = useState<string | null>(null);
@@ -124,11 +124,11 @@ function LicenceLights({ model }: { model: DashModel }) {
       document.removeEventListener("keydown", onKey);
     };
   }, [open]);
-  if (model.licences.length === 0) return null;
+  if (model.licenses.length === 0) return null;
   return (
     <div ref={wrap} className="flex flex-wrap items-center gap-x-1 gap-y-1">
-      <span className={cn(cap, "mr-2")}>Licences</span>
-      {model.licences.map((l) => (
+      <span className={cn(cap, "mr-2")}>Licenses</span>
+      {model.licenses.map((l) => (
         <div
           key={l.key}
           className="relative"
@@ -176,7 +176,7 @@ function LicenceLights({ model }: { model: DashModel }) {
                 </ul>
               )}
               <p className="mt-3 border-t border-line pt-3 text-[12px] text-muted">
-                {model.licenceSource ? `${model.licenceSource} ` : ""}
+                {model.licenseSourceLabel ? `${model.licenseSourceLabel} ` : ""}
                 Controls requiring undetected licenses are excluded from scoring and marked &ldquo;N/A&rdquo;.
               </p>
             </div>
@@ -213,7 +213,7 @@ export function Dashboard({
     <div>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <h1 className="text-sm font-semibold text-acc">{tenantName} · Overview</h1>
-        <LicenceLights model={m} />
+        <LicenseLights model={m} />
       </div>
 
       <div className="mt-4 grid grid-cols-1 border-y border-line md:grid-cols-2 xl:grid-cols-4">
