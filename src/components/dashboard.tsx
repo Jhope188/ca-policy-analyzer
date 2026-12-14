@@ -121,12 +121,13 @@ function LicenseLights({ model }: { model: DashModel }) {
   }, [open]);
   if (model.licenses.length === 0) return null;
   return (
-    <div ref={wrap} className="flex flex-wrap items-center gap-x-1 gap-y-1">
+    <div ref={wrap} className="relative flex flex-wrap items-center gap-x-1 gap-y-1">
       <span className={cn(cap, "mr-2")}>Licenses</span>
       {model.licenses.map((l) => (
         <div
           key={l.key}
-          className="relative"
+          // Phones anchor the tooltip to the whole row so it stays on screen.
+          className="sm:relative"
           onMouseEnter={() => setOpen(l.key)}
           // A clicked or focused badge stays open after the pointer leaves.
           onMouseLeave={(e) => !e.currentTarget.contains(document.activeElement) && setOpen((o) => (o === l.key ? null : o))}
@@ -154,7 +155,7 @@ function LicenseLights({ model }: { model: DashModel }) {
           </button>
           {open === l.key && (
             // pt-1, not a margin: the pointer can cross into the tooltip without leaving it.
-            <div id={`lic-${l.key}`} role="tooltip" className="absolute right-0 top-full z-50 w-72 max-w-[calc(100vw-2rem)] pt-1">
+            <div id={`lic-${l.key}`} role="tooltip" className="absolute left-0 top-full z-50 w-72 max-w-full pt-1 sm:left-auto sm:right-0 sm:max-w-[calc(100vw-2rem)]">
               <div className="rounded-xl border border-line bg-panel p-3.5 text-left shadow-[0_12px_32px_-12px_rgb(0_0_0/0.45)]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[15px] font-semibold">{l.name}</span>

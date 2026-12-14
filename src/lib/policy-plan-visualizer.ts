@@ -232,7 +232,7 @@ export function summarizeControls(
         }
       });
       if (g.authenticationStrength) {
-        names.push(`🛡️ Auth strength: ${g.authenticationStrength.displayName}`);
+        names.push(`🛡️ Auth strength: ${g.authenticationStrength.displayName ?? g.authenticationStrength.id}`);
       }
       const termsOfUse = describeTermsOfUse(g.termsOfUse);
       if (termsOfUse) names.push(termsOfUse);

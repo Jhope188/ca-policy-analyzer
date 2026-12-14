@@ -1466,7 +1466,7 @@ async function fetchSubscribedSkus(
       "Could not fetch subscribedSkus - falling back to policy-based inference.",
       e
     );
-    return inferLicensesFromPolicies([]);
+    throw e; // caller infers from the tenant's policies and marks the source as inferred
   }
 }
 

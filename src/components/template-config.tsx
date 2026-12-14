@@ -46,7 +46,7 @@ function summarize(policy: TemplateJson, context: PlanVisualizerContext, resolve
   try {
     const summary = plainAll(summarizeConditionSet(conditions, context));
     const controls = plainAll(summarizeControls({
-      grantControls: grant && Array.isArray(grant.builtInControls) ? grant : undefined,
+      grantControls: grant ? { ...grant, builtInControls: Array.isArray(grant.builtInControls) ? grant.builtInControls : [] } : undefined,
       sessionControls: session,
     } as ConditionalAccessPolicyRuleControls));
     return {

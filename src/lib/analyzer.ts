@@ -3444,7 +3444,7 @@ function buildVisualization(
         }
       });
       if (g.authenticationStrength) {
-        controls.push(`🛡️ Auth strength: ${g.authenticationStrength.displayName}`);
+        controls.push(`🛡️ Auth strength: ${g.authenticationStrength.displayName ?? g.authenticationStrength.id}`);
       }
       const termsOfUse = describeTermsOfUse(g.termsOfUse);
       if (termsOfUse) controls.push(termsOfUse);

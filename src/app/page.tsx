@@ -65,7 +65,6 @@ export default function Home() {
   const [cisResult, setCisResult] = useState<CISAlignmentResult | null>(null);
   const [personaResult, setPersonaResult] = useState<PersonaCoverageResult | null>(null);
   const [scorecard, setScorecard] = useState<ZeroTrustScorecard | null>(null);
-  const [compositeScore, setCompositeScore] = useState<CompositeScoreResult | null>(null);
   const [locationResult, setLocationResult] = useState<LocationAnalysisResult | null>(null);
   const [activeTab, setActiveTab] = useState<ViewTab>("dashboard");
   // A dashboard link opens a tab with its filter preset; views read it as their
@@ -165,14 +164,17 @@ export default function Home() {
     ]);
     if (mergedResult !== analysisResult) setResult(mergedResult);
 
-    const composite = calculateCompositeScore(mergedResult, cis, activeTemplates);
-    setCompositeScore(composite);
-
     const zt = buildZeroTrustScorecard(ctx, mergedResult, persona);
     setScorecard(zt);
 
     setActiveTab("dashboard");
   }, []);
+
+  // Derived, so loading or resetting a custom template repo moves the score with it.
+  const compositeScore: CompositeScoreResult | null = useMemo(
+    () => (result && cisResult && templateResult ? calculateCompositeScore(result, cisResult, templateResult) : null),
+    [result, cisResult, templateResult]
+  );
 
   /** Lazy-derived baseline gap report. Recomputes whenever templates or context change. */
   const baselineGapResult: BaselineGapResult | null = useMemo(() => {
