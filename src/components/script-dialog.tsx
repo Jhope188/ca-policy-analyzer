@@ -23,6 +23,7 @@ const TOKEN_CLASS: Record<NonNullable<PsToken["kind"]>, string> = {
 // Download button serves, so people can read exactly what they will run first.
 export function ScriptDialog({ className }: { className?: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const pressedOnBackdrop = useRef(false);
   const [script, setScript] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -44,8 +45,10 @@ export function ScriptDialog({ className }: { className?: string }) {
       <dialog
         ref={dialog}
         aria-labelledby="script-dialog-title"
-        // A click on the backdrop lands on the dialog itself; close on it, like Esc.
-        onClick={(e) => e.target === e.currentTarget && dialog.current?.close()}
+        // A click on the backdrop lands on the dialog itself; close on it, like Esc. A text selection
+        // dragged out of the code also ends on the dialog, so the press must start there too.
+        onPointerDown={(e) => (pressedOnBackdrop.current = e.target === e.currentTarget)}
+        onClick={(e) => pressedOnBackdrop.current && e.target === e.currentTarget && dialog.current?.close()}
         className="m-auto max-h-[85dvh] w-[min(56rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-panel p-0 text-ink backdrop:bg-black/50 open:flex"
       >
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-5 py-3">
