@@ -7,7 +7,6 @@ import {
   AlertTriangle,
   Info,
   ShieldAlert,
-  ShieldCheck,
 } from "lucide-react";
 
 // ─── Severity Badge ──────────────────────────────────────────────────────────
@@ -118,49 +117,6 @@ export function ScoreRing({
       <div className="absolute flex flex-col items-center">
         <span className={cn(size < 90 ? "text-xl leading-none" : "text-3xl", "font-bold", color)}>{score}</span>
         <span className={cn(size < 90 ? "text-[10px]" : "text-xs", "text-gray-500")}>/ 100</span>
-      </div>
-    </div>
-  );
-}
-
-// ─── Stat Card ───────────────────────────────────────────────────────────────
-
-export function StatCard({
-  label,
-  value,
-  icon: Icon,
-  variant = "default",
-}: {
-  label: string;
-  value: number | string;
-  icon: typeof ShieldCheck;
-  variant?: "default" | "success" | "danger";
-}) {
-  const variantClasses = {
-    default: "border-gray-800 bg-gray-900",
-    success: "border-green-500/30 bg-green-500/5",
-    danger: "border-red-500/30 bg-red-500/5",
-  };
-
-  const iconClasses = {
-    default: "text-gray-400",
-    success: "text-green-400",
-    danger: "text-red-400",
-  };
-
-  return (
-    <div
-      className={cn(
-        "rounded-xl border p-4 transition-colors",
-        variantClasses[variant]
-      )}
-    >
-      <div className="flex items-center gap-3">
-        <Icon className={cn("h-5 w-5", iconClasses[variant])} />
-        <div>
-          <p className="text-2xl font-bold text-white">{value}</p>
-          <p className="text-xs text-gray-500">{label}</p>
-        </div>
       </div>
     </div>
   );

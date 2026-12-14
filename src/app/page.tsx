@@ -31,7 +31,6 @@ import { scopesFor } from "@/lib/msal-config";
 import { buildAnalysisExport } from "@/lib/analysis-export";
 import { RUN_STEPS, liveStepList, offlineStepList } from "@/lib/run-steps";
 import { RunProgress } from "@/components/run-progress";
-import { ScanComplete } from "@/components/scan-complete";
 import { Play, Download, RefreshCw, FileSpreadsheet, Presentation, ScanSearch, Upload, LogIn, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
@@ -48,21 +47,9 @@ interface RunPlan {
   note?: string;
 }
 
-const COMPLETION_HOLD_MS = 3200;
 
 /** Never 0s - a run that fast still took a moment worth naming. */
-function elapsedSeconds(startedAt: number): number {
-  return Math.max(1, Math.round((Date.now() - startedAt) / 1000));
-}
 
-interface Completion {
-  steps: number;
-  seconds: number;
-  /** First run: panel takes over full-screen. Re-scan: renders as a card, so
-   * the results view isn't yanked away for three seconds. */
-  takeover: boolean;
-  signInScanRequested?: boolean;
-}
 
 export default function Home() {
   const isAuthenticated = useIsAuthenticated();
@@ -91,14 +78,7 @@ export default function Home() {
   const [logoBase64, setLogoBase64] = useState<string | null>(null);
   const [includeSignInLogs, setIncludeSignInLogs] = useState(true);
   const [runPlan, setRunPlan] = useState<RunPlan | null>(null);
-  const [completion, setCompletion] = useState<Completion | null>(null);
   const [signInScanRequested, setSignInScanRequested] = useState(false);
-
-  useEffect(() => {
-    if (!completion) return;
-    const timer = setTimeout(() => setCompletion(null), COMPLETION_HOLD_MS);
-    return () => clearTimeout(timer);
-  }, [completion]);
 
   // Client only: this page is statically exported, so there is no localStorage
   // while it prerenders.
@@ -176,8 +156,8 @@ export default function Home() {
 
     const signInGap = analyzeSignInAppGap(ctx, activeTemplates);
 
-    // withExtraFindings re-derives summary and score, so the dashboard,
-    // completion panel and export can't disagree with the Findings tab.
+    // withExtraFindings re-derives summary and score, so the dashboard
+    // and export can't disagree with the Findings tab.
     const mergedResult = withExtraFindings(ctx, analysisResult, [
       ...persona.findings,
       ...signInGap.findings,
@@ -265,10 +245,8 @@ export default function Home() {
   const runAnalysis = useCallback(async (withSignInLogs: boolean) => {
     if (!accounts[0]) return;
     const steps = liveStepList(withSignInLogs);
-    const startedAt = Date.now();
     setLoading(true);
     setError(null);
-    setCompletion(null);
     setRunPlan({
       steps,
       note: withSignInLogs ? `scanning available sign-ins for the last ${POLICY_SIGNIN_WINDOW_DAYS} days` : "sign-in log scan skipped",
@@ -294,12 +272,6 @@ export default function Home() {
       });
       await executeAnalysis(ctx);
       setSignInScanRequested(withSignInLogs);
-      setCompletion({
-        steps: steps.length,
-        seconds: elapsedSeconds(startedAt),
-        takeover: result === null,
-        signInScanRequested: withSignInLogs,
-      });
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : "Unknown error occurred";
       setError(msg);
@@ -309,7 +281,7 @@ export default function Home() {
       setProgress("");
       setRunPlan(null);
     }
-  }, [instance, accounts, executeAnalysis, setAppMode, result]);
+  }, [instance, accounts, executeAnalysis, setAppMode]);
 
   const handleLogin = useCallback(() => {
     setAppMode("live");
@@ -322,10 +294,8 @@ export default function Home() {
   }, [instance, setAppMode, includeSignInLogs]);
 
   const handleOfflineImport = useCallback(async (file: File) => {
-    const startedAt = Date.now();
     setLoading(true);
     setError(null);
-    setCompletion(null);
     setRunPlan({ steps: offlineStepList });
 
     try {
@@ -354,11 +324,6 @@ export default function Home() {
       setHideMicrosoft(false); // a view filter, not a setting: a new tenant starts unfiltered
       await executeAnalysis(ctx);
       setSignInScanRequested(false);
-      setCompletion({
-        steps: offlineStepList.length,
-        seconds: elapsedSeconds(startedAt),
-        takeover: result === null,
-      });
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : "Failed to import offline export";
       setError(msg);
@@ -368,7 +333,7 @@ export default function Home() {
       setProgress("");
       setRunPlan(null);
     }
-  }, [executeAnalysis, setAppMode, result]);
+  }, [executeAnalysis, setAppMode]);
 
   const exportResults = useCallback(() => {
     if (!result) return;
@@ -378,27 +343,6 @@ export default function Home() {
     downloadText(`ca-analysis-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(exportData, null, 2));
   }, [result, compositeScore, context, cisResult, scorecard, personaResult, baselineGapResult]);
 
-  const completionPanel =
-    completion && result ? (
-      <ScanComplete
-        summary={result.tenantSummary}
-        score={compositeScore?.overall ?? result.overallScore}
-        grade={compositeScore?.grade}
-        steps={completion.steps}
-        seconds={completion.seconds}
-        signInScanRan={!!completion.signInScanRequested || !!context?.unregisteredSignInApps}
-        signInScanIncomplete={!!completion.signInScanRequested && (
-          !context?.unregisteredSignInApps ||
-          !context?.policySignInMatches ||
-          context.policySignInMatches.scanTruncated ||
-          context.policySignInMatches.rowsMissingCaData > 0
-        )}
-        onRescanWithSignInLogs={
-          isAuthenticated ? () => void runAnalysis(true) : null
-        }
-        onDismiss={() => setCompletion(null)}
-      />
-    ) : null;
 
   const importInput = (id: string) => (
     <input
@@ -541,15 +485,6 @@ export default function Home() {
     );
   }
 
-  // ── Run just finished, first result ──────────────────────────────────
-  if (completionPanel && completion?.takeover) {
-    return (
-      <div className="mx-auto flex w-full max-w-[1600px] flex-col items-center justify-center px-4 py-16 sm:px-8">
-        {completionPanel}
-      </div>
-    );
-  }
-
   // ── Tab definitions ──────────────────────────────────────────────────
   const tabs: { key: ViewTab; label: string }[] = [
     { key: "dashboard", label: "Dashboard" },
@@ -620,10 +555,6 @@ export default function Home() {
           <div className="rounded-2xl border border-line bg-panel px-5 py-5">
             <RunProgress steps={runPlan.steps} current={progress} note={runPlan.note} />
           </div>
-        )}
-
-        {!loading && completionPanel && (
-          <div className="rounded-2xl border border-line bg-panel px-5 py-8">{completionPanel}</div>
         )}
 
         {errorBox}

@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Findings** show the issue and the fix side by side, with numbered steps where the recommendation has them.
   - **Templates** show each template's configuration inline, with the deployment state (Enabled, Report-only or Disabled) used for the shown, copied and downloaded JSON. A custom-repo template the summary can't read shows a short note and its JSON on request instead of failing.
   - **CIS, MS Learn, Baseline gap and Personas** open details in compact two-column layouts.
+  - **No interstitial after a scan:** the "Analysis complete" screen is gone; the dashboard opens directly. The incomplete sign-in scan notice and Re-scan with sign-in logs stay in the results view. `scripts/check-scan-complete.tsx` is now `scripts/check-run-progress.tsx`.
 - **`licenseSource` on `TenantContext`** (`src/lib/graph-client.ts`, `src/lib/offline-import.ts`) records whether licenses came from subscribed SKUs, explicit export flags or policy inference, so inferred licenses are never shown as detected.
 - New `scripts/check-dashboard-model.ts` regression checks (wired into `npm run check`) for the license source, the license lights and the fix-first plan.
 
