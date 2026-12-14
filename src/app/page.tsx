@@ -376,24 +376,48 @@ export default function Home() {
 
   // Shared by the sign-in and the connected screens: one centered column, the live
   // action first, offline import under a divider.
-  const offlineBlock = (inputId: string, label: string) => (
+  // Offline: the export comes first (people need the script before they have a file),
+  // so the two steps sit side by side in reading order.
+  const offlineBlock = (inputId: string) => (
     <>
       <div className="my-6 flex items-center gap-3 text-xs font-medium uppercase tracking-[0.12em] text-muted">
         <span aria-hidden="true" className="h-px flex-1 bg-line" />
         or work offline
         <span aria-hidden="true" className="h-px flex-1 bg-line" />
       </div>
-      {importInput(inputId)}
-      <label htmlFor={inputId} className={cn(btn, fileFocus, "w-full cursor-pointer justify-center")}>
-        <Download className="h-4 w-4" aria-hidden="true" />
-        {label}
-      </label>
+      <ol className="grid gap-3 sm:grid-cols-2">
+        {([
+          ["1", "Export", "Run the PowerShell script against your tenant. It only reads."],
+          ["2", "Import", "Upload the JSON file it creates (up to 20MB)."],
+        ] as const).map(([n, title, text]) => (
+          <li key={n} className="flex flex-col rounded-xl border border-line bg-panel p-4 text-left">
+            <span className="flex items-center gap-2 text-sm font-semibold">
+              <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded-full bg-raised text-[11px] tabular-nums text-muted">
+                {n}
+              </span>
+              {title}
+            </span>
+            <p className="mb-3 mt-1 text-[13px] leading-relaxed text-muted">{text}</p>
+            {n === "1" ? (
+              <Link href="/offline-export" className={cn(btn, "mt-auto justify-center")}>
+                <Download className="h-4 w-4" aria-hidden="true" />
+                Get the script
+              </Link>
+            ) : (
+              <>
+                {importInput(inputId)}
+                <label htmlFor={inputId} className={cn(btn, fileFocus, "mt-auto cursor-pointer justify-center")}>
+                  <Upload className="h-4 w-4" aria-hidden="true" />
+                  Upload export
+                </label>
+              </>
+            )}
+          </li>
+        ))}
+      </ol>
       <p className="mt-3 text-center text-[13px] leading-relaxed text-muted">
-        Default mode for least privilege and fully offline analysis. Export once, then upload JSON (up to 20MB).
+        Default mode for least privilege and fully offline analysis.
       </p>
-      <Link href="/offline-export" className="mx-auto inline-flex min-h-11 items-center text-[13px] font-semibold text-acc underline underline-offset-2 hover:text-acc2">
-        Offline Export Instructions
-      </Link>
     </>
   );
 
@@ -439,7 +463,7 @@ export default function Home() {
           </details>
         </div>
 
-        {offlineBlock("offline-import", "Import Offline Export")}
+        {offlineBlock("offline-import")}
         {error && <div className="mt-6">{errorBox}</div>}
 
         <p className="mt-10 text-center text-xs text-muted">
@@ -483,7 +507,7 @@ export default function Home() {
             here even when they intend to use offline import instead - the
             import control must stay reachable, not just on the signed-out
             landing screen. */}
-        {offlineBlock("offline-import-authed", "Import Offline Export Instead")}
+        {offlineBlock("offline-import-authed")}
       </>
     );
   }

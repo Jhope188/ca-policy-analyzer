@@ -32,6 +32,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`licenseSource` on `TenantContext`** (`src/lib/graph-client.ts`, `src/lib/offline-import.ts`) records whether licenses came from subscribed SKUs, explicit export flags or policy inference, so inferred licenses are never shown as detected.
 - New `scripts/check-dashboard-model.ts` regression checks (wired into `npm run check`) for the license source, the license lights and the fix-first plan.
 
+### Changed
+
+- **Offline export is one downloadable script.** `public/ca-offline-export.ps1` replaces the copy-paste block: it needs only `Microsoft.Graph.Authentication` (no other Graph modules), reads everything through `Invoke-MgGraphRequest` with paging, resolves directory objects in batches, and takes `-SkipSignInLogs` and `-OutputPath`. The export format is unchanged, so earlier exports still import. The start screen now shows the two offline steps side by side in order (get the script, then upload the export), and the guide page is shorter.
+
 ## [1.19.5] - 2026-11-10
 
 ### Added
