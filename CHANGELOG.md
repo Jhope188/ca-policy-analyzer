@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## 2.0.0 - 2026-12-14
+
 ### Added
 
 - **JSON analysis export includes additional report data** ([PR #56](https://github.com/Jhope188/ca-policy-analyzer/pull/56), [@James-tech92](https://github.com/James-tech92)) - Adds CIS results, Zero Trust scorecard, persona coverage, baseline gaps, tenant metadata and a resolved GUID-to-name map for policy references, without changing existing top-level keys. The export contains sensitive tenant names and should be shared accordingly.

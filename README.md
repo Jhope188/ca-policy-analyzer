@@ -36,7 +36,7 @@ Unblock-File .\ca-offline-export.ps1    # Windows only: downloaded scripts are b
 .\ca-offline-export.ps1 -SkipSignInLogs # tenants without Entra ID P1 or AuditLog.Read.All
 ```
 
-Download the script from the app (**Or work offline → Get the script**) or use [`public/ca-offline-export.ps1`](public/ca-offline-export.ps1). It needs only `Microsoft.Graph.Authentication` and asks for read-only permissions: `Policy.Read.All`, `Policy.Read.ConditionalAccess`, `Application.Read.All`, `Directory.Read.All`, `Organization.Read.All` and `AuditLog.Read.All`.
+Download the script from the app (**Or work offline → Show the script**) or use [`public/ca-offline-export.ps1`](public/ca-offline-export.ps1). It needs only `Microsoft.Graph.Authentication` and asks for read-only permissions: `Policy.Read.All`, `Policy.Read.ConditionalAccess`, `Application.Read.All`, `Directory.Read.All`, `Organization.Read.All` and, unless `-SkipSignInLogs` is used, `AuditLog.Read.All`.
 
 #### 2) Import
 
@@ -64,10 +64,20 @@ This fixture intentionally includes edge cases that previously caused offline/li
 
 The latest updates are summarized below. See [CHANGELOG.md](CHANGELOG.md) for the full history.
 
+### v2.0.0 - Experience Revamp (December 14, 2026)
+
+This is the planned final major release of 2026; refinements can follow.
+
+Thanks to [Roy Klooster](https://rksolutions.nl) for the enhanced UI experience and these contributions:
+
+- **[UI/UX facelift (#62)](https://github.com/Jhope188/ca-policy-analyzer/pull/62):** light, dark and system themes; a guided four-part dashboard; streamlined filters and navigation; and clearer findings, policy details and template configuration.
+- **[CIS count fix (#63)](https://github.com/Jhope188/ca-policy-analyzer/pull/63):** filters distinguish scored CIS controls from supplementary checks, so counts match the alignment score.
+- **[Offline export (#64)](https://github.com/Jhope188/ca-policy-analyzer/pull/64):** a downloadable PowerShell 7 script, with an in-app preview and a simpler export/import workflow.
+
 ### Account Onboarding and Recovery
 
 - **Engine:** Microsoft Learn checks review account onboarding and recovery targeting, identity verification grants, supported clients and controls, GPS locations, and emergency access exclusions. The global All resources recovery exclusion is read from Microsoft Graph beta when available; the result is unverified if it cannot be read. Profile eligibility, journey setup, and effective coverage still need manual review.
-- **Interface:** The scan screen displays the Zero Trust icon, progress steps, and completion summary for live and offline analysis. The MS Learn tab shows the recovery review and its documentation.
+- **Interface:** Live and offline scans show progress and open the dashboard when complete. The MS Learn tab shows the recovery review and its documentation.
 - **Permissions:** Live sign-in requests the read-only `Policy.Read.ConditionalAccess` scope for tenant settings. Existing tenants may need additional consent, depending on their consent policies. No tenant settings are changed.
 - **GSA:** Enabled Global Secure Access filtering-profile session controls are displayed and considered for policy-plan grouping. Compliant-network named locations are read through Microsoft Graph beta.
 - **Credential assurance:** Microsoft describes high, medium, and low credential assurance as passkey provenance reporting in preview, separate from Conditional Access enforcement. Policy Analyzer cannot determine a passkey's assurance from a CA policy. See [Microsoft's passkey guidance](https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-passkeys-fido2#credential-provenance-preview).
@@ -101,7 +111,7 @@ The screenshots use a fictitious tenant and policies. Your results depend on the
 
 ### Dashboard - Security Posture at a Glance
 
-The dashboard shows your overall security score (0–100), policy counts by state, and a severity breakdown of all findings.
+The dashboard presents your security score, what holds up, where the risk is, and suggested priorities to address first.
 
 ![Dashboard with sample scores and policy counts](docs/screenshots/guide/dashboard.png)
 
@@ -113,8 +123,6 @@ Authentication flows, guest targeting, and terms-of-use grants are shown when co
 ![Policies list with sample policy flows](docs/screenshots/guide/policies.png)
 
 With **Scan sign-in logs** enabled, expand a policy to see sign-ins it blocked or, in report-only mode, would have blocked. Use these examples to identify affected users and investigate the reasons before enabling a policy. The scan covers up to 14 days of available logs and retains up to 25 matches per policy; incomplete scans are flagged, so an absence of matches is not a guarantee of no impact.
-
-![Example report-only policy showing sign-ins that would be blocked](docs/screenshots/guide/policy-sign-in-matches.png)
 
 ### Findings - Severity-Ranked Issues
 
@@ -157,7 +165,7 @@ Baseline Gap compares analyzed policies with the built-in templates or a loaded 
 
 ### CIS v7.0 - Benchmark Alignment
 
-17 Conditional Access controls from the CIS Microsoft 365 Foundations Benchmark v7.0.0 §5.2.2 (plus the §1.3.2 idle-session control) with an alignment score ring. Each control shows pass/fail status, matching policies, and remediation guidance. Five v6 controls with no v7 equivalent are retained as supplementary hardening (shown but not scored).
+17 Conditional Access controls from the CIS Microsoft 365 Foundations Benchmark v7.0.0 §5.2.2 (plus the §1.3.2 idle-session control) with an alignment score ring. Each control shows pass/fail status, matching policies, and remediation guidance. Five v6 controls with no v7 equivalent are retained as supplementary hardening (shown but not scored). Filter counts show scored controls first and supplementary checks separately as `+N`.
 
 ![CIS benchmark alignment](docs/screenshots/guide/cis.png)
 
@@ -183,7 +191,7 @@ The deployed Policy Plans tab provides early, read-only support for [Microsoft E
 
 Target summaries distinguish All resources from All internet resources with Global Secure Access and show supported user actions, including Account onboarding and recovery. Owners and tags are plan metadata; they do not grant permissions.
 
-![Policy Plans preview with sample migration recommendations](docs/screenshots/guide/policy-plans.png)
+![Policy Plans preview with a fictitious tenant](docs/screenshots/guide/policy-plans.png)
 
 Plan rules don't yet feed the Findings, Templates, CIS, or scoring logic, and offline export/import doesn't carry existing plan data yet. If plan data can't be collected, the tab shows "not scanned"; an empty tenant shows that no plans were found. Recommendations from standalone policies are also available after offline import.
 
