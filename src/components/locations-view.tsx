@@ -15,7 +15,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { Card } from "./ui-primitives";
+import { Chips, Card } from "./ui-primitives";
 import {
   LocationAnalysisResult,
   LocationAnalysis,
@@ -32,7 +32,6 @@ import {
   Wifi,
   ShieldCheck,
   ShieldAlert,
-  ChevronDown,
   ChevronRight,
   AlertTriangle,
   AlertCircle,
@@ -129,7 +128,7 @@ function PolicyRefRow({ ref: r }: { ref: PolicyReference }) {
             : "bg-gray-600"
         )}
       />
-      <span className="text-gray-300 truncate flex-1">{r.policyName}</span>
+      <span className="text-gray-300 min-w-0 flex-1">{r.policyName}</span>
       <span
         className={cn(
           "rounded px-1.5 py-0.5 text-[10px] font-medium uppercase",
@@ -154,23 +153,21 @@ function WarningCard({ warning }: { warning: LocationWarning }) {
   return (
     <div className={cn("rounded-lg border", config.className.replace(/text-\S+/, ""))}>
       <button
+        type="button"
+        aria-expanded={open}
         onClick={() => setOpen(!open)}
         className="flex w-full items-start gap-2 p-3 text-left"
       >
         <WarningBadge level={warning.level} />
         <p className="flex-1 text-xs text-gray-300">{warning.title}</p>
-        {open ? (
-          <ChevronDown className="h-3.5 w-3.5 text-gray-600 shrink-0 mt-0.5" />
-        ) : (
-          <ChevronRight className="h-3.5 w-3.5 text-gray-600 shrink-0 mt-0.5" />
-        )}
+        <ChevronRight aria-hidden="true" className={cn("h-3.5 w-3.5 text-gray-500 shrink-0 mt-0.5 transition-transform", open && "rotate-90")} />
       </button>
       {open && (
         <div className="border-t border-gray-800/50 px-3 pb-3 pt-2 space-y-2">
           <p className="text-xs text-gray-400">{warning.detail}</p>
           <div className="flex items-start gap-2 rounded-md bg-blue-500/5 border border-blue-500/10 p-2">
             <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-blue-400" />
-            <p className="text-xs text-blue-300">{warning.recommendation}</p>
+            <p className="min-w-0 text-xs text-blue-300 [overflow-wrap:anywhere]">{warning.recommendation}</p>
           </div>
         </div>
       )}
@@ -214,20 +211,18 @@ function LocationCard({ analysis }: { analysis: LocationAnalysis }) {
     >
       {/* Header */}
       <button
+        type="button"
+        aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
         className="flex w-full items-center gap-3 p-4 text-left"
       >
         <div>
-          {expanded ? (
-            <ChevronDown className="h-5 w-5 text-gray-500" />
-          ) : (
-            <ChevronRight className="h-5 w-5 text-gray-500" />
-          )}
+          <ChevronRight aria-hidden="true" className={cn("h-5 w-5 text-gray-500 transition-transform", expanded && "rotate-90")} />
         </div>
         <LocationTypeIcon type={locType} />
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-sm font-semibold text-white truncate">
+            <h3 className="text-sm font-semibold text-white min-w-0">
               {loc.displayName}
             </h3>
             <span className="text-[10px] font-medium rounded px-1.5 py-0.5 bg-gray-800 text-gray-400">
@@ -299,7 +294,7 @@ function LocationCard({ analysis }: { analysis: LocationAnalysis }) {
               <table className="w-full text-xs">
                 <tbody>
                   <tr className="border-b border-gray-800">
-                    <td className="px-3 py-1.5 text-gray-500 font-medium whitespace-nowrap w-36 bg-gray-900/50">
+                    <td className="px-3 py-1.5 text-gray-500 font-medium w-[40%] sm:w-36 sm:whitespace-nowrap bg-gray-900/50">
                       Type
                     </td>
                     <td className="px-3 py-1.5 text-gray-300">{locType}</td>
@@ -307,7 +302,7 @@ function LocationCard({ analysis }: { analysis: LocationAnalysis }) {
                   {/* Trust row - only meaningful for IP-range locations */}
                   {loc["@odata.type"] !== "#microsoft.graph.countryNamedLocation" && (
                     <tr className="border-b border-gray-800">
-                      <td className="px-3 py-1.5 text-gray-500 font-medium whitespace-nowrap w-36 bg-gray-900/50">
+                      <td className="px-3 py-1.5 text-gray-500 font-medium w-[40%] sm:w-36 sm:whitespace-nowrap bg-gray-900/50">
                         Trusted
                       </td>
                       <td className="px-3 py-1.5 text-gray-300">
@@ -319,7 +314,7 @@ function LocationCard({ analysis }: { analysis: LocationAnalysis }) {
                     "#microsoft.graph.countryNamedLocation" && (
                     <>
                       <tr className="border-b border-gray-800">
-                        <td className="px-3 py-1.5 text-gray-500 font-medium whitespace-nowrap w-36 bg-gray-900/50">
+                        <td className="px-3 py-1.5 text-gray-500 font-medium w-[40%] sm:w-36 sm:whitespace-nowrap bg-gray-900/50">
                           Countries
                         </td>
                         <td className="px-3 py-1.5 text-gray-300">
@@ -327,7 +322,7 @@ function LocationCard({ analysis }: { analysis: LocationAnalysis }) {
                         </td>
                       </tr>
                       <tr className="border-b border-gray-800">
-                        <td className="px-3 py-1.5 text-gray-500 font-medium whitespace-nowrap w-36 bg-gray-900/50">
+                        <td className="px-3 py-1.5 text-gray-500 font-medium w-[40%] sm:w-36 sm:whitespace-nowrap bg-gray-900/50">
                           Lookup method
                         </td>
                         <td className="px-3 py-1.5 text-gray-300">
@@ -339,7 +334,7 @@ function LocationCard({ analysis }: { analysis: LocationAnalysis }) {
                         </td>
                       </tr>
                       <tr className="border-b border-gray-800">
-                        <td className="px-3 py-1.5 text-gray-500 font-medium whitespace-nowrap w-36 bg-gray-900/50">
+                        <td className="px-3 py-1.5 text-gray-500 font-medium w-[40%] sm:w-36 sm:whitespace-nowrap bg-gray-900/50">
                           Include unknown
                         </td>
                         <td className={cn(
@@ -355,10 +350,10 @@ function LocationCard({ analysis }: { analysis: LocationAnalysis }) {
                     "#microsoft.graph.ipNamedLocation" &&
                     loc.ipRanges && (
                       <tr className="border-b border-gray-800">
-                        <td className="px-3 py-1.5 text-gray-500 font-medium whitespace-nowrap w-36 bg-gray-900/50">
+                        <td className="px-3 py-1.5 text-gray-500 font-medium w-[40%] sm:w-36 sm:whitespace-nowrap bg-gray-900/50">
                           IP Ranges
                         </td>
-                        <td className="px-3 py-1.5 text-gray-300 break-all">
+                        <td className="px-3 py-1.5 text-gray-300 [overflow-wrap:anywhere]">
                           {loc.ipRanges
                             .map((r) => r.cidrAddress)
                             .join(", ")}
@@ -366,10 +361,10 @@ function LocationCard({ analysis }: { analysis: LocationAnalysis }) {
                       </tr>
                     )}
                   <tr>
-                    <td className="px-3 py-1.5 text-gray-500 font-medium whitespace-nowrap w-36 bg-gray-900/50">
+                    <td className="px-3 py-1.5 text-gray-500 font-medium w-[40%] sm:w-36 sm:whitespace-nowrap bg-gray-900/50">
                       ID
                     </td>
-                    <td className="px-3 py-1.5 text-gray-600 font-mono break-all">
+                    <td className="px-3 py-1.5 text-gray-500 font-mono [overflow-wrap:anywhere]">
                       {loc.id}
                     </td>
                   </tr>
@@ -407,7 +402,7 @@ function LocationCard({ analysis }: { analysis: LocationAnalysis }) {
           )}
 
           {totalRefs === 0 && (
-            <p className="text-xs text-gray-600 italic">
+            <p className="text-xs text-gray-500 italic">
               This location is not referenced by any policy.
             </p>
           )}
@@ -433,6 +428,8 @@ function TenantWarningsBanner({
   return (
     <div className="rounded-xl border border-orange-500/30 bg-orange-500/5 overflow-hidden">
       <button
+        type="button"
+        aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
         className="flex w-full items-center gap-2 px-4 py-3 text-left"
       >
@@ -444,11 +441,7 @@ function TenantWarningsBanner({
           {warnings.length + (orphaned.length > 0 ? 1 : 0)} issue
           {warnings.length + (orphaned.length > 0 ? 1 : 0) !== 1 ? "s" : ""}
         </span>
-        {expanded ? (
-          <ChevronDown className="h-4 w-4 text-orange-400/60" />
-        ) : (
-          <ChevronRight className="h-4 w-4 text-orange-400/60" />
-        )}
+        <ChevronRight aria-hidden="true" className={cn("h-4 w-4 text-orange-400/60 transition-transform", expanded && "rotate-90")} />
       </button>
       {expanded && (
         <div className="border-t border-orange-500/20 px-4 pb-4 pt-3 space-y-2">
@@ -469,11 +462,11 @@ function TenantWarningsBanner({
                     key={i}
                     className="flex items-center gap-2 text-xs text-gray-400"
                   >
-                    <span className="font-mono text-gray-600 truncate max-w-[200px]">
+                    <span className="font-mono text-gray-500 min-w-0 max-w-[200px]">
                       {o.locationId}
                     </span>
                     <span>→</span>
-                    <span className="text-gray-300 truncate">
+                    <span className="text-gray-300 min-w-0">
                       {o.policyName}
                     </span>
                     <span
@@ -604,7 +597,7 @@ export function LocationsView({ result }: { result: LocationAnalysisResult }) {
               className={cn(
                 "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
                 showOnlyWarnings
-                  ? "bg-orange-600 text-white"
+                  ? "bg-acc text-onacc"
                   : "bg-gray-800 text-gray-400 hover:text-white"
               )}
             >
@@ -612,54 +605,19 @@ export function LocationsView({ result }: { result: LocationAnalysisResult }) {
               {showOnlyWarnings ? "Show All" : "Warnings Only"}
             </button>
 
-            {/* Type filter */}
-            <div className="flex gap-1">
-              {(
-                [
-                  { key: "all", label: "All Types" },
-                  { key: "ip", label: "IP" },
-                  { key: "country", label: "Country" },
-                  { key: "compliant", label: "Compliant" },
-                ] as const
-              ).map((f) => (
-                <button
-                  key={f.key}
-                  onClick={() => setTypeFilter(f.key)}
-                  className={cn(
-                    "rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors",
-                    typeFilter === f.key
-                      ? "bg-blue-600 text-white"
-                      : "bg-gray-800 text-gray-400 hover:text-white"
-                  )}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
+            <Chips
+              label="Location type"
+              value={typeFilter}
+              onChange={setTypeFilter}
+              options={[["all", "All Types"], ["ip", "IP"], ["country", "Country"], ["compliant", "Compliant"]]}
+            />
 
-            {/* Trust filter */}
-            <div className="flex gap-1">
-              {(
-                [
-                  { key: "all", label: "Any Trust" },
-                  { key: "trusted", label: "Trusted" },
-                  { key: "untrusted", label: "Untrusted" },
-                ] as const
-              ).map((f) => (
-                <button
-                  key={f.key}
-                  onClick={() => setTrustFilter(f.key)}
-                  className={cn(
-                    "rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors",
-                    trustFilter === f.key
-                      ? "bg-green-600 text-white"
-                      : "bg-gray-800 text-gray-400 hover:text-white"
-                  )}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
+            <Chips
+              label="Trust"
+              value={trustFilter}
+              onChange={setTrustFilter}
+              options={[["all", "Any Trust"], ["trusted", "Trusted"], ["untrusted", "Untrusted"]]}
+            />
           </div>
         </div>
 

@@ -25,9 +25,9 @@ import { type PlanRulePolicyConflict } from "@/lib/policy-plan-conflict-detector
 import { SeverityBadge } from "@/components/ui-primitives";
 import { resolveGuidList, type GuidResolverMaps } from "@/lib/role-names";
 import { cn } from "@/lib/utils";
+import { plain, plainAll } from "./plain-text";
 import { describeAuthenticationFlows } from "@/lib/condition-labels";
 import {
-  ChevronDown,
   ChevronRight,
   Users,
   Cloud,
@@ -64,7 +64,7 @@ export function SummaryRow({
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-gray-600">{emptyText}</p>
+          <p className="text-sm text-gray-500">{emptyText}</p>
         )}
       </div>
     </div>
@@ -86,8 +86,8 @@ function UserConditions({
       <table className="w-full text-xs"><tbody>
         {rows.map(([label, value], index) => (
           <tr key={`${label}-${index}`} className="border-b border-gray-800 last:border-0">
-            <td className="w-36 whitespace-nowrap bg-gray-900/50 px-3 py-1.5 font-medium text-gray-500">{label}</td>
-            <td className="break-all px-3 py-1.5 text-gray-300">{value}</td>
+            <td className="w-[40%] sm:w-36 sm:whitespace-nowrap bg-gray-900/50 px-3 py-1.5 font-medium text-gray-500">{label}</td>
+            <td className="[overflow-wrap:anywhere] px-3 py-1.5 text-gray-300">{value}</td>
           </tr>
         ))}
       </tbody></table>
@@ -113,18 +113,15 @@ function ConflictNotice({ conflict }: { conflict: PlanRulePolicyConflict }) {
   return (
     <div className={cn("mt-3 rounded-lg border", CONFLICT_BOX_CLASS[conflict.severity])}>
       <button
+        aria-expanded={open}
         type="button"
         onClick={() => setOpen(!open)}
-        className="flex w-full items-center gap-2 p-2.5 text-left"
+        className="flex w-full flex-wrap items-center gap-2 p-2.5 text-left"
       >
-        {open ? (
-          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-gray-500" />
-        ) : (
-          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-gray-500" />
-        )}
+        <ChevronRight aria-hidden="true" className={cn("h-3.5 w-3.5 shrink-0 text-gray-500 transition-transform", open && "rotate-90")} />
         <SeverityBadge severity={conflict.severity} />
-        <span className="truncate text-xs font-medium text-white">{conflict.title}</span>
-        <span className="ml-auto shrink-0 truncate pl-2 text-xs text-gray-500">
+        <span className="min-w-0 text-xs font-medium text-white">{conflict.title}</span>
+        <span className="ml-auto min-w-0 pl-2 text-right text-xs text-gray-500">
           {conflict.matchedPolicyDisplayName}
         </span>
       </button>
@@ -134,7 +131,7 @@ function ConflictNotice({ conflict }: { conflict: PlanRulePolicyConflict }) {
           <p className="mt-2 text-xs font-medium text-gray-100">{conflict.recommendation}</p>
           <p className="mt-2 text-xs text-gray-500">
             Matched policy: <span className="font-mono text-gray-400">{conflict.matchedPolicyDisplayName}</span> (
-            {PLAN_RULE_STATE_LABEL[conflict.matchedPolicyState] ?? conflict.matchedPolicyState}) ·{" "}
+            {plain(PLAN_RULE_STATE_LABEL[conflict.matchedPolicyState] ?? conflict.matchedPolicyState)}) ·{" "}
             {conflict.matchType === "exact-name" ? "same name" : `~${conflict.confidence}% field match`}
           </p>
         </div>
@@ -157,21 +154,19 @@ function RuleCard({
   sharedConditions?: ConditionalAccessConditionSet;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const conditionSummary = summarizeConditionSet(rule.conditions, context);
-  const controlsSummary = summarizeControls(rule.controls);
+  const conditionSummary = plainAll(summarizeConditionSet(rule.conditions, context));
+  const controlsSummary = plainAll(summarizeControls(rule.controls));
   const authFlows = describeAuthenticationFlows(rule.conditions?.authenticationFlows ?? sharedConditions?.authenticationFlows);
 
   return (
     <div className="rounded-lg border border-gray-800 bg-gray-950/40">
       <button
+        type="button"
+        aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
         className="flex w-full items-center gap-3 p-3 text-left"
       >
-        {expanded ? (
-          <ChevronDown className="h-4 w-4 shrink-0 text-gray-500" />
-        ) : (
-          <ChevronRight className="h-4 w-4 shrink-0 text-gray-500" />
-        )}
+        <ChevronRight aria-hidden="true" className={cn("h-4 w-4 shrink-0 text-gray-500 transition-transform", expanded && "rotate-90")} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span
@@ -184,9 +179,9 @@ function RuleCard({
                   : "bg-gray-800 text-gray-500"
               )}
             >
-              {PLAN_RULE_STATE_LABEL[rule.state] ?? rule.state}
+              {plain(PLAN_RULE_STATE_LABEL[rule.state] ?? rule.state)}
             </span>
-            <h4 className="text-sm font-semibold text-white truncate">
+            <h4 className="text-sm font-semibold text-white min-w-0">
               {rule.displayName}
             </h4>
             {conflict && (
@@ -229,7 +224,7 @@ function RuleCard({
           </div>
           <UserConditions users={rule.conditions?.users} resolverMaps={resolverMaps} />
           {conflict && <ConflictNotice conflict={conflict} />}
-          <p className="mt-3 text-xs text-gray-700 font-mono">ID: {rule.id}</p>
+          <p className="mt-3 text-xs text-gray-500 font-mono">ID: {rule.id}</p>
         </div>
       )}
       {!expanded && conflict && (
@@ -246,30 +241,43 @@ export function PlanCard({
   context,
   resolverMaps,
   conflictsByRuleId,
+  embedded = false,
 }: {
   plan: ConditionalAccessPolicyPlanWithRules;
   context: PlanVisualizerContext;
   resolverMaps?: GuidResolverMaps;
   conflictsByRuleId: Map<string, PlanRulePolicyConflict>;
+  /** Inside a recommendation row that already shows the plan name and description. */
+  embedded?: boolean;
 }) {
-  const [expanded, setExpanded] = useState(true);
-  const sharedSummary = summarizeConditionSet(plan.sharedConditions, context);
+  const [expandedState, setExpanded] = useState(true);
+  const expanded = embedded || expandedState;
+  const sharedSummary = plainAll(summarizeConditionSet(plan.sharedConditions, context));
   const planConflictCount = plan.rules.filter((r) => conflictsByRuleId.has(r.id)).length;
 
   return (
-    <div className="rounded-xl border border-gray-800 bg-gray-900">
+    <div className={embedded ? "" : "rounded-xl border border-gray-800 bg-gray-900"}>
+      {embedded ? (
+        <p className="flex flex-wrap items-center gap-2 pb-2 text-xs text-gray-500">
+          {plan.rules.length} rule{plan.rules.length !== 1 ? "s" : ""}
+          {planConflictCount > 0 && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-orange-500/30 bg-orange-500/10 px-2 py-0.5 text-xs font-medium text-orange-400">
+              <AlertTriangle aria-hidden="true" className="h-3 w-3" />
+              {planConflictCount} possible policy overlap{planConflictCount === 1 ? "" : "s"}
+            </span>
+          )}
+        </p>
+      ) : (
       <button
+        type="button"
+        aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
         className="flex w-full items-center gap-3 p-4 text-left"
       >
-        {expanded ? (
-          <ChevronDown className="h-5 w-5 shrink-0 text-gray-500" />
-        ) : (
-          <ChevronRight className="h-5 w-5 shrink-0 text-gray-500" />
-        )}
+        <ChevronRight aria-hidden="true" className={cn("h-5 w-5 shrink-0 text-gray-500 transition-transform", expanded && "rotate-90")} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-sm font-semibold text-white truncate">
+            <h3 className="text-sm font-semibold text-white min-w-0">
               {plan.displayName}
             </h3>
             <span className="text-xs text-gray-500">
@@ -287,6 +295,7 @@ export function PlanCard({
           )}
         </div>
       </button>
+      )}
 
       {expanded && (
         <div className="border-t border-gray-800 p-4 space-y-4">
@@ -313,7 +322,7 @@ export function PlanCard({
             </h4>
             <div className="space-y-2">
               {plan.rules.length === 0 ? (
-                <p className="text-sm text-gray-600">This plan has no rules yet.</p>
+                <p className="text-sm text-gray-500">This plan has no rules yet.</p>
               ) : (
                 plan.rules.map((rule) => (
                   <RuleCard key={rule.id} rule={rule} context={context} conflict={conflictsByRuleId.get(rule.id)} resolverMaps={resolverMaps} sharedConditions={plan.sharedConditions} />
@@ -322,7 +331,7 @@ export function PlanCard({
             </div>
           </div>
 
-          <p className="text-xs text-gray-700 font-mono">
+          <p className="text-xs text-gray-500 font-mono">
             ID: {plan.id}
             {plan.version != null ? ` · v${plan.version}` : ""}
             {plan.templateId ? ` · template: ${plan.templateId}` : ""}

@@ -1,11 +1,14 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useMsal, useIsAuthenticated } from "@azure/msal-react";
 import { loginRequest } from "@/lib/msal-config";
-import { LogIn, LogOut, User } from "lucide-react";
+import { LogIn, LogOut } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import brandLogo from "../../public/policy-analyzer-emblem-square.png";
-import { cn } from "@/lib/utils";
+import { ThemeToggle } from "./theme-toggle";
+import { MODE_EVENT, MODE_KEY } from "./storage-keys";
 
 export default function Header() {
   const { instance, accounts } = useMsal();
@@ -22,65 +25,51 @@ export default function Header() {
   };
 
   const account = accounts[0];
+  // The sign-in screen has its own Connect button; the header only offers one once an
+  // offline export is open, to switch to a live scan. page.tsx announces the mode.
+  const [mode, setMode] = useState<string | null>(null);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- storage is client-only; read once after mount
+    setMode(localStorage.getItem(MODE_KEY));
+    const onMode = (e: Event) => setMode((e as CustomEvent<string | null>).detail);
+    window.addEventListener(MODE_EVENT, onMode);
+    return () => window.removeEventListener(MODE_EVENT, onMode);
+  }, []);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-gray-700/70 bg-gray-950/95 backdrop-blur-md">
-      <div className="mx-auto flex h-20 max-w-[1600px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-        {/* Logo / Title */}
-        <div className="flex items-center gap-3">
-          <Image src={brandLogo} alt="" width={48} height={48} priority className="h-12 w-12 shrink-0 rounded-md" />
-          <div>
-            <h1 className="text-lg font-semibold text-white">
-              Policy Analyzer
-            </h1>
-            <p className="text-xs text-gray-400">
-              conditionalaccess.tech
-            </p>
-          </div>
-        </div>
-
-        {/* Auth section */}
-        <div className="flex items-center gap-4">
-          {isAuthenticated && account ? (
-            <div className="flex items-center gap-3">
-              <div className="hidden text-right sm:block">
-                <p className="text-sm font-medium text-gray-200">
-                  {account.name ?? account.username}
-                </p>
-                <p className="text-xs text-gray-500">
-                  {account.tenantId?.slice(0, 8)}…
-                </p>
-              </div>
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-700 text-xs font-bold text-white">
-                {(account.name ?? account.username)?.[0]?.toUpperCase() ?? (
-                  <User className="h-4 w-4" />
-                )}
-              </div>
-              <button
-                onClick={handleLogout}
-                aria-label="Disconnect"
-                className={cn(
-                  "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium",
-                  "text-gray-400 hover:bg-gray-800 hover:text-white transition-colors"
-                )}
-              >
-                <LogOut className="h-4 w-4" />
-                <span className="hidden sm:inline">Disconnect</span>
-              </button>
-            </div>
-          ) : (
-            <button
-              onClick={handleLogin}
-              className={cn(
-                "flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium",
-                "bg-[#286e6a] text-white hover:bg-[#337e79] transition-colors"
-              )}
-            >
-              <LogIn className="h-4 w-4" />
-              Connect Tenant
-            </button>
-          )}
-        </div>
+    <header className="border-b border-line bg-bg">
+      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-8">
+        <Link href="/" className="flex min-h-11 items-center gap-3 rounded-lg">
+          <Image src={brandLogo} alt="" width={28} height={28} priority className="h-7 w-7 shrink-0 rounded-md" />
+          <span className="text-[15px] font-semibold tracking-[-0.02em] text-ink">Policy Analyzer</span>
+          <span className="hidden text-[13px] text-muted sm:inline">conditionalaccess.tech</span>
+        </Link>
+        <div className="flex-1" />
+        {isAuthenticated && account && (
+          <span className="text-[13px] text-muted">
+            {account.name ?? account.username}
+          </span>
+        )}
+        <ThemeToggle />
+        {isAuthenticated && account ? (
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-panel px-3.5 text-[13px] font-semibold text-ink hover:border-line2"
+          >
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+            Disconnect
+          </button>
+        ) : mode === "offline" ? (
+          <button
+            type="button"
+            onClick={handleLogin}
+            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-acc px-4 text-[13px] font-semibold text-onacc hover:bg-acc2"
+          >
+            <LogIn className="h-4 w-4" aria-hidden="true" />
+            Connect Tenant
+          </button>
+        ) : null}
       </div>
     </header>
   );

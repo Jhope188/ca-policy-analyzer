@@ -1,19 +1,16 @@
 "use client";
 
 import { PolicyResult, Finding, ExcludedAppDetail } from "@/lib/analyzer";
-import { PolicySignInLogResult, PolicySignInMatch, POLICY_SIGNIN_WINDOW_DAYS, buildPolicySignInLogQueryUrl, buildSignInMatchLogQueryUrl } from "@/lib/graph-client";
-import { SeverityBadge, Card } from "./ui-primitives";
+import { type ConditionalAccessPolicy, PolicySignInLogResult, PolicySignInMatch, POLICY_SIGNIN_WINDOW_DAYS, buildPolicySignInLogQueryUrl, buildSignInMatchLogQueryUrl } from "@/lib/graph-client";
+import { Chips, SeverityBadge, Card } from "./ui-primitives";
 import { cn } from "@/lib/utils";
 import { type GuidResolverMaps } from "@/lib/role-names";
-import { buildUserConditionRows } from "@/lib/policy-plan-visualizer";
+import { plain, plainAll } from "./plain-text";
+import { PolicyConfigGrid, sessionLines, userRows } from "./policy-config";
+import { IssueFix } from "./issue-fix";
+import { DEPLOY_STATES } from "./template-config";
 import { describeAuthenticationFlows } from "@/lib/condition-labels";
 import {
-  Users,
-  Cloud,
-  Filter,
-  ShieldCheck,
-  Clock,
-  ChevronDown,
   ChevronRight,
   AlertCircle,
   Info,
@@ -24,38 +21,6 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { useState } from "react";
-
-function PolicyFlowSection({
-  icon: Icon,
-  label,
-  items,
-  emptyText = "None",
-}: {
-  icon: typeof Users;
-  label: string;
-  items: string[];
-  emptyText?: string;
-}) {
-  return (
-    <div className="flex items-start gap-2">
-      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-gray-500" />
-      <div>
-        <p className="text-xs font-medium text-gray-400">{label}</p>
-        {items.length > 0 ? (
-          <ul className="mt-0.5">
-            {items.map((item, i) => (
-              <li key={i} className="text-sm text-gray-300">
-                {item}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-sm text-gray-600">{emptyText}</p>
-        )}
-      </div>
-    </div>
-  );
-}
 
 // ─── Risk badge for excluded app details ─────────────────────────────────────
 
@@ -84,15 +49,15 @@ function ExcludedAppCard({ app }: { app: ExcludedAppDetail }) {
       </div>
       <div className="space-y-1">
         <div>
-          <span className="text-[10px] font-medium uppercase text-gray-600">What it does</span>
+          <span className="text-[10px] font-medium uppercase text-gray-500">What it does</span>
           <p className="text-xs text-gray-400">{app.purpose}</p>
         </div>
         <div>
-          <span className="text-[10px] font-medium uppercase text-gray-600">Why it&apos;s excluded</span>
+          <span className="text-[10px] font-medium uppercase text-gray-500">Why it&apos;s excluded</span>
           <p className="text-xs text-gray-400">{app.exclusionReason}</p>
         </div>
       </div>
-      <p className="text-[10px] text-gray-700 font-mono">{app.appId}</p>
+      <p className="text-[10px] text-gray-500 font-mono">{app.appId}</p>
     </div>
   );
 }
@@ -107,35 +72,21 @@ function FindingRow({ finding }: { finding: Finding }) {
     <div className="rounded-lg bg-gray-950/50 overflow-hidden">
       <button
         onClick={() => setOpen(!open)}
-        className="flex w-full items-start gap-2 p-3 text-left hover:bg-gray-950/80 transition-colors"
+        aria-expanded={open}
+        className="flex w-full items-start gap-2 px-3 py-2 text-left hover:bg-gray-950/80 transition-colors"
       >
         <SeverityBadge severity={finding.severity} />
         <div className="flex-1 min-w-0">
-          <p className="text-sm text-gray-300">{finding.title}</p>
-          {!open && (
-            <p className="mt-0.5 text-xs text-gray-500 line-clamp-2">
-              {finding.description}
-            </p>
-          )}
+          <p className="text-sm text-gray-300">{plain(finding.title)}</p>
         </div>
         <div className="shrink-0 mt-0.5">
-          {open ? (
-            <ChevronDown className="h-4 w-4 text-gray-600" />
-          ) : (
-            <ChevronRight className="h-4 w-4 text-gray-600" />
-          )}
+          <ChevronRight aria-hidden="true" className={cn("h-4 w-4 text-gray-500 transition-transform", open && "rotate-90")} />
         </div>
       </button>
 
       {open && (
         <div className="border-t border-gray-800/50 p-3 space-y-3">
-          <p className="text-xs text-gray-400">{finding.description}</p>
-
-          {/* Recommendation */}
-          <div className="flex items-start gap-2 rounded-md bg-blue-500/5 border border-blue-500/10 p-2">
-            <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-blue-400" />
-            <p className="text-xs text-blue-300">{finding.recommendation}</p>
-          </div>
+          <IssueFix description={finding.description} recommendation={finding.recommendation} />
 
           {/* Excluded app details with per-app descriptions */}
           {hasDetails && (
@@ -206,18 +157,16 @@ function FindingsGrouped({ findings }: { findings: Finding[] }) {
       {nonEmpty.map((g) => (
         <div key={g.severity}>
           <button
+            type="button"
+            aria-expanded={openGroups.has(g.severity)}
             onClick={() => toggle(g.severity)}
             className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-gray-950/50 transition-colors"
           >
-            {openGroups.has(g.severity) ? (
-              <ChevronDown className="h-3.5 w-3.5 text-gray-600" />
-            ) : (
-              <ChevronRight className="h-3.5 w-3.5 text-gray-600" />
-            )}
+            <ChevronRight aria-hidden="true" className={cn("h-3.5 w-3.5 text-gray-500 transition-transform", openGroups.has(g.severity) && "rotate-90")} />
             <span className={cn("text-xs font-medium", g.color)}>
               {g.label}
             </span>
-            <span className="text-xs text-gray-600">
+            <span className="text-xs text-gray-500">
               ({g.findings.length})
             </span>
           </button>
@@ -247,16 +196,14 @@ export function PolicySignInMatchesSection({ policyId, policyName, result }: { p
   // or an offline export that predates this dataset).
   if (!result) {
     return (
-      <div className="mt-4 border-t border-gray-800 pt-4">
-        <div className="flex items-start gap-2 rounded-lg border border-dashed border-gray-700 px-3 py-2.5 text-xs text-gray-500">
-          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          <span>
-            Sign-in log matches not scanned — turn on{" "}
-            <strong className="text-gray-400">Scan sign-in logs</strong> and
-            re-run the analysis to see this.
-          </span>
-        </div>
-      </div>
+      <p className="mt-4 flex items-start gap-1.5 text-xs text-gray-500">
+        <Info aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+        <span>
+          Sign-in log matches not scanned — turn on{" "}
+          <strong className="text-gray-400">Scan sign-in logs</strong> and
+          re-run the analysis to see this.
+        </span>
+      </p>
     );
   }
 
@@ -279,6 +226,8 @@ export function PolicySignInMatchesSection({ policyId, policyName, result }: { p
   return (
     <div className="mt-4 border-t border-gray-800 pt-4">
       <button
+        type="button"
+        aria-expanded={open}
         onClick={() => setOpen(!open)}
         className={cn(
           "flex w-full items-center justify-between rounded-lg border px-3 py-2.5 text-left transition-colors",
@@ -311,39 +260,35 @@ export function PolicySignInMatchesSection({ policyId, policyName, result }: { p
             </span>
           )}
         </div>
-        {open ? (
-          <ChevronDown className="h-4 w-4 text-gray-500" />
-        ) : (
-          <ChevronRight className="h-4 w-4 text-gray-500" />
-        )}
+        <ChevronRight aria-hidden="true" className={cn("h-4 w-4 text-gray-500 transition-transform", open && "rotate-90")} />
       </button>
 
       {open && (
         <div className="mt-2">
           {totalCount === 0 ? (
             <div className="rounded-lg border border-gray-800 py-4 text-center">
-              <p className="text-xs italic text-gray-600">
+              <p className="text-xs italic text-gray-500">
                 {incomplete
                   ? "No matches were found in the available scan results; the full period was not verified."
                   : `No blocked or report-only-flagged sign-ins found for this policy in the last ${POLICY_SIGNIN_WINDOW_DAYS} days.`}
               </p>
               {result.scanError ? (
-                <p className="mt-1.5 px-3 text-[11px] text-amber-500">
+                <p className="mt-1.5 px-3 text-[11px] text-amber-400">
                   The scan hit an error and stopped early - this result may be incomplete: {result.scanError}
                 </p>
               ) : result.rowsMissingCaData > 0 ? (
-                <p className="mt-1.5 px-3 text-[11px] text-amber-500">
+                <p className="mt-1.5 px-3 text-[11px] text-amber-400">
                   {result.rowsMissingCaData} of {result.rowsScanned} scanned sign-ins lacked Conditional Access data -
                   Graph may omit it when the signed-in account lacks a supported Entra role (Global Reader,
                   Security Reader, Security Administrator, or Conditional Access Administrator). This affects
                   every policy, not just this one.
                 </p>
               ) : result.scanTruncated ? (
-                <p className="mt-1.5 px-3 text-[11px] text-amber-500">
+                <p className="mt-1.5 px-3 text-[11px] text-amber-400">
                   The scan stopped early after {result.rowsScanned} sign-ins.
                 </p>
               ) : result.rowsScanned === 0 ? (
-                <p className="mt-1.5 px-3 text-[11px] text-gray-600">
+                <p className="mt-1.5 px-3 text-[11px] text-gray-500">
                   No sign-ins at all were returned for the last {POLICY_SIGNIN_WINDOW_DAYS} days - if you expect activity, check the account still has
                   AuditLog.Read.All consent and try again.
                 </p>
@@ -357,7 +302,7 @@ export function PolicySignInMatchesSection({ policyId, policyName, result }: { p
                 {entry?.truncated ? " (sample - more exist beyond the scan cap)" : ""}
               </p>
               {incomplete && (
-                <p className="mb-2 px-1 text-[11px] text-amber-500">
+                <p className="mb-2 px-1 text-[11px] text-amber-400">
                   The scan is incomplete; these matches are only a sample.
                   {result.scanError ? ` ${result.scanError}` : ""}
                   {result.rowsMissingCaData > 0
@@ -400,7 +345,7 @@ export function PolicySignInMatchesSection({ policyId, policyName, result }: { p
               {hiddenCount > 0
                 ? `View ${hiddenCount} more in Microsoft Graph Explorer`
                 : "View full sign-in logs in Microsoft Graph Explorer"}
-              <span className="text-gray-600">
+              <span className="text-gray-500">
                 — search for &ldquo;{policyName}&rdquo; in the results
               </span>
             </a>
@@ -442,7 +387,7 @@ function SignInMatchRow({ match, fallbackLogQueryUrl }: { match: PolicySignInMat
       <td className="px-3 py-1.5 text-gray-400">
         {match.failureReason ?? "—"}
         {match.failureDetail && (
-          <div className="mt-0.5 text-[10px] text-gray-600">{match.failureDetail}</div>
+          <div className="mt-0.5 text-[10px] text-gray-500">{match.failureDetail}</div>
         )}
       </td>
       <td className="px-3 py-1.5">
@@ -462,7 +407,8 @@ function SignInMatchRow({ match, fallbackLogQueryUrl }: { match: PolicySignInMat
 
 function PolicyCard({ result, resolverMaps, policySignInMatches }: { result: PolicyResult; resolverMaps?: GuidResolverMaps; policySignInMatches?: PolicySignInLogResult }) {
   const [expanded, setExpanded] = useState(false);
-  const { policy, visualization, findings } = result;
+  const { policy, findings } = result;
+  const visualization = plainAll(result.visualization);
 
   const hasCritical = findings.some((f) => f.severity === "critical");
   const hasHigh = findings.some((f) => f.severity === "high");
@@ -480,15 +426,13 @@ function PolicyCard({ result, resolverMaps, policySignInMatches }: { result: Pol
     >
       {/* Header */}
       <button
+        type="button"
+        aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
         className="flex w-full items-center gap-3 p-4 text-left"
       >
         <div>
-          {expanded ? (
-            <ChevronDown className="h-5 w-5 text-gray-500" />
-          ) : (
-            <ChevronRight className="h-5 w-5 text-gray-500" />
-          )}
+          <ChevronRight aria-hidden="true" className={cn("h-5 w-5 text-gray-500 transition-transform", expanded && "rotate-90")} />
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -504,7 +448,7 @@ function PolicyCard({ result, resolverMaps, policySignInMatches }: { result: Pol
             >
               {visualization.state}
             </span>
-            <h3 className="text-sm font-semibold text-white truncate">
+            <h3 className="text-sm font-semibold text-white min-w-0">
               {policy.displayName}
             </h3>
           </div>
@@ -548,77 +492,18 @@ function PolicyCard({ result, resolverMaps, policySignInMatches }: { result: Pol
       {/* Expanded Detail */}
       {expanded && (
         <div className="border-t border-gray-800 p-4">
-          {/* Flow Visualization */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            <PolicyFlowSection
-              icon={Users}
-              label="Users"
-              items={[visualization.targetUsers]}
-            />
-            <PolicyFlowSection
-              icon={Cloud}
-              label="Cloud Apps"
-              items={[visualization.targetApps]}
-            />
-            <PolicyFlowSection
-              icon={Filter}
-              label="Conditions"
-              items={visualization.conditions}
-              emptyText="No conditions"
-            />
-            <PolicyFlowSection
-              icon={ShieldCheck}
-              label="Grant Controls"
-              items={visualization.grantControls}
-              emptyText="No grant controls"
-            />
-            <PolicyFlowSection
-              icon={Clock}
-              label="Session Controls"
-              items={visualization.sessionControls}
-              emptyText="No session controls"
+          <div className="rounded-lg bg-gray-950 p-3">
+            <PolicyConfigGrid
+              users={visualization.targetUsers}
+              rows={userRows(policy.conditions.users, resolverMaps, visualization.targetUsers)}
+              apps={visualization.targetApps}
+              conditions={visualization.conditions}
+              grant={visualization.grantControls}
+              session={sessionLines(policy.sessionControls, visualization.sessionControls, false)}
             />
           </div>
 
-          {/* Condition Details - roles resolved to friendly names */}
-          {(() => {
-            const rows = buildUserConditionRows(policy.conditions.users, resolverMaps);
-            if (policy.conditions.clientAppTypes.length > 0)
-              rows.push(["Client App Types", policy.conditions.clientAppTypes.join(", ")]);
-            if (policy.conditions.platforms?.includePlatforms.length)
-              rows.push(["Platforms", policy.conditions.platforms.includePlatforms.join(", ")]);
-            if (policy.conditions.userRiskLevels.length > 0)
-              rows.push(["User Risk", policy.conditions.userRiskLevels.join(", ")]);
-            if (policy.conditions.signInRiskLevels.length > 0)
-              rows.push(["Sign-in Risk", policy.conditions.signInRiskLevels.join(", ")]);
-
-            if (rows.length === 0) return null;
-            return (
-              <div className="mt-4">
-                <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">
-                  Condition Details
-                </h4>
-                <div className="rounded-lg border border-gray-800 overflow-hidden">
-                  <table className="w-full text-xs">
-                    <tbody>
-                      {rows.map(([label, value], index) => (
-                        <tr key={`${label}-${index}`} className="border-b border-gray-800 last:border-0">
-                          <td className="px-3 py-1.5 text-gray-500 font-medium whitespace-nowrap w-36 bg-gray-900/50">
-                            {label}
-                          </td>
-                          <td className="px-3 py-1.5 text-gray-300 break-all">
-                            {value}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            );
-          })()}
-
-{/* Policy Findings - grouped by severity with dropdowns */}
+          {/* Policy Findings - grouped by severity with dropdowns */}
             {findings.length > 0 && (
               <div className="mt-4 space-y-2">
                 <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -632,7 +517,7 @@ function PolicyCard({ result, resolverMaps, policySignInMatches }: { result: Pol
           <PolicySignInMatchesSection policyId={policy.id} policyName={policy.displayName} result={policySignInMatches} />
 
           {/* Raw Policy ID */}
-          <p className="mt-3 text-xs text-gray-700 font-mono">
+          <p className="mt-1 text-xs text-gray-500 font-mono">
             ID: {policy.id}
           </p>
         </div>
@@ -666,11 +551,13 @@ export function PolicyList({
 }) {
   const [sortBy, setSortBy] = useState<"findings" | "name" | "state">("findings");
   const [search, setSearch] = useState("");
+  const [stateFilter, setStateFilter] = useState<"all" | ConditionalAccessPolicy["state"]>("all");
 
   const microsoftCount = results.filter(isMicrosoftManaged).length;
 
   const filtered = results.filter((r) => {
     if (hideMicrosoft && isMicrosoftManaged(r)) return false;
+    if (stateFilter !== "all" && r.policy.state !== stateFilter) return false;
     if (search.trim()) {
       const q = search.toLowerCase();
       const p = r.policy;
@@ -707,18 +594,19 @@ export function PolicyList({
         <h3 className="text-lg font-semibold text-white">
           Policies{" "}
           <span className="text-gray-500 font-normal">
-            ({filtered.length}{hideMicrosoft || search ? ` of ${results.length}` : ""})
+            ({filtered.length}{hideMicrosoft || search || stateFilter !== "all" ? ` of ${results.length}` : ""})
           </span>
         </h3>
         <div className="flex flex-wrap items-center gap-2">
           {/* Hide Microsoft-managed toggle */}
           {microsoftCount > 0 && (
             <button
+              type="button"
               onClick={() => onToggleHideMicrosoft(!hideMicrosoft)}
               className={cn(
                 "rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
                 hideMicrosoft
-                  ? "bg-purple-600 text-white"
+                  ? "bg-acc text-onacc"
                   : "bg-gray-800 text-gray-400 hover:text-white"
               )}
             >
@@ -727,23 +615,21 @@ export function PolicyList({
           )}
 
           {/* Sort buttons */}
-          <div className="flex gap-1">
-            {(["findings", "name", "state"] as const).map((s) => (
-              <button
-                key={s}
-                onClick={() => setSortBy(s)}
-                className={cn(
-                  "rounded-lg px-3 py-1.5 text-xs font-medium capitalize transition-colors",
-                  sortBy === s
-                    ? "bg-blue-600 text-white"
-                    : "bg-gray-800 text-gray-400 hover:text-white"
-                )}
-              >
-                {s === "findings" ? "Most Findings" : s}
-              </button>
-            ))}
-          </div>
+          <Chips label="Sort" value={sortBy} onChange={setSortBy} options={[["findings", "Most Findings"], ["name", <span key="n" className="capitalize">name</span>], ["state", <span key="s" className="capitalize">state</span>]]} />
         </div>
+      </div>
+
+      <div className="mb-3">
+        <Chips
+          label="Policy state"
+          added="state-filter"
+          value={stateFilter}
+          onChange={setStateFilter}
+          options={([["all", "All"], ...DEPLOY_STATES] as const)
+            .map(([key, label]) => [key, label, key === "all" ? results.length : results.filter((r) => r.policy.state === key).length] as const)
+            .filter(([key, , n]) => key === "all" || n > 0)
+            .map(([key, label, n]) => [key, `${label} (${n})`] as const)}
+        />
       </div>
 
       {/* Search */}

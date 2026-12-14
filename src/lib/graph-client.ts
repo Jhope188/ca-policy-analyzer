@@ -306,6 +306,8 @@ const SERVICE_PLAN_IDS: Record<string, string> = {
   workloadIdPremiumP2: "7dc0e92d-bf15-401d-907e-0884efe7c760",
 };
 
+export type LicenseSource = "subscribedSkus" | "exportFlags" | "inferred";
+
 export interface TenantContext {
   /** Entra ID tenant display name (from /organization) */
   tenantDisplayName: string;
@@ -316,6 +318,10 @@ export interface TenantContext {
   servicePrincipals: Map<string, ServicePrincipal>;
   directoryObjects: Map<string, DirectoryObject>;
   licenses: TenantLicenses;
+  /** Where `licenses` came from: the tenant's subscribedSkus (live read or an
+   * export's subscribedSkus), explicit flags in an offline export, or the
+   * policy-based fallback. Optional so older callers stay valid. */
+  licenseSource?: LicenseSource;
   /** Authentication strength policies (built-in + custom) - used to detect EAM usage */
   authStrengthPolicies: Map<string, AuthenticationStrengthPolicy>;
   /**
@@ -1460,7 +1466,7 @@ async function fetchSubscribedSkus(
       "Could not fetch subscribedSkus - falling back to policy-based inference.",
       e
     );
-    return inferLicensesFromPolicies([]);
+    throw e; // caller infers from the tenant's policies and marks the source as inferred
   }
 }
 
@@ -1696,11 +1702,13 @@ export async function loadTenantContext(
 
   onProgress?.(RUN_STEPS.licenses);
   let licenses: TenantLicenses;
+  let licenseSource: LicenseSource = "subscribedSkus";
   try {
     licenses = await fetchSubscribedSkus(client);
   } catch {
     // Fall back to policy-based inference if the API call fails
     licenses = inferLicensesFromPolicies(policies);
+    licenseSource = "inferred";
   }
 
   // Fetch tenant identity (display name + tenant ID)
@@ -1719,5 +1727,5 @@ export async function loadTenantContext(
     if (domain) tenantDisplayName = domain;
   }
 
-  return { tenantDisplayName, tenantId, policies, namedLocations, servicePrincipals, directoryObjects, licenses, authStrengthPolicies, eamState, unregisteredSignInApps, policySignInMatches, conditionalAccessSettings, policyPlans };
+  return { tenantDisplayName, tenantId, policies, namedLocations, servicePrincipals, directoryObjects, licenses, licenseSource, authStrengthPolicies, eamState, unregisteredSignInApps, policySignInMatches, conditionalAccessSettings, policyPlans };
 }

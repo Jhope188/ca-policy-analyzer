@@ -1,18 +1,20 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Onest } from "next/font/google";
 import "./globals.css";
 import AuthProvider from "@/components/auth-provider";
 import Header from "@/components/header";
+import { THEME_KEY } from "@/components/storage-keys";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Self-hosted by next/font at build time, so the CSP font-src 'self' holds.
+const onest = Onest({
+  variable: "--font-onest",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+// Runs before first paint so the page never flashes the wrong theme. Mirrors
+// applyTheme in components/theme-toggle.tsx.
+const themeScript = `(function(){try{var t=localStorage.getItem(${JSON.stringify(THEME_KEY)});var d=t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);var c=document.documentElement.classList;c.toggle("dark",d);c.toggle("light",!d);}catch(e){document.documentElement.classList.add("dark");}})();`;
 
 export const metadata: Metadata = {
   title: "Policy Analyzer",
@@ -28,6 +30,7 @@ export const metadata: Metadata = {
 export const viewport = {
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -36,8 +39,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         {/*
           Content-Security-Policy via meta tag.
           GitHub Pages does not support custom HTTP headers - this is the only
@@ -55,7 +59,8 @@ export default function RootLayout({
           httpEquiv="Content-Security-Policy"
           content={[
             "default-src 'self'",
-            "script-src 'self' 'unsafe-inline'",
+            // React's dev build needs eval for call stacks; `next build` sets production.
+            `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
             "style-src 'self' 'unsafe-inline'",
             "img-src 'self' data: blob:",
             "font-src 'self' data:",
@@ -69,14 +74,10 @@ export default function RootLayout({
         {/* Referrer-Policy - do not send referrer to cross-origin requests */}
         <meta name="referrer" content="strict-origin-when-cross-origin" />
       </head>
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-gray-950 text-gray-100`}
-      >
+      <body className={`${onest.variable} min-h-dvh`}>
         <AuthProvider>
           <Header />
-          <main className="mx-auto max-w-[1600px] px-4 py-8 sm:px-6 lg:px-8">
-            {children}
-          </main>
+          <main className="flex flex-col">{children}</main>
         </AuthProvider>
       </body>
     </html>
