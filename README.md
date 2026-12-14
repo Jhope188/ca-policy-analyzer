@@ -1,6 +1,10 @@
 # Policy Analyzer
 
-![Policy Analyzer](docs/screenshots/policy-analyzer-zero-trust-emblem.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/policy-analyzer-dark-mode.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/policy-analyzer-light-mode.png">
+  <img alt="Policy Analyzer" src="docs/screenshots/policy-analyzer-light-mode.png">
+</picture>
 
 Analyze Microsoft Entra Conditional Access policies for configuration risks, FOCI token sharing, known bypasses, CIS v7.0 alignment, and Microsoft Learn exclusion guidance. The app runs in your browser without an installation.
 
@@ -74,6 +78,12 @@ Thanks to [Roy Klooster](https://rksolutions.nl) for the enhanced UI experience 
 - **[CIS count fix (#63)](https://github.com/Jhope188/ca-policy-analyzer/pull/63):** filters distinguish scored CIS controls from supplementary checks, so counts match the alignment score.
 - **[Offline export (#64)](https://github.com/Jhope188/ca-policy-analyzer/pull/64):** a downloadable PowerShell 7 script, with an in-app preview and a simpler export/import workflow.
 
+Other changes included in v2.0:
+
+- **[Expanded JSON analysis export (#56)](https://github.com/Jhope188/ca-policy-analyzer/pull/56)** by [James-tech92](https://github.com/James-tech92): includes CIS results, Zero Trust, persona and baseline data, tenant metadata, and resolved names when available. Exported tenant data is sensitive.
+- **[Agent policy break-glass fix (#61)](https://github.com/Jhope188/ca-policy-analyzer/pull/61):** excludes agent-targeted policies from human break-glass findings and coverage counts while retaining checks for human-user policies.
+- **Policy plan migration recommender:** groups standalone policies into reviewable draft plans; see the preview details below.
+
 ### Account Onboarding and Recovery
 
 - **Engine:** Microsoft Learn checks review account onboarding and recovery targeting, identity verification grants, supported clients and controls, GPS locations, and emergency access exclusions. The global All resources recovery exclusion is read from Microsoft Graph beta when available; the result is unverified if it cannot be read. Profile eligibility, journey setup, and effective coverage still need manual review.
@@ -107,13 +117,13 @@ Thanks to [Roy Klooster](https://rksolutions.nl) for the enhanced UI experience 
 
 ## Analysis Sections
 
-The screenshots use a fictitious tenant and policies. Your results depend on the data available in your tenant or offline export.
+Most screenshots use a fictitious tenant and policies. The overview example has its tenant ID redacted, and the policy troubleshooting example has its sign-in user redacted. Your results depend on the data available in your tenant or offline export.
 
 ### Dashboard - Security Posture at a Glance
 
 The dashboard presents your security score, what holds up, where the risk is, and suggested priorities to address first.
 
-![Dashboard with sample scores and policy counts](docs/screenshots/guide/dashboard.png)
+![Dashboard overview with scores, policy counts, suggested fixes, and a redacted tenant ID](docs/screenshots/guide/dashboard.png)
 
 ### Policies - Visual Flow Cards
 
@@ -123,6 +133,14 @@ Authentication flows, guest targeting, and terms-of-use grants are shown when co
 ![Policies list with sample policy flows](docs/screenshots/guide/policies.png)
 
 With **Scan sign-in logs** enabled, expand a policy to see sign-ins it blocked or, in report-only mode, would have blocked. Use these examples to identify affected users and investigate the reasons before enabling a policy. The scan covers up to 14 days of available logs and retains up to 25 matches per policy; incomplete scans are flagged, so an absence of matches is not a guarantee of no impact.
+
+#### Troubleshooting a policy with sign-in logs
+
+1. Enable **Scan sign-in logs** before running the analysis. It requires `AuditLog.Read.All` consent and Entra ID P1 or higher.
+2. Open **Policies**, find and expand the policy, then open **Sign-in log matches**. Check the user, time, location, client app, status, and failure reason.
+3. Use a row's link to investigate the sign-in in Microsoft Graph Explorer. The card shows the first 10 matches; use the additional link when available to inspect more.
+
+![Report-only policy with sign-in log matches and redacted user details](docs/screenshots/guide/policy-sign-in-troubleshooting.png)
 
 ### Findings - Severity-Ranked Issues
 
@@ -188,6 +206,8 @@ The Locations tab maps every named location (IP ranges, countries, compliant net
 ### Policy Plans - Preview
 
 The deployed Policy Plans tab provides early, read-only support for [Microsoft Entra Conditional Access policy plans](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-policy-plans) (preview) - a Microsoft Graph beta resource that lets admins group shared targeting/exclusions and per-scenario rules under one plan. The tab lists plans in the tenant with their shared conditions, tags, owners, and rules (each rule's own conditions and grant/session controls), using the same `Policy.Read.All` permission already requested for standalone policies - no extra consent needed.
+
+Target summaries distinguish All resources from All internet resources with Global Secure Access and show supported user actions, including Account onboarding and recovery. Owners and tags are plan metadata; they do not grant permissions.
 
 Target summaries distinguish All resources from All internet resources with Global Secure Access and show supported user actions, including Account onboarding and recovery. Owners and tags are plan metadata; they do not grant permissions.
 

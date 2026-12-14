@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- README artwork and the shared application header now use light- and dark-mode images. The README includes a policy sign-in troubleshooting example with the user redacted.
+- Onest is bundled locally with its license to avoid the Turbopack Google font resolver failure encountered during the 2.0 deployment.
+
 ## 2.0.0 - 2026-12-14
 
 ### Added

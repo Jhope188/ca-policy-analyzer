@@ -6,7 +6,8 @@ import { loginRequest } from "@/lib/msal-config";
 import { LogIn, LogOut } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import brandLogo from "../../public/policy-analyzer-emblem-square.png";
+import lightLogo from "../../public/policy-analyzer-header-light.png";
+import darkLogo from "../../public/policy-analyzer-header-dark.png";
 import { ThemeToggle } from "./theme-toggle";
 import { MODE_EVENT, MODE_KEY } from "./storage-keys";
 
@@ -40,7 +41,8 @@ export default function Header() {
     <header className="border-b border-line bg-bg">
       <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-8">
         <Link href="/" className="flex min-h-11 items-center gap-3 rounded-lg">
-          <Image src={brandLogo} alt="" width={28} height={28} priority className="h-7 w-7 shrink-0 rounded-md" />
+          <Image src={lightLogo} alt="" width={50} height={28} priority className="h-7 w-[50px] shrink-0 rounded-md dark:hidden" />
+          <Image src={darkLogo} alt="" width={50} height={28} priority className="hidden h-7 w-[50px] shrink-0 rounded-md dark:block" />
           <span className="text-[15px] font-semibold tracking-[-0.02em] text-ink">Policy Analyzer</span>
           <span className="hidden text-[13px] text-muted sm:inline">conditionalaccess.tech</span>
         </Link>

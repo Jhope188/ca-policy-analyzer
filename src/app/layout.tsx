@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
-import { Onest } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import AuthProvider from "@/components/auth-provider";
 import Header from "@/components/header";
 import { THEME_KEY } from "@/components/storage-keys";
 
 // Self-hosted by next/font at build time, so the CSP font-src 'self' holds.
-const onest = Onest({
+const onest = localFont({
+  src: "./fonts/Onest.ttf",
   variable: "--font-onest",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: "100 900",
+  display: "swap",
 });
 
 // Runs before first paint so the page never flashes the wrong theme. Mirrors
