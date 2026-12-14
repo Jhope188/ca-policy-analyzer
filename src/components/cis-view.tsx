@@ -466,6 +466,13 @@ export function CISView({ result, initialStatus = "all" }: CISViewProps) {
   const l2Controls = officialControls.filter((c) => c.control.level === "L2" && c.result.status !== "not-applicable");
   const l1Pass = l1Controls.filter((c) => c.result.status === "pass").length;
   const l2Pass = l2Controls.filter((c) => c.result.status === "pass").length;
+  // Chip counts follow the score: official controls only, so "Pass (16)" matches the
+  // header and the dashboard. Supplementary controls are listed under their own
+  // "Not scored" heading with their own count.
+  const scoredCount = (f: CISStatus | "all") =>
+    officialControls.filter(
+      (c) => (f === "all" || c.result.status === f) && (levelFilter === "all" || c.control.level === levelFilter)
+    ).length;
 
   return (
     <div className="space-y-6">
@@ -517,7 +524,9 @@ export function CISView({ result, initialStatus = "all" }: CISViewProps) {
             label="Status"
             value={statusFilter}
             onChange={setStatusFilter}
-            options={[["all", "All"], ["pass", "Pass"], ["fail", "Fail"], ["manual", "Manual"], ["not-applicable", "N/A"]]}
+            options={([["all", "All"], ["pass", "Pass"], ["fail", "Fail"], ["manual", "Manual"], ["not-applicable", "N/A"]] as const).map(
+              ([f, label]) => [f, `${label} (${scoredCount(f)})`] as const
+            )}
           />
         </div>
         <div className="flex items-center gap-2">
@@ -537,7 +546,13 @@ export function CISView({ result, initialStatus = "all" }: CISViewProps) {
 
         return (
           <div key={section} className="space-y-2">
-            <h3 className="text-sm font-semibold text-gray-300">{section}</h3>
+            <h3 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-gray-300">
+              {section}
+              <span className="font-normal tabular-nums text-gray-500">{sectionControls.length}</span>
+              {sectionControls.every((c) => c.control.supplementary) && (
+                <span className="rounded-full bg-gray-800 px-2 py-0.5 text-[11px] font-medium text-gray-400">Not scored</span>
+              )}
+            </h3>
             <div className="space-y-2">
               {sectionControls.map((cr) => (
                 <ControlCard key={cr.control.id} controlResult={cr} />

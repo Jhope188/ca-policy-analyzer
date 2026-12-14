@@ -32,6 +32,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`licenseSource` on `TenantContext`** (`src/lib/graph-client.ts`, `src/lib/offline-import.ts`) records whether licenses came from subscribed SKUs, explicit export flags or policy inference, so inferred licenses are never shown as detected.
 - New `scripts/check-dashboard-model.ts` regression checks (wired into `npm run check`) for the license source, the license lights and the fix-first plan.
 
+### Fixed
+
+- **CIS counts match the score.** The CIS filters now count the official CIS v7 controls the alignment score uses, so "Pass (16)" matches the header and the dashboard. The supplementary CA hardening controls stay listed under their own heading, marked "Not scored" with their own count. New `scripts/check-cis-counts.tsx` (wired into `npm run check`).
+
 ## [1.19.5] - 2026-11-10
 
 ### Added
