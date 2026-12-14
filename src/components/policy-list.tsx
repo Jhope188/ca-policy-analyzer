@@ -1,7 +1,7 @@
 "use client";
 
 import { PolicyResult, Finding, ExcludedAppDetail } from "@/lib/analyzer";
-import { PolicySignInLogResult, PolicySignInMatch, POLICY_SIGNIN_WINDOW_DAYS, buildPolicySignInLogQueryUrl, buildSignInMatchLogQueryUrl } from "@/lib/graph-client";
+import { type ConditionalAccessPolicy, PolicySignInLogResult, PolicySignInMatch, POLICY_SIGNIN_WINDOW_DAYS, buildPolicySignInLogQueryUrl, buildSignInMatchLogQueryUrl } from "@/lib/graph-client";
 import { SeverityBadge, Card } from "./ui-primitives";
 import { cn } from "@/lib/utils";
 import { type GuidResolverMaps } from "@/lib/role-names";
@@ -325,18 +325,18 @@ export function PolicySignInMatchesSection({ policyId, policyName, result }: { p
                   : `No blocked or report-only-flagged sign-ins found for this policy in the last ${POLICY_SIGNIN_WINDOW_DAYS} days.`}
               </p>
               {result.scanError ? (
-                <p className="mt-1.5 px-3 text-[11px] text-amber-500">
+                <p className="mt-1.5 px-3 text-[11px] text-amber-400">
                   The scan hit an error and stopped early - this result may be incomplete: {result.scanError}
                 </p>
               ) : result.rowsMissingCaData > 0 ? (
-                <p className="mt-1.5 px-3 text-[11px] text-amber-500">
+                <p className="mt-1.5 px-3 text-[11px] text-amber-400">
                   {result.rowsMissingCaData} of {result.rowsScanned} scanned sign-ins lacked Conditional Access data -
                   Graph may omit it when the signed-in account lacks a supported Entra role (Global Reader,
                   Security Reader, Security Administrator, or Conditional Access Administrator). This affects
                   every policy, not just this one.
                 </p>
               ) : result.scanTruncated ? (
-                <p className="mt-1.5 px-3 text-[11px] text-amber-500">
+                <p className="mt-1.5 px-3 text-[11px] text-amber-400">
                   The scan stopped early after {result.rowsScanned} sign-ins.
                 </p>
               ) : result.rowsScanned === 0 ? (
@@ -354,7 +354,7 @@ export function PolicySignInMatchesSection({ policyId, policyName, result }: { p
                 {entry?.truncated ? " (sample - more exist beyond the scan cap)" : ""}
               </p>
               {incomplete && (
-                <p className="mb-2 px-1 text-[11px] text-amber-500">
+                <p className="mb-2 px-1 text-[11px] text-amber-400">
                   The scan is incomplete; these matches are only a sample.
                   {result.scanError ? ` ${result.scanError}` : ""}
                   {result.rowsMissingCaData > 0
@@ -664,11 +664,13 @@ export function PolicyList({
 }) {
   const [sortBy, setSortBy] = useState<"findings" | "name" | "state">("findings");
   const [search, setSearch] = useState("");
+  const [stateFilter, setStateFilter] = useState<"all" | ConditionalAccessPolicy["state"]>("all");
 
   const microsoftCount = results.filter(isMicrosoftManaged).length;
 
   const filtered = results.filter((r) => {
     if (hideMicrosoft && isMicrosoftManaged(r)) return false;
+    if (stateFilter !== "all" && r.policy.state !== stateFilter) return false;
     if (search.trim()) {
       const q = search.toLowerCase();
       const p = r.policy;
@@ -705,7 +707,7 @@ export function PolicyList({
         <h3 className="text-lg font-semibold text-white">
           Policies{" "}
           <span className="text-gray-500 font-normal">
-            ({filtered.length}{hideMicrosoft || search ? ` of ${results.length}` : ""})
+            ({filtered.length}{hideMicrosoft || search || stateFilter !== "all" ? ` of ${results.length}` : ""})
           </span>
         </h3>
         <div className="flex flex-wrap items-center gap-2">
@@ -742,6 +744,32 @@ export function PolicyList({
             ))}
           </div>
         </div>
+      </div>
+
+      <div role="group" aria-label="Policy state" data-added="state-filter" className="mb-3 flex flex-wrap gap-1">
+        {([
+          ["all", "All"],
+          ["enabled", "Enabled"],
+          ["enabledForReportingButNotEnforced", "Report-only"],
+          ["disabled", "Disabled"],
+        ] as const).map(([key, label]) => {
+          const count = key === "all" ? results.length : results.filter((r) => r.policy.state === key).length;
+          if (key !== "all" && count === 0) return null;
+          return (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={stateFilter === key}
+              onClick={() => setStateFilter(key)}
+              className={cn(
+                "whitespace-nowrap rounded-lg px-3 text-xs font-medium transition-colors",
+                stateFilter === key ? "bg-acc text-onacc" : "bg-gray-800 text-gray-400 hover:text-white"
+              )}
+            >
+              {label} ({count})
+            </button>
+          );
+        })}
       </div>
 
       {/* Search */}

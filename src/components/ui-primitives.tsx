@@ -75,12 +75,12 @@ export function ScoreRing({
 
   const color =
     score >= 80
-      ? "text-green-500"
+      ? "text-green-400"
       : score >= 60
-      ? "text-yellow-500"
+      ? "text-yellow-400"
       : score >= 40
-      ? "text-orange-500"
-      : "text-red-500";
+      ? "text-orange-400"
+      : "text-red-400";
 
   const bgColor =
     score >= 80
@@ -144,9 +144,9 @@ export function StatCard({
 
   const iconClasses = {
     default: "text-gray-400",
-    success: "text-green-500",
-    warning: "text-yellow-500",
-    danger: "text-red-500",
+    success: "text-green-400",
+    warning: "text-yellow-400",
+    danger: "text-red-400",
   };
 
   return (
@@ -177,9 +177,7 @@ export function Card({
   className?: string;
 }) {
   return (
-    // A section, not a box: the items inside carry their own borders, so wrapping them
-    // in another card only nests boxes. className can still add padding or layout.
-    <div className={cn("min-w-0", className)}>
+    <div className={cn("min-w-0 rounded-2xl border border-gray-800 bg-gray-900 p-4 sm:p-5", className)}>
       {children}
     </div>
   );

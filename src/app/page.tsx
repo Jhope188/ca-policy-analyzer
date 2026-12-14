@@ -794,7 +794,7 @@ function SignInScanToggle({
           )}
         >
           Scan sign-in logs
-          <span className="rounded-full bg-amber-500/12 px-2 py-0.5 text-[11px] font-semibold text-amber-500">
+          <span className="rounded-full bg-amber-500/12 px-2 py-0.5 text-[11px] font-semibold text-amber-400">
             slower
           </span>
         </span>

@@ -122,7 +122,7 @@ function TemplateCard({ match }: { match: TemplateMatch }) {
   return (
     <div
       className={cn(
-        "rounded-lg border bg-gray-900 transition-colors",
+        "rounded-lg border bg-gray-950 transition-colors",
         match.status === "present"
           ? "border-emerald-800/50"
           : match.status === "partial"
@@ -257,7 +257,7 @@ function TemplateCard({ match }: { match: TemplateMatch }) {
                       <ul className="mt-1.5 space-y-0.5">
                         {mp.differences.map((d, i) => (
                           <li key={i} className="flex gap-2 text-[11px] text-gray-500">
-                            <span className="text-amber-500 shrink-0">•</span>
+                            <span className="text-amber-400 shrink-0">•</span>
                             <span>{d}</span>
                           </li>
                         ))}
@@ -396,7 +396,7 @@ function PersonaGroupSection({
   const applicable = matches.length - na;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2 rounded-xl border border-gray-800 bg-gray-900 px-3 py-1.5">
       <button
         onClick={() => setCollapsed(!collapsed)}
         aria-expanded={!collapsed}
@@ -418,7 +418,7 @@ function PersonaGroupSection({
           </div>
         </div>
       </button>
-      <p className="text-xs text-gray-500 -mt-1">{meta.description}</p>
+      {!collapsed && <p className="-mt-1 pl-6 text-xs text-gray-500">{meta.description}</p>}
 
       {!collapsed && (
         <div className="space-y-2">
@@ -447,7 +447,7 @@ function PrefixGroupSection({
   const applicable = matches.length - na;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2 rounded-xl border border-gray-800 bg-gray-900 px-3 py-1.5">
       <button
         onClick={() => setCollapsed(!collapsed)}
         aria-expanded={!collapsed}
@@ -504,7 +504,7 @@ function CategorySection({
   const applicable = matches.length - na;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2 rounded-xl border border-gray-800 bg-gray-900 px-3 py-1.5">
       <button
         onClick={() => setCollapsed(!collapsed)}
         aria-expanded={!collapsed}
@@ -551,7 +551,7 @@ function CategorySection({
           </div>
         </div>
       </button>
-      <p className="text-xs text-gray-500 -mt-1">{meta.description}</p>
+      {!collapsed && <p className="-mt-1 pl-6 text-xs text-gray-500">{meta.description}</p>}
 
       {!collapsed && (
         <div className="space-y-2">
@@ -677,38 +677,32 @@ export function TemplatesView({
   return (
     <TemplateLookups.Provider value={lookups ?? { context: { namedLocations: [], servicePrincipals: new Map() } }}>
     <div className="space-y-6">
-      {/* Summary Header */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <Card className="flex flex-col items-center justify-center p-6 sm:col-span-2">
-          <ScoreRing score={displayScore} />
-          <p className="mt-3 text-sm text-gray-400">Template Coverage</p>
-          <p className="text-xs text-gray-500">
-            Based on {displayTotal - displayNA} applicable policies
-            {displayNA > 0 && (
-              <span> ({displayNA} excluded - license N/A)</span>
-            )}
-          </p>
-        </Card>
-
-        <Card className="flex flex-col items-center justify-center p-4">
-          <div className="text-3xl font-bold text-emerald-400">
-            {displayPresent}
+      {/* Summary: one strip */}
+      <Card className="flex flex-wrap items-center gap-x-8 gap-y-4">
+        <div className="flex items-center gap-4">
+          <ScoreRing score={displayScore} size={76} />
+          <div>
+            <p className="text-sm font-semibold text-white">Template Coverage</p>
+            <p className="text-xs text-gray-500">
+              Based on {displayTotal - displayNA} applicable policies
+              {displayNA > 0 && <span> ({displayNA} excluded - license N/A)</span>}
+            </p>
           </div>
-          <div className="text-xs text-gray-400 mt-1">Present</div>
-        </Card>
-        <Card className="flex flex-col items-center justify-center p-4">
-          <div className="text-3xl font-bold text-amber-400">
-            {displayPartial}
-          </div>
-          <div className="text-xs text-gray-400 mt-1">Partial</div>
-        </Card>
-        <Card className="flex flex-col items-center justify-center p-4">
-          <div className="text-3xl font-bold text-red-400">
-            {displayMissing}
-          </div>
-          <div className="text-xs text-gray-400 mt-1">Missing</div>
-        </Card>
-      </div>
+        </div>
+        <dl className="flex flex-wrap gap-x-8 gap-y-2">
+          {([
+            ["Present", displayPresent, "bg-b-on"],
+            ["Partial", displayPartial, "bg-b-ro"],
+            ["Missing", displayMissing, "bg-b-off"],
+          ] as const).map(([label, n, dot]) => (
+            <div key={label} className="flex items-baseline gap-2">
+              <span aria-hidden="true" className={cn("h-2.5 w-2.5 self-center rounded-[3px]", dot)} />
+              <dd className="text-2xl font-semibold tabular-nums text-white">{n}</dd>
+              <dt className="text-xs text-gray-400">{label}</dt>
+            </div>
+          ))}
+        </dl>
+      </Card>
 
       {/* Source Attribution & GitHub Input */}
       <div className="rounded-lg border border-gray-800 bg-gray-900 px-4 py-3 space-y-3">
@@ -902,8 +896,8 @@ export function TemplatesView({
               </button>
             </div>
             <p className="text-xs text-gray-500">
-              Enter a public GitHub repo containing CA policy JSON exports (Graph API format).
-              The tool will auto-detect JSON files in the root or common subdirectories (Policies/, policies/, CA/).
+              A public GitHub repo with CA policy JSON exports (Graph API format). JSON files in the
+              root, Policies/, policies/ or CA/ are found automatically.
             </p>
             {loadError && (
               <p className="text-xs text-red-400">{loadError}</p>
@@ -945,7 +939,7 @@ export function TemplatesView({
       </div>
 
       {/* Category / Prefix / Persona Sections */}
-      <div className="space-y-8">
+      <div className="space-y-2">
         {customRepoDisplay ? (
           hasPersonaSignal(filteredMatches) ? (
             /* Custom repo with persona-based naming: group by Zero Trust persona */

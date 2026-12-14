@@ -160,33 +160,45 @@ function RecommendationCard({
   context,
   resolverMaps,
   showStrategyBadge,
+  defaultOpen,
 }: {
   recommendation: PlanMigrationRecommendation;
   context: PlanVisualizerContext;
   resolverMaps?: GuidResolverMaps;
   showStrategyBadge: boolean;
+  defaultOpen: boolean;
 }) {
+  const [open, setOpen] = useState(defaultOpen);
+  const size = recommendation.members.length;
   const alreadyMigratedCount = recommendation.members.filter((m) => m.alreadyInAPlan).length;
   const matchedIds = new Set(recommendation.existingRuleMatches.map((m) => m.matchedPolicyId));
   const additionCandidates = recommendation.members.filter((m) => !matchedIds.has(m.policy.id));
 
   return (
-    <div className="rounded-xl border border-indigo-500/20 bg-indigo-500/[0.03]">
-      <div className="flex flex-wrap items-start justify-between gap-3 p-4 pb-0">
-        <div className="flex min-w-0 flex-wrap items-start gap-2">
-          <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2 py-0.5 text-xs font-medium text-indigo-300">
-            <Workflow className="h-3 w-3" />
-            Recommended · {recommendation.members.length} polic{recommendation.members.length === 1 ? "y" : "ies"}
-          </span>
-          {showStrategyBadge && (
-            <span className="mt-0.5 inline-flex max-w-full items-center rounded-full border border-gray-700 bg-gray-900 px-2 py-0.5 text-xs font-medium text-gray-400">
-              {STRATEGY_LABEL[recommendation.strategy]}
-            </span>
-          )}
-          <p className="text-xs text-gray-400 max-w-2xl">{recommendation.archetype.rationale}</p>
+    <div className="rounded-xl border border-gray-800 bg-gray-900">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="flex w-full items-start gap-3 px-4 py-3 text-left"
+      >
+        <ChevronRight aria-hidden="true" className={cn("mt-1 h-4 w-4 shrink-0 text-gray-500 transition-transform", open && "rotate-90")} />
+        <span className="min-w-0 flex-1">
+          <span data-added="plan-name" className="block text-sm font-semibold text-white">{recommendation.draftPlan.displayName}</span>
+          <span className="mt-0.5 block text-xs text-gray-400">{recommendation.archetype.rationale}</span>
+          {showStrategyBadge && <span className="mt-0.5 block text-[11px] text-gray-500">{STRATEGY_LABEL[recommendation.strategy]}</span>}
+        </span>
+        <span className="shrink-0 whitespace-nowrap rounded-full bg-gray-800 px-2.5 py-0.5 text-xs font-medium text-gray-300">
+          Recommended · {size} polic{size === 1 ? "y" : "ies"}
+        </span>
+      </button>
+      {open && (
+      <div className="border-t border-gray-800 pb-1">
+      {!recommendation.existingPlan && (
+        <div className="flex justify-end px-4 pt-3">
+          <CopyJsonButton recommendation={recommendation} />
         </div>
-        {!recommendation.existingPlan && <CopyJsonButton recommendation={recommendation} />}
-      </div>
+      )}
 
       {recommendation.existingPlan && (
         <div className="mx-4 mt-3 rounded-lg border border-indigo-500/30 bg-indigo-500/5 p-2.5 text-xs text-gray-300">
@@ -234,6 +246,8 @@ function RecommendationCard({
           conflictsByRuleId={NO_CONFLICTS}
         />
       </div>
+      </div>
+      )}
     </div>
   );
 }
@@ -266,7 +280,7 @@ function UngroupedSection({
               <span className="min-w-0">{policy.displayName}</span>
               <span className="text-gray-500">·</span>
               <span>{policy.state}</span>
-              {alreadyInAPlan && <span className="text-yellow-500">· likely already migrated</span>}
+              {alreadyInAPlan && <span className="text-yellow-400">· likely already migrated</span>}
             </li>
           ))}
         </ul>
@@ -307,7 +321,7 @@ function MicrosoftManagedSection({
               <span className="min-w-0">{policy.displayName}</span>
               <span className="text-gray-500">·</span>
               <span>{policy.state}</span>
-              {alreadyInAPlan && <span className="text-yellow-500">· likely already migrated</span>}
+              {alreadyInAPlan && <span className="text-yellow-400">· likely already migrated</span>}
             </li>
           ))}
         </ul>
@@ -369,7 +383,7 @@ export function RecommendedPlanMigrations({
           ) : (
             <ChevronRight className="h-4 w-4 shrink-0 text-gray-500" />
           )}
-          <Workflow className="h-4 w-4 shrink-0 text-indigo-400" />
+          <Workflow className="h-4 w-4 shrink-0 text-acc" />
           <h3 className="text-sm font-semibold text-white">Recommended plan migrations</h3>
           <span className="text-xs text-gray-500">
             {report.recommendations.length} draft plan{report.recommendations.length !== 1 ? "s" : ""}
@@ -380,7 +394,20 @@ export function RecommendedPlanMigrations({
 
       {expanded && (
         <div className="space-y-4">
-          <p className="text-xs text-gray-500">
+          <p data-added="grouping-summary" className="text-sm text-gray-400">
+            {mode === "auto"
+              ? "Groups standalone policies into draft plans by scenario, persona and structure."
+              : mode === "persona"
+                ? "Groups standalone policies by Zero Trust persona."
+                : "Groups standalone policies by shared characteristics."}{" "}
+            Advisory only: nothing is created in your tenant.
+          </p>
+          <details className="group rounded-lg border border-gray-800 bg-gray-950 px-3">
+            <summary data-added="grouping-toggle" className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-xs font-medium text-gray-400 hover:text-white [&::-webkit-details-marker]:hidden">
+              <ChevronRight aria-hidden="true" className="h-3.5 w-3.5 transition-transform group-open:rotate-90" />
+              How grouping works
+            </summary>
+          <p className="pb-3 text-xs leading-relaxed text-gray-500">
             {mode === "auto" ? (
               <>
                 Groups agent identities, workload identities and GSA scenarios separately
@@ -420,9 +447,11 @@ export function RecommendedPlanMigrations({
               </>
             )}
           </p>
-          {report.recommendations.map((recommendation) => (
+          </details>
+          {report.recommendations.map((recommendation, i) => (
             <RecommendationCard
               key={recommendation.archetype.id}
+              defaultOpen={i === 0}
               recommendation={recommendation}
               context={context}
               resolverMaps={resolverMaps}

@@ -5,13 +5,14 @@ import { ChevronRight, CircleHelp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { GRADES, plural, tone, type DashLink, type DashModel, type DashRow } from "./dashboard-model";
 
-const TONE_TEXT = { good: "text-good", warn: "text-sev-medium", bad: "text-sev-critical" } as const;
-const TONE_FILL = { good: "bg-good", warn: "bg-sev-medium", bad: "bg-sev-critical" } as const;
+const TONE_FILL = { good: "bg-fill-good", warn: "bg-fill-warn", bad: "bg-fill-bad" } as const;
+// Large numbers count as large text (3:1), so they take the brighter fill colours.
+const TONE_BIG = { good: "text-fill-good", warn: "text-fill-warn", bad: "text-fill-bad" } as const;
 const SEV_FILL: Record<string, string> = {
-  critical: "bg-sev-critical",
-  high: "bg-sev-high",
-  medium: "bg-sev-medium",
-  low: "bg-sev-low",
+  critical: "bg-fill-bad",
+  high: "bg-fill-high",
+  medium: "bg-fill-warn",
+  low: "bg-fill-low",
   info: "bg-line2",
 };
 const STATUS_FILL = { on: "bg-b-on", ro: "bg-b-ro", off: "bg-b-off" } as const;
@@ -139,7 +140,8 @@ function LicenceLights({ model }: { model: DashModel }) {
             aria-describedby={open === l.key ? `lic-${l.key}` : undefined}
             onFocus={() => setOpen(l.key)}
             onBlur={() => setOpen((o) => (o === l.key ? null : o))}
-            onClick={() => setOpen((o) => (o === l.key ? null : l.key))}
+            // Always open: focus already opened it on click, so a toggle would close it again.
+            onClick={() => setOpen(l.key)}
             className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-[13px] font-medium hover:bg-raised"
           >
             <span
@@ -217,7 +219,7 @@ export function Dashboard({
       <div className="mt-4 grid grid-cols-1 border-y border-line md:grid-cols-2 xl:grid-cols-4">
         <Step n="01" title="Where you stand" sub="Your score, and what is in the tenant." index={0}>
           <div className="flex flex-wrap items-end gap-3.5">
-            <span className={cn("text-[96px] font-semibold leading-[0.86] tracking-[-0.06em]", TONE_TEXT[scoreTone])}>
+            <span className={cn("text-[96px] font-semibold leading-[0.86] tracking-[-0.06em]", TONE_BIG[scoreTone])}>
               {m.score}
             </span>
             <span className="pb-1">
@@ -374,7 +376,10 @@ export function Dashboard({
                           <Chevron open={open} />
                           {p.name}
                         </span>
-                        <span className={cn("text-[15px] font-semibold tabular-nums", TONE_TEXT[tone(p.score)])}>{p.score}</span>
+                        <span className="flex items-center gap-2 text-[15px] font-semibold tabular-nums">
+                          <span aria-hidden="true" className={cn("h-2 w-2 rounded-full", TONE_FILL[tone(p.score)])} />
+                          {p.score}
+                        </span>
                       </span>
                       <span className="block h-1 overflow-hidden rounded-sm bg-raised">
                         <span className={cn("block h-1", TONE_FILL[tone(p.score)])} style={{ width: `${p.score}%` }} />
@@ -401,7 +406,7 @@ export function Dashboard({
                               <span className={cn(pill, SIGNAL_LABEL[g.status][1])}>{SIGNAL_LABEL[g.status][0]}</span>
                               {g.status !== "n/a" && (
                                 <span className="whitespace-nowrap text-right">
-                                  <span className={cn("block text-[13px] font-bold tabular-nums", TONE_TEXT[tone(g.score)])}>{g.score}</span>
+                                  <span className="block text-[13px] font-bold tabular-nums">{g.score}</span>
                                   <span className="block text-[10px] uppercase tracking-wider text-muted">weight {g.weight}</span>
                                 </span>
                               )}
@@ -440,7 +445,8 @@ export function Dashboard({
                 {m.personaMini.map((p) => (
                   <div key={p.key} className="flex items-baseline justify-between gap-2 text-xs">
                     <span className="text-muted">{p.name}</span>
-                    <span className={cn("whitespace-nowrap font-semibold", p.na ? "text-muted" : TONE_TEXT[tone(p.score)])}>
+                    <span className={cn("flex items-center gap-1.5 whitespace-nowrap font-semibold", p.na && "text-muted")}>
+                      {!p.na && <span aria-hidden="true" className={cn("h-1.5 w-1.5 rounded-full", TONE_FILL[tone(p.score)])} />}
                       {p.na ? "N/A" : `${p.score}%`}
                     </span>
                   </div>

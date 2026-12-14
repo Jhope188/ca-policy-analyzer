@@ -40,7 +40,7 @@ export function RunProgress({ steps, current, note }: RunProgressProps) {
             >
               <span className="flex h-4 w-4 shrink-0 items-center justify-center">
                 {isDone ? (
-                  <Check className="h-3.5 w-3.5 text-green-500" />
+                  <Check className="h-3.5 w-3.5 text-green-400" />
                 ) : isActive ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin text-acc" />
                 ) : (

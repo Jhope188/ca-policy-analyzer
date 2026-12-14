@@ -116,7 +116,7 @@ export function ExclusionsView({ findings }: ExclusionsViewProps) {
     return (
       <Card>
         <div className="flex flex-col items-center justify-center py-12 text-center">
-          <CheckCircle2 className="h-12 w-12 text-green-500 mb-4" />
+          <CheckCircle2 className="h-12 w-12 text-green-400 mb-4" />
           <h3 className="text-xl font-bold text-white mb-2">No Impact Issues Found</h3>
           <p className="text-gray-400 max-w-md">
             All policies pass the documented Microsoft Learn exclusion checks.
@@ -140,9 +140,8 @@ export function ExclusionsView({ findings }: ExclusionsViewProps) {
               </h3>
             </div>
             <p className="text-sm text-gray-400">
-              Policies flagged for missing exclusions or misconfigurations per
-              official Microsoft documentation. These may cause service outages,
-              user lockouts, or device sign-in failures.
+              Policies missing exclusions or settings that Microsoft documents as
+              required. These can cause outages, lockouts or device sign-in failures.
             </p>
           </div>
 

@@ -39,14 +39,13 @@ export function PolicyPlansView({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-start gap-3 rounded-xl border border-indigo-500/30 bg-indigo-500/5 p-4">
-        <FlaskConical className="mt-0.5 h-5 w-5 shrink-0 text-indigo-400" />
+      <div className="flex items-start gap-3">
+        <FlaskConical aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-acc" />
         <div className="text-sm text-gray-300">
           <p className="font-medium text-white">Conditional Access policy plans (preview)</p>
-          <p className="mt-1 text-gray-400">
-            Policy plans group shared targeting and exclusions across related rules. This is a
-            read-only, early look at plan data for this tenant - it doesn&apos;t yet feed the
-            Findings, Templates, or CIS tabs.{" "}
+          <p className="mt-1 max-w-[75ch] text-gray-400">
+            Plans group shared targeting and exclusions across related rules. Read-only preview; it
+            doesn&apos;t feed the other tabs yet.{" "}
             <a
               href="https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-policy-plans"
               target="_blank"
@@ -68,9 +67,8 @@ export function PolicyPlansView({
               {conflicts.length} plan rule{conflicts.length !== 1 ? "s" : ""} may overlap with an active standalone policy
             </p>
             <p className="mt-1 text-gray-400">
-              Standalone policies continue to evaluate independently alongside plan rules.
-              Matches are advisory: compare complete conditions and controls, and validate equivalent
-              coverage before changing any policy.{" "}
+              Standalone policies still evaluate alongside plan rules. Matches are advisory: compare
+              conditions and controls before changing a policy.{" "}
               <a
                 href={DECOMMISSION_DOC_URL}
                 target="_blank"
@@ -95,10 +93,9 @@ export function PolicyPlansView({
         <h3 className="mb-3 text-sm font-semibold text-white">Plans in this tenant</h3>
         {plans === undefined ? (
           <div className="rounded-xl border border-gray-800 bg-gray-900 p-6 text-sm text-gray-400">
-            No policy plan data was collected for this tenant. This can mean the preview feature
-            isn&apos;t enabled for this tenant, the signed-in account lacks{" "}
-            <code className="text-gray-300">Policy.Read.ConditionalAccess</code>, or the endpoint
-            isn&apos;t reachable. Re-scan to try again.
+            No plan data was collected: the preview may be off, the account may lack{" "}
+            <code className="font-mono text-gray-300">Policy.Read.ConditionalAccess</code>, or the
+            endpoint was unreachable. Re-scan to try again.
           </div>
         ) : plans.length === 0 ? (
           <div className="rounded-xl border border-gray-800 bg-gray-900 p-6 text-sm text-gray-400">

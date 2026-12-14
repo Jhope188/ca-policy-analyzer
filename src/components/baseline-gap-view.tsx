@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { createContext, useContext, useMemo, useState } from "react";
 import {
   BaselineGapResult,
   BaselineGapEntry,
@@ -54,56 +54,59 @@ const KIND_META: Record<
 };
 
 const SEVERITY_TONE: Record<BaselineGapEntry["severity"], string> = {
-  critical: "bg-rose-500/15 text-rose-500",
-  high: "bg-orange-500/15 text-orange-500",
-  medium: "bg-amber-500/15 text-amber-500",
+  critical: "bg-rose-500/15 text-rose-400",
+  high: "bg-orange-500/15 text-orange-400",
+  medium: "bg-amber-500/15 text-amber-400",
   low: "bg-gray-700 text-gray-200",
 };
 
+// Template summary and match confidence per template id, so a gap names the kind of
+// policy (not only a template name the tenant has never seen) and shows how close it is.
+const TemplateFacts = createContext<Map<string, { summary: string; confidence: number }>>(new Map());
+
 function GapEntryRow({ entry }: { entry: BaselineGapEntry }) {
   const [open, setOpen] = useState(false);
+  const facts = useContext(TemplateFacts);
   const meta = KIND_META[entry.kind];
-  const Icon = meta.icon;
+  const fact = entry.templateId ? facts.get(entry.templateId) : undefined;
   return (
-    <div
-      className={cn(
-        "rounded-md border p-3",
-        meta.border,
-        meta.bg,
-      )}
-    >
+    <div className="rounded-lg border border-gray-800 bg-gray-950">
       <button
         onClick={() => setOpen((o) => !o)}
-        className="flex w-full items-start justify-between gap-3 text-left"
+        aria-expanded={open}
+        className="flex w-full items-start gap-3 px-3 py-2.5 text-left"
       >
-        <div className="flex min-w-0 items-start gap-2">
-          {open ? (
-            <ChevronDown className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gray-500" />
-          ) : (
-            <ChevronRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gray-500" />
+        <ChevronRight aria-hidden="true" className={cn("mt-1 h-3.5 w-3.5 shrink-0 text-gray-500 transition-transform", open && "rotate-90")} />
+        <span className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-center gap-2">
+            <span data-added="kind-label" className={cn("rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider", meta.bg, meta.tone)}>{meta.label}</span>
+            {fact?.summary && (
+              <span data-added="template-summary" className="text-sm font-medium text-gray-100">{fact.summary}</span>
+            )}
+          </span>
+          <span className={cn("mt-0.5 block", fact?.summary ? "font-mono text-[11px] text-gray-500" : "text-sm font-medium text-gray-100")}>
+            {entry.label}
+          </span>
+          <span className="mt-0.5 block text-xs text-gray-400">{entry.summary}</span>
+          {entry.kind === "drift" && fact && (
+            <span data-added="match-meter" className="mt-1.5 flex items-center gap-2 text-[11px] text-gray-500">
+              <span className="h-1 w-24 overflow-hidden rounded-full bg-gray-800">
+                <span className="block h-1 bg-amber-500" style={{ width: `${fact.confidence}%` }} />
+              </span>
+              {fact.confidence}% match
+            </span>
           )}
-          <Icon className={cn("mt-0.5 h-3.5 w-3.5 shrink-0", meta.tone)} />
-          <div className="min-w-0">
-            <div className="min-w-0 text-sm font-medium text-gray-100">
-              {entry.label}
-            </div>
-            <p className="mt-0.5 text-xs text-gray-400">{entry.summary}</p>
-          </div>
-        </div>
-        <span
-          className={cn(
-            "shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider",
-            SEVERITY_TONE[entry.severity]
-          )}
-        >
+        </span>
+        <span className={cn("shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider", SEVERITY_TONE[entry.severity])}>
           {entry.severity}
         </span>
       </button>
       {open && entry.details.length > 0 && (
-        <ul className="mt-2 space-y-1 border-t border-gray-800/60 pt-2 pl-7 text-xs text-gray-400">
+        <ul className="space-y-1 border-t border-gray-800 px-3 py-2 pl-9 text-xs text-gray-300">
           {entry.details.map((d, i) => (
-            <li key={i} className="list-disc">
-              {d}
+            <li key={i} className="flex gap-2">
+              <span aria-hidden="true" className="mt-[7px] h-px w-2 shrink-0 bg-gray-500" />
+              <span className="min-w-0">{d}</span>
             </li>
           ))}
         </ul>
@@ -214,7 +217,9 @@ export function BaselineGapView({ result, baselineLabel, templateResult }: Props
         ? "text-amber-400"
         : "text-rose-400";
 
+  const facts = new Map((templateResult?.matches ?? []).map((m) => [m.template.id, { summary: m.template.summary, confidence: m.confidence }]));
   return (
+    <TemplateFacts.Provider value={facts}>
     <div className="space-y-4">
       {/* Header */}
       <div className="rounded-xl border border-gray-800 bg-gray-900 p-5">
@@ -331,5 +336,6 @@ export function BaselineGapView({ result, baselineLabel, templateResult }: Props
         </div>
       )}
     </div>
+    </TemplateFacts.Provider>
   );
 }

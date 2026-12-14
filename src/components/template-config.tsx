@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronRight, Clock, Cloud, Copy, Check, Filter, ShieldCheck, Users } from "lucide-react";
+import { ChevronRight, Clock, Cloud, Copy, Check, Filter, Power, ShieldCheck, Users } from "lucide-react";
 import type { DeploymentPolicy } from "@/data/policy-templates";
 import type { ConditionalAccessConditionSet, ConditionalAccessPolicyRuleControls } from "@/lib/graph-client";
 import {
@@ -136,7 +136,10 @@ export function TemplateConfig({
     grantControls: grant && Array.isArray(grant.builtInControls) ? grant : undefined,
     sessionControls: session,
   } as ConditionalAccessPolicyRuleControls));
-  const userRows = buildUserConditionRows(conditions?.users, resolverMaps);
+  // Detail rows only where they add something the Users column does not already say.
+  const userRows = buildUserConditionRows(conditions?.users, resolverMaps).filter(
+    ([k, v]) => !(k === "Include Users" && v === "All users" && summary.targetUsers?.startsWith("All users"))
+  );
 
   const copy = async () => {
     try {
@@ -158,6 +161,31 @@ export function TemplateConfig({
           <Column icon={Filter} label="Conditions" items={summary.conditions} empty="No conditions" />
           <Column icon={ShieldCheck} label="Grant controls" items={controls.grantControls} empty="No grant controls" />
           <Column icon={Clock} label="Session controls" items={sessionLines(session, controls.sessionControls)} empty="No session controls" />
+          <div className="flex min-w-0 items-start gap-2">
+            <Power aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-gray-500" />
+            <div className="min-w-0">
+              <p id={`state-${template.displayName}`} className="text-xs font-medium text-gray-400">
+                State
+              </p>
+              <div role="radiogroup" aria-labelledby={`state-${template.displayName}`} className="mt-1 inline-flex flex-wrap gap-0.5 rounded-lg border border-gray-800 p-0.5">
+                {DEPLOY_STATES.map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={state === value}
+                    onClick={() => onStateChange(value)}
+                    className={cn(
+                      "rounded-md px-2.5 text-xs font-medium transition-colors",
+                      state === value ? "bg-acc text-onacc" : "text-gray-400 hover:text-white"
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
 
         {userRows.length > 0 && (
@@ -171,30 +199,7 @@ export function TemplateConfig({
           </dl>
         )}
 
-        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-gray-800 pt-3">
-          <span id={`state-${template.displayName}`} className="text-xs font-medium text-gray-400">
-            State when deployed
-          </span>
-          <div role="radiogroup" aria-labelledby={`state-${template.displayName}`} className="inline-flex flex-wrap gap-1 rounded-lg border border-gray-800 p-1">
-            {DEPLOY_STATES.map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                role="radio"
-                aria-checked={state === value}
-                onClick={() => onStateChange(value)}
-                className={cn(
-                  "rounded-md px-3 text-xs font-medium transition-colors",
-                  state === value ? "bg-acc text-onacc" : "text-gray-400 hover:text-white"
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="mt-2 flex flex-wrap gap-2">
+        <div className="mt-3 flex flex-wrap gap-2 border-t border-gray-800 pt-3">
           <button
             type="button"
             aria-expanded={showJson}
