@@ -225,13 +225,13 @@ export function analyzeAllPolicies(context: TenantContext): AnalysisResult {
   if (casettings !== undefined && casettings !== null && "advancedSettings" in casettings) {
     let title = "Conditional Access baseline enforcement";
     let desc = "Baseline enforcement setting not present (not collected).";
-    let severity: Severity = "info";
+    const severity: Severity = "info";
 
     if (baselineScope == null) {
       title = "Baseline enforcement status: unset / not selected";
       desc =
         "Conditional Access advanced settings include no baseline enforcement selection (advancedSettings.baselineScopes is null). " +
-        "This means no enforcement audience has been chosen; consider selecting the Windows Azure AD app to enable Low-Privilege Scope Enforcement behavior.";
+        "No explicit selection is returned. This does not establish whether automatic baseline-scope enforcement is active; review Baseline scopes settings and sign-in audience evidence.";
     } else if (String(baselineScope).toLowerCase() === "00000000-0000-0000-0000-000000000000") {
       title = "Baseline enforcement: explicitly disabled";
       desc =
@@ -246,7 +246,7 @@ export function analyzeAllPolicies(context: TenantContext): AnalysisResult {
       title = "Baseline enforcement: enabled for custom app";
       desc =
         `Tenant Conditional Access baseline enforcement is configured for a custom app (resourceAppId = ${baselineScope}). ` +
-        "This is a non-standard enforcement audience; review whether it covers the low-privilege scopes you care about.";
+        "A custom audience can retain legacy behavior for policies that exclude it. Review the intended policy-specific exemptions.";
     }
 
     findings.push({
@@ -258,7 +258,7 @@ export function analyzeAllPolicies(context: TenantContext): AnalysisResult {
       title,
       description: desc,
       recommendation:
-        "If you rely on Low-Privilege Scope Enforcement for directory protection, ensure this setting targets the Windows Azure AD app or deploy dedicated baseline policies scoped to the Azure AD Graph enforcement audience.",
+        "Review Baseline scopes settings and sign-in audiences. Improved enforcement can apply through existing All resources policies; a dedicated Azure AD Graph policy is not universally required.",
     });
   }
 
@@ -777,24 +777,25 @@ export function checkBaselineEnforcement(
   const evidenceStatusNote = scanWasPerformed
     ? scanTruncated
       ? "The sign-in log scan is incomplete (missing Conditional Access data or a request error), so it could not confirm one way or the other whether baseline scopes are silently active for this policy."
-      : "A sign-in log scan ran for the selected window and found no evidence of this policy being evaluated against the Windows Azure Active Directory (Azure AD Graph) audience - so, as far as this scan can tell, baseline enforcement is NOT currently active for this policy."
+      : "No baseline-audience matches were found in the sampled sign-ins. This does not prove that baseline enforcement is inactive."
     : "No sign-in log scan was performed for this analysis, so it's unverified either way whether Microsoft's silent baseline-scope rollout (MC1223829) has reached this tenant - the tenant setting alone cannot confirm it, since that field stays null/unset even after the rollout silently activates.";
 
   findings.push({
     id: nextFindingId(),
     policyId: policy.id,
     policyName: policy.displayName,
-    severity: "high",
+    severity: "info",
     category: "Baseline Enforcement",
-    title: "Deploy a separate policy targeting Windows Azure AD (Azure AD Graph) baseline scopes",
+    title: "Review baseline-scope enforcement settings and application impact",
     description:
       `This policy targets "All" resources but has ${excluded.length} excluded app(s). ` +
       `Tenant baseline enforcement for the Windows Azure AD app could not be confirmed from the tenant setting (value: ${baselineScope ?? "unset/null"}). ` +
       `${evidenceStatusNote} ` +
-      `Once Microsoft's Low-Privilege Scope Enforcement change is rolled out, "All resources" policies with exclusions no longer automatically cover low-privilege scopes (User.Read, openid, profile, email, offline_access) for the Windows Azure AD (Azure AD Graph) audience - the excluded apps can bypass protection unless a dedicated policy covers it.`,
+      `Improved enforcement evaluates affected baseline scopes through existing All resources policies with exclusions. A missing dedicated Azure AD Graph policy does not establish a coverage gap. ` +
+      `Public clients using only baseline scopes and excluded confidential clients using baseline directory scopes can receive new challenges; excluded confidential clients requesting only OIDC scopes are unchanged.`,
     recommendation:
-      "Deploy a separate, dedicated Conditional Access policy scoped specifically to the Windows Azure AD (Azure AD Graph, 00000002-0000-0000-c000-000000000000) app - do not modify this 'All resources' policy. See the recommended baseline template 'GLOBAL - GRANT - MFA - WindowsAzureAD-BaselineScopes' in the Templates tab for a ready-to-deploy configuration.",
-    relatedIds: excluded.concat(["baseline-mfa-windowsazuread-baseline-scopes"]),
+      "Review Baseline scopes settings, effective resource exclusions and sign-in audiences. Validate affected apps with an approved pilot; do not add a dedicated policy solely because a setting or sampled log is missing.",
+    relatedIds: excluded,
   });
 
   return findings;
@@ -3185,13 +3186,13 @@ function checkTenantWideGaps(context: TenantContext): Finding[] {
       id: nextFindingId(),
       policyId: "tenant-wide",
       policyName: "Tenant-Wide Analysis",
-      severity: hasAzureADGraphPolicy ? "info" : "medium",
+      severity: "info",
       category: "Low-Privilege Scope Enforcement",
-      title: `${policiesWithResourceExclusions.length} "All resources" policy(ies) with exclusions - affected by March 2026 enforcement change`,
+      title: `${policiesWithResourceExclusions.length} "All resources" policy(ies) with exclusions - review baseline-scope impact`,
       description:
         `**${policiesWithResourceExclusions.length} enabled policy(ies) target "All resources" with a combined ` +
         `${totalExclusions} app exclusion(s):** ${policyNames}.\n\n` +
-        `Microsoft is rolling out a behavioral change (March-June 2026) that affects these policies. Previously, ` +
+        `The improved enforcement rollout began June 15, 2026 and affects these policies. Previously, ` +
         `low-privilege scopes (\`User.Read\`, \`openid\`, \`profile\`, \`email\`, \`offline_access\`, \`People.Read\`) ` +
         `were automatically exempt from CA enforcement when ANY resource was excluded. This created a bypass path ` +
         `where apps could read directory data without meeting policy controls.\n\n` +
@@ -3208,16 +3209,14 @@ function checkTenantWideGaps(context: TenantContext): Finding[] {
         `- \`Member.Read.Hidden\` - read hidden group memberships\n\n` +
         `These scopes will now also face CA enforcement, closing the directory enumeration bypass.` +
         (hasAzureADGraphPolicy
-          ? `\n\n✅ **You have a policy explicitly targeting Azure AD Graph**, which provides coverage for the enforcement audience.`
-          : `\n\n⚠️ **No policy explicitly targets Azure AD Graph.** If your "All resources" policies have exclusions ` +
-            `but don't cover the Azure AD Graph resource, the enforcement change may cause unexpected CA challenges ` +
-            `for apps that only request low-privilege scopes. Review and test before the rollout completes.`),
+          ? `\n\n**A policy explicitly targets Azure AD Graph.** Review its effective users, exclusions and controls; explicit resource targeting alone does not prove protection.`
+          : `\n\n**No dedicated Azure AD Graph policy is present.** This is not itself a coverage gap: existing All resources policies can enforce baseline scopes. ` +
+            `Review tenant settings and affected client sign-ins. Excluded confidential clients requesting only OIDC scopes are unchanged.`),
       recommendation:
         `**Recommended Actions:**\n\n` +
-        `1. **Remove resource exclusions where possible**: Microsoft recommends "All resources" policies ` +
-        `with NO exclusions as the baseline. Create separate, less-restrictive policies for apps that need exemptions.\n\n` +
-        `2. **Test with report-only**: If you can't remove exclusions immediately, create a report-only policy ` +
-        `targeting Azure AD Graph (00000002-0000-0000-c000-000000000000) with the same controls to preview impact.\n\n` +
+        `1. **Review existing controls and exclusions**: Preserve approved application exceptions while assessing actual baseline-scope impact.\n\n` +
+        `2. **Review Baseline scopes settings**: Improved enforcement can apply through existing All resources policies. ` +
+        `A custom audience excluded by selected policies can deliberately retain their legacy behavior; neither null settings nor missing sampled matches prove enforcement is absent.\n\n` +
         `3. **Review apps requesting only low-privilege scopes**:\n` +
         `   - Entra Admin Center → Entra ID → Monitoring & health → Usage & insights\n` +
         `   - Filter sign-in logs by resource "Windows Azure Active Directory"\n` +
@@ -3225,11 +3224,10 @@ function checkTenantWideGaps(context: TenantContext): Finding[] {
         `4. **Update custom apps**: Applications only requesting \`openid\`, \`profile\`, \`User.Read\` ` +
         `that are not designed to handle CA claims challenges must be updated. See: ` +
         `[CA developer guidance](https://learn.microsoft.com/entra/identity-platform/v2-conditional-access-dev-guide)\n\n` +
-        `5. **Consider explicit Azure AD Graph policy**: If you need granular control over directory scope enforcement, ` +
-        `create a dedicated policy targeting the Azure AD Graph resource ` +
-        `(see [Protect directory information](https://learn.microsoft.com/entra/identity/conditional-access/concept-conditional-access-cloud-apps#conditional-access-for-all-resources)).\n\n` +
+        `5. **Pilot deliberate changes**: A dedicated policy can be an intentional design choice, not a universal post-rollout prerequisite. ` +
+        `Validate real sign-in audiences and claims-challenge handling before changing enforcement.\n\n` +
         `**Learn More:**\n` +
-        `- [Enforcement behavior change](https://learn.microsoft.com/entra/identity/conditional-access/concept-conditional-access-cloud-apps#new-conditional-access-behavior-when-an-all-resources-policy-has-a-resource-exclusion)\n` +
+        `- [Enforcement with resource exclusions](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-enforcement-resource-exclusions)\n` +
         `- [Legacy behavior reference](https://learn.microsoft.com/entra/identity/conditional-access/concept-conditional-access-cloud-apps#legacy-conditional-access-behavior-when-an-all-resources-policy-has-a-resource-exclusion)\n` +
         `- [Identify affected applications (PowerShell)](https://learn.microsoft.com/entra/identity/conditional-access/concept-conditional-access-cloud-apps#powershell)`,
     });

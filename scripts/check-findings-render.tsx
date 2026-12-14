@@ -9,6 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import React from "react";
 import { renderToString } from "react-dom/server";
+import { ExclusionsView } from "../src/components/exclusions-view";
 import {
   buildTenantContextFromOfflineExport,
   type OfflineExportPayload,
@@ -33,7 +34,9 @@ import {
 } from "../src/lib/analyzer";
 import { summarizeConditionSet } from "../src/lib/policy-plan-visualizer";
 import { PolicySignInMatchesSection } from "../src/components/policy-list";
-import type { PolicySignInLogResult } from "../src/lib/graph-client";
+import type { AuthenticationStrengthPolicy, ConditionalAccessPolicy, PolicySignInLogResult } from "../src/lib/graph-client";
+import { checkPolicyExclusions } from "../src/data/known-exclusions";
+import { ALL_INTERNET_GSA_APP_ID } from "../src/data/first-party-apps";
 
 /** renderToString splits adjacent nodes with `<!-- -->` and escapes quotes. */
 function text(html: string): string {
@@ -124,6 +127,141 @@ const breakGlassFindings = breakGlassResult.findings.filter(
 );
 
 const checks: Array<[string, () => void]> = [
+  [
+    "MS Learn empty state limits its claim to implemented checks and available evidence",
+    () => {
+      const html = renderToString(<ExclusionsView findings={[]} />);
+      assert.match(html, /not a complete compatibility assessment/);
+      assert.match(html, /still require review/);
+      assert.doesNotMatch(html, /All policies pass/);
+    },
+  ],
+  [
+    "authentication strength rejects MFA duplication and passkey reviews stay non-scoring",
+    () => {
+      const policy = structuredClone(ctx.policies[0]);
+      policy.state = "enabled";
+      policy.grantControls = {
+        operator: "AND", builtInControls: ["mfa"], customAuthenticationFactors: [], termsOfUse: [],
+        authenticationStrength: { id: "passkey-strength", displayName: "Passkey pilot" },
+      };
+      const strength: AuthenticationStrengthPolicy = {
+        id: "passkey-strength", displayName: "Passkey pilot", description: "",
+        policyType: "custom", allowedCombinations: ["fido2"], requirementsSatisfied: "mfa",
+      };
+      const strengths = new Map([[strength.id, strength]]);
+      let results = checkPolicyExclusions(policy, strengths);
+      assert.ok(results.some((f) => f.exclusion.id === "authentication-strength-mfa-combination"));
+      const passkey = results.find((f) => f.exclusion.id === "passkey-profile-review")!;
+      assert.equal(passkey.exclusion.severity, "info");
+      assert.match(passkey.result.detail, /not collected/);
+      policy.grantControls.builtInControls = [];
+      results = checkPolicyExclusions(policy, strengths);
+      assert.ok(!results.some((f) => f.exclusion.id === "authentication-strength-mfa-combination"));
+      assert.ok(!checkPolicyExclusions(policy).some((f) => f.exclusion.id === "passkey-profile-review"));
+      policy.sessionControls = { signInFrequency: { isEnabled: true, value: 1, type: "hours", frequencyInterval: "timeBased" } };
+      assert.ok(checkPolicyExclusions(policy, strengths).some((f) => f.exclusion.id === "authentication-strength-signin-frequency"));
+      policy.state = "disabled";
+      assert.equal(checkPolicyExclusions(policy, strengths).length, 0);
+    },
+  ],
+  [
+    "user actions and Android identity verification report unverified compatibility without blocking supported Windows scope",
+    () => {
+      const policy = structuredClone(ctx.policies[0]);
+      policy.state = "enabledForReportingButNotEnforced";
+      policy.conditions.applications.includeUserActions = ["urn:user:accountrecovery"];
+      policy.grantControls = { operator: "AND", builtInControls: ["verifiedID"], customAuthenticationFactors: [], termsOfUse: [] };
+      const results = checkPolicyExclusions(policy);
+      assert.ok(results.some((f) => f.exclusion.id === "user-action-report-only"));
+      assert.ok(results.some((f) => f.exclusion.id === "identity-verification-eligibility"));
+      policy.conditions.platforms = { includePlatforms: ["All"], excludePlatforms: ["android"] };
+      assert.ok(!checkPolicyExclusions(policy).some((f) => f.exclusion.id === "identity-verification-android-work-profile"));
+      policy.conditions.platforms = { includePlatforms: ["android"], excludePlatforms: [] };
+      const android = checkPolicyExclusions(policy).find((f) => f.exclusion.id === "identity-verification-android-work-profile")!;
+      assert.equal(android.exclusion.severity, "info");
+      assert.match(android.result.detail, /TAP issuance/);
+      policy.state = "enabled";
+      assert.ok(!checkPolicyExclusions(policy).some((f) => f.exclusion.id === "user-action-report-only"));
+    },
+  ],
+  [
+    "token protection accepts Apple native and ARM browser policies while rejecting unsupported combinations",
+    () => {
+      const policy = structuredClone(ctx.policies[0]);
+      policy.state = "enabled";
+      policy.conditions.applications.includeApplications = ["00000002-0000-0ff1-ce00-000000000000"];
+      policy.conditions.platforms = { includePlatforms: ["macOS", "iOS"], excludePlatforms: [] };
+      policy.conditions.clientAppTypes = ["mobileAppsAndDesktopClients"];
+      policy.sessionControls = { secureSignInSession: { isEnabled: true } };
+      const tokenIssues = (p: ConditionalAccessPolicy) => checkPolicyExclusions(p).filter((f) =>
+        f.exclusion.id === "token-prot-apps" || f.exclusion.id === "token-prot-platform");
+      assert.equal(tokenIssues(policy).length, 0);
+      assert.ok(!checkPolicyExclusions(policy).some((f) => f.exclusion.id === "token-prot-devices"));
+      policy.conditions.applications.includeApplications = ["797f4846-ba00-4fd7-ba43-dac1f8f63013"];
+      policy.conditions.platforms.includePlatforms = ["windows", "macOS"];
+      policy.conditions.clientAppTypes = ["browser"];
+      assert.equal(tokenIssues(policy).length, 0);
+      policy.conditions.platforms.includePlatforms = ["iOS"];
+      assert.ok(tokenIssues(policy).some((f) => f.exclusion.id === "token-prot-platform"));
+      policy.conditions.platforms.includePlatforms = ["windows"];
+      policy.conditions.clientAppTypes = ["browser", "mobileAppsAndDesktopClients"];
+      assert.ok(tokenIssues(policy).some((f) => f.exclusion.id === "token-prot-platform"));
+      policy.conditions.clientAppTypes = ["browser"];
+      policy.conditions.applications.includeApplications = ["00000002-0000-0ff1-ce00-000000000000"];
+      assert.ok(tokenIssues(policy).some((f) => f.exclusion.id === "token-prot-apps"));
+    },
+  ],
+  [
+    "GSA reviews distinguish traffic profiles and compliant networks from ordinary trusted locations",
+    () => {
+      const policy = structuredClone(ctx.policies[0]);
+      policy.state = "enabled";
+      policy.grantControls = { operator: "AND", builtInControls: ["compliantDevice"], customAuthenticationFactors: [], termsOfUse: [] };
+      policy.conditions.applications.includeApplications = [ALL_INTERNET_GSA_APP_ID];
+      policy.sessionControls = { globalSecureAccessFilteringProfile: { isEnabled: true, profileId: "profile" } };
+      const results = checkPolicyExclusions(policy);
+      assert.ok(results.some((f) => f.exclusion.id === "gsa-security-profile-review"));
+      assert.ok(results.some((f) => f.exclusion.id === "gsa-tunnel-compliance-remediation"));
+      policy.conditions.applications.includeApplications = ["All"];
+      assert.ok(!checkPolicyExclusions(policy).some((f) => f.exclusion.id === "gsa-tunnel-compliance-remediation"));
+      policy.grantControls.builtInControls = ["block"];
+      policy.conditions.locations = { includeLocations: ["All"], excludeLocations: ["network"] };
+      policy.conditions.applications.excludeApplications = [];
+      const network = { id: "network", displayName: "Compliant", "@odata.type": "#microsoft.graph.compliantNetworkNamedLocation" };
+      const source = { ...ctx, namedLocations: [network] };
+      const check = () => checkPolicyExclusions(policy, undefined, undefined, source).find((f) => f.exclusion.id === "gsa-compliant-network-enrollment");
+      assert.deepEqual(check()?.result.impactedResources, ["Microsoft Intune Enrollment", "Microsoft Intune"]);
+      policy.conditions.applications.excludeApplications = ["D4EBCE55-015A-49B5-A083-C84D1797AE8C", "0000000a-0000-0000-c000-000000000000"];
+      assert.equal(check(), undefined);
+      policy.conditions.applications.excludeApplications = [];
+      source.namedLocations[0] = { ...network, "@odata.type": "#microsoft.graph.ipNamedLocation" };
+      assert.equal(check(), undefined);
+    },
+  ],
+  [
+    "missing baseline settings and a missing dedicated policy are not asserted as enforcement gaps",
+    () => {
+      const policy = structuredClone(ctx.policies[0]);
+      policy.state = "enabled";
+      policy.conditions.applications.includeApplications = ["All"];
+      policy.conditions.applications.excludeApplications = ["excluded-app"];
+      const source = { ...ctx, policies: [policy], conditionalAccessSettings: null, policySignInMatches: undefined };
+      const finding = checkBaselineEnforcement(policy, source)[0];
+      assert.equal(finding.severity, "info");
+      assert.match(finding.description, /does not establish a coverage gap/);
+      assert.doesNotMatch(finding.recommendation, /Deploy a separate/);
+      const result = analyzeAllPolicies(source);
+      assert.equal(withExtraFindings(source, result, [{ ...finding, id: "manual-baseline-review" }]).overallScore, result.overallScore);
+      assert.ok(!result.findings.some((f) =>
+        f.category === "Baseline Enforcement" && f.severity === "high"));
+      const documented = checkPolicyExclusions(policy).find((f) => f.exclusion.id === "all-resources-exclusion-change")!;
+      assert.equal(documented.exclusion.severity, "info");
+      assert.doesNotMatch(documented.exclusion.remediation, /Create a dedicated/);
+      policy.conditions.applications.excludeApplications = [];
+      assert.equal(checkBaselineEnforcement(policy, source).length, 0);
+    },
+  ],
   [
     "same-name service principals are flagged only for different tenant-owned app IDs",
     () => {

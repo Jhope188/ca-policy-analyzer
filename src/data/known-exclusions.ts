@@ -12,6 +12,7 @@
 import { ConditionalAccessPolicy, AuthenticationStrengthPolicy, EamTenantState, TenantContext } from "@/lib/graph-client";
 import { targetsAccountRecovery } from "@/lib/user-actions";
 import { targetsAgentIdentities } from "@/lib/policy-scope";
+import { ALL_INTERNET_GSA_APP_ID } from "./first-party-apps";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -59,6 +60,7 @@ const WINDOWS_365 = "0af06dc6-e4b5-4f28-818e-e78e62d137a5";
 const DEFENDER_ATP_XPLAT = "a0e84e36-b067-4d5c-ab4a-3db38e598ae2";
 const DEFENDER_TVM = "e724aa31-0f56-4018-b8be-f8cb82ca1196";
 const WINDOWS_CLOUD_LOGIN = "372140e0-b3b7-4226-8ef9-d57986796201";
+const AZURE_RESOURCE_MANAGER = "797f4846-ba00-4fd7-ba43-dac1f8f63013";
 
 const TOKEN_PROTECTION_SUPPORTED_APPS = new Set([
   EXCHANGE_ONLINE,
@@ -133,9 +135,165 @@ function hasAdminRoles(policy: ConditionalAccessPolicy): boolean {
   return policy.conditions.users.includeRoles.length > 0;
 }
 
+function effectivePlatforms(policy: ConditionalAccessPolicy): string[] {
+  const platforms = policy.conditions.platforms;
+  const included = platforms?.includePlatforms.map((p) => p.toLowerCase()) ?? ["all"];
+  const excluded = platforms?.excludePlatforms.map((p) => p.toLowerCase()) ?? [];
+  return included.filter((p) => !excluded.includes(p));
+}
+
 // ─── Documented Exclusions Database ──────────────────────────────────────────
 
 export const DOCUMENTED_EXCLUSIONS: DocumentedExclusion[] = [
+  {
+    id: "authentication-strength-mfa-combination",
+    title: "Authentication strength: Unsupported MFA grant combination",
+    appliesWhen: "An active policy combines Require MFA with Require authentication strength",
+    requirement: "Require MFA and Require authentication strength cannot be combined in the same policy.",
+    detect: (policy) => isActivePolicy(policy) &&
+      policy.grantControls?.authenticationStrength &&
+      policy.grantControls.builtInControls.includes("mfa")
+      ? { detail: "This policy configures both MFA and authentication strength, an unsupported grant-control combination." }
+      : null,
+    severity: "high",
+    docUrl: "https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-strengths#limitations",
+    remediation: "Use the authentication strength appropriate for the policy instead of combining it with the MFA checkbox. Preserve the intended MFA requirement and test before enforcement.",
+  },
+  {
+    id: "authentication-strength-signin-frequency",
+    title: "Authentication strength: Sign-in frequency is not method freshness",
+    appliesWhen: "A policy combines authentication strength with sign-in frequency",
+    requirement: "Authentication strength and sign-in frequency can be satisfied at different times.",
+    detect: (policy) => isActivePolicy(policy) && policy.grantControls?.authenticationStrength &&
+      policy.sessionControls?.signInFrequency?.isEnabled
+      ? { detail: "A fresh sign-in or device unlock does not prove that the required authentication method was used again. Review authentication details rather than treating sign-in frequency as passkey freshness." }
+      : null,
+    severity: "info",
+    docUrl: "https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-strengths#known-issues",
+    remediation: "Validate the authentication strength and freshness requirements separately in sign-in logs. Do not remove either control solely because this review notice appears.",
+  },
+  {
+    id: "passkey-profile-review",
+    title: "Passkeys: Profile, attestation and client compatibility review",
+    appliesWhen: "A policy uses a resolved authentication strength that allows FIDO2",
+    requirement: "Passkey usability depends on Authentication methods profiles and client support, not just the Conditional Access strength.",
+    detect: (policy, strengths) => {
+      if (!isActivePolicy(policy)) return null;
+      const ref = policy.grantControls?.authenticationStrength;
+      const strength = ref?.id ? strengths?.get(ref.id) : undefined;
+      if (!strength?.allowedCombinations.some((c) => c.toLowerCase().split(",").some((m) => m.trim() === "fido2"))) return null;
+      return {
+        detail: "This strength permits passkeys but does not prove that only device-bound or attested passkeys can satisfy it. " +
+          "Synced passkeys are phishing-resistant and do not support attestation. Profile targeting, exclusions, allowed AAGUIDs, broker versions and registration paths are not collected by this analyzer. " +
+          "Credential assurance/provenance reporting is separate and does not provide Conditional Access provenance enforcement.",
+      };
+    },
+    severity: "info",
+    docUrl: "https://learn.microsoft.com/en-us/entra/identity/authentication/how-to-authentication-passkeys-fido2",
+    remediation: "Review effective passkey profiles and authentication-strength advanced options. Attestation applies at registration; enabling it later does not invalidate previously unattested credentials. Test supported clients and bootstrap paths without weakening unrelated protections.",
+  },
+  {
+    id: "user-action-report-only",
+    title: "User actions: Report-only does not evaluate the action",
+    appliesWhen: "A report-only policy targets a user action",
+    requirement: "Report-only evaluation does not support the User Actions scope.",
+    detect: (policy) => policy.state === "enabledForReportingButNotEnforced" &&
+      policy.conditions.applications.includeUserActions.length > 0
+      ? { detail: "This user-action policy is report-only. Missing report-only matches do not validate the action or establish that onboarding, recovery or registration can complete." }
+      : null,
+    severity: "info",
+    docUrl: "https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-report-only",
+    remediation: "Use an approved isolated pilot and rollback plan to test action enforcement and the complete journey. Do not enable the policy tenant-wide just to collect results.",
+  },
+  {
+    id: "identity-verification-eligibility",
+    title: "Identity verification: User and profile eligibility review",
+    appliesWhen: "A policy requires identity verification or targets onboarding and recovery",
+    requirement: "Preview journeys do not support invited/external guests or federated authentication; profiles and credentials are scenario-specific.",
+    detect: (policy) => isActivePolicy(policy) &&
+      (policy.grantControls?.builtInControls.includes("verifiedID") ||
+        targetsAccountRecovery(policy.conditions.applications.includeUserActions))
+      ? { detail: "The analyzer does not collect federation status, verification profiles, credential eligibility or journey assignments. Confirm eligible users; an All users assignment or a guest exclusion alone cannot establish eligibility. " +
+          "For recovery, separately enable the tenant Account recovery policy, which is disabled by default in the new experience. Existing profiles and default TAP issuance do not enable recovery." }
+      : null,
+    severity: "info",
+    docUrl: "https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-require-identity-verification#prerequisites",
+    remediation: "Use eligible pilot users and a profile purpose supported for the scenario. For risk-based resource verification, use All or Verification, not Onboarding or Recovery. " +
+      "Test replacement registration as well as verification. Attested iOS recovery still issues TAP when TAP issuance is off; review stale-credential cleanup separately. " +
+      "Keep ordinary resource protections for unsupported users.",
+  },
+  {
+    id: "identity-verification-android-work-profile",
+    title: "Identity verification: Android work-profile compatibility review",
+    appliesWhen: "An identity verification policy can apply to Android",
+    requirement: "Resource step-up with device compliance is unsupported during AM API work-profile setup; onboarding/recovery should issue TAP for AM API users.",
+    detect: (policy) => {
+      if (!isActivePolicy(policy) ||
+          (!policy.grantControls?.builtInControls.includes("verifiedID") &&
+           !targetsAccountRecovery(policy.conditions.applications.includeUserActions))) return null;
+      const platforms = effectivePlatforms(policy);
+      if (!platforms.includes("android") &&
+          !(platforms.includes("all") && !policy.conditions.platforms?.excludePlatforms.some((p) => p.toLowerCase() === "android"))) return null;
+      return { detail: "Review the Android enrollment API and work-profile app readiness. AM API setup cannot complete resource identity-verification step-up when device compliance also applies. " +
+        "For AM API onboarding/recovery, use TAP issuance instead of requiring passkey setup; a personal-profile passkey is not usable from the work profile. Enrollment API, broker versions and other applicable policies are not verified." };
+    },
+    severity: "info",
+    docUrl: "https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-require-identity-verification#android-work-profile-compatibility-during-preview",
+    remediation: "Confirm AM API versus EMM API enrollment. For supported EMM flows, deploy Authenticator and a supported browser into the work profile before enforcement. Review Link to Windows compatibility separately; preserve device protection.",
+  },
+  {
+    id: "gsa-security-profile-review",
+    title: "Global Secure Access: Security profile enforcement review",
+    appliesWhen: "A policy enables a Global Secure Access filtering profile",
+    requirement: "A security profile requires correct Internet Access targeting, traffic acquisition and profile assignment.",
+    detect: (policy) => isActivePolicy(policy) && policy.sessionControls?.globalSecureAccessFilteringProfile?.isEnabled
+      ? { detail: "The policy links a GSA security profile, but profile contents, priority, traffic forwarding, client installation and TLS inspection are not collected. " +
+        "All internet resources does not include Explicit Forward Proxy preview. Remote-network traffic uses the baseline profile rather than user Conditional Access; source-traffic-type rules require the client." }
+      : null,
+    severity: "info",
+    docUrl: "https://learn.microsoft.com/en-us/entra/global-secure-access/how-to-configure-web-content-filtering",
+    remediation: "Verify the intended Internet Access resource, linked profile and acquired traffic. Configure Explicit Forward Proxy separately where used. For HTTPS HTTP-method/source-type filtering, validate TLS inspection. Test actual traffic and logs, not only the saved CA rule.",
+  },
+  {
+    id: "gsa-tunnel-compliance-remediation",
+    title: "Global Secure Access: Review tunnel compliance recovery",
+    appliesWhen: "A GSA internet traffic policy requires a compliant device",
+    requirement: "A denied Internet Access tunnel can prevent a device from reaching compliance remediation endpoints.",
+    detect: (policy) => isActivePolicy(policy) && hasDeviceComplianceGrant(policy) &&
+      policy.conditions.applications.includeApplications.some((id) => id.toLowerCase() === ALL_INTERNET_GSA_APP_ID)
+      ? { detail: "This policy can require device compliance for a GSA traffic tunnel. If the tunnel is denied, Intune and custom compliance endpoints may be unreachable. An OR alternative may provide access; actual device state and forwarding bypasses are not verified." }
+      : null,
+    severity: "info",
+    docUrl: "https://learn.microsoft.com/en-us/entra/global-secure-access/concept-universal-conditional-access#known-tunnel-authorization-limitations",
+    remediation: "Validate recovery from a noncompliant device. Review Intune and custom compliance destinations in forwarding-profile bypasses; do not remove the compliance control indiscriminately.",
+  },
+  {
+    id: "gsa-compliant-network-enrollment",
+    title: "Compliant network: Review Intune enrollment exclusions",
+    appliesWhen: "An All resources block policy excludes a compliant network",
+    requirement: "If Intune enrollment is used, exclude Microsoft Intune Enrollment and Microsoft Intune to avoid a circular dependency.",
+    detect: (policy, _strengths, _eam, context) => {
+      if (!isActivePolicy(policy) || !hasBlockGrant(policy) || !targetsAllApps(policy)) return null;
+      const excludedLocations = policy.conditions.locations?.excludeLocations ?? [];
+      const usesCompliantNetwork = context?.namedLocations.some((location) =>
+        location["@odata.type"].toLowerCase() === "#microsoft.graph.compliantnetworknamedlocation" &&
+        excludedLocations.some((id) => id.toLowerCase() === location.id.toLowerCase()));
+      if (!usesCompliantNetwork) return null;
+      const excludedApps = policy.conditions.applications.excludeApplications.map((id) => id.toLowerCase());
+      const missing = [
+        ["d4ebce55-015a-49b5-a083-c84d1797ae8c", "Microsoft Intune Enrollment"],
+        ["0000000a-0000-0000-c000-000000000000", "Microsoft Intune"],
+      ].filter(([id]) => !excludedApps.includes(id)).map(([, name]) => name);
+      return missing.length ? {
+        detail: "This compliant-network block policy does not explicitly exclude " + missing.join(" and ") +
+          ". If users enroll through Intune, this can create an enrollment circular dependency. Intune enrollment usage and GSA signaling are not verified.",
+        impactedResources: missing,
+      } : null;
+    },
+    severity: "info",
+    docUrl: "https://learn.microsoft.com/en-us/entra/global-secure-access/how-to-compliant-network#protect-your-resources-behind-the-compliant-network",
+    remediation: "Confirm whether Intune enrollment applies and review the documented exclusions with the policy owner. GSA signaling must remain enabled; GSA service resources are automatically excluded and need no extra resource exclusions.",
+  },
   {
     id: "identity-verification-client-apps",
     title: "Identity verification: Review client app types",
@@ -336,11 +494,12 @@ export const DOCUMENTED_EXCLUSIONS: DocumentedExclusion[] = [
   // ═══════════════════════════════════════════════════════════════════════
   {
     id: "token-prot-apps",
-    title: "Token Protection: Only supported for specific apps",
+    title: "Token Protection: Supported resource targeting",
     appliesWhen: "Policy uses Token Protection session control",
     requirement:
       "Token Protection policies must only target Exchange Online, SharePoint Online, " +
       "Teams Services, Azure Virtual Desktop, Windows 365, and Windows Cloud Login. " +
+      "Apple native support covers Exchange, SharePoint and Teams. Browser support is a separate preview for Azure Resource Manager only. " +
       "Selecting the Office 365 application group may result in unintended failures.",
     detect: (policy) => {
       if (!isActivePolicy(policy) || !hasTokenProtection(policy)) return null;
@@ -374,8 +533,13 @@ export const DOCUMENTED_EXCLUSIONS: DocumentedExclusion[] = [
         };
       }
       // Check for unsupported app targets
+      const browserPreview = policy.conditions.clientAppTypes.length === 1 &&
+        policy.conditions.clientAppTypes[0] === "browser";
+      const supportedApps = browserPreview
+        ? new Set([AZURE_RESOURCE_MANAGER])
+        : TOKEN_PROTECTION_SUPPORTED_APPS;
       const unsupported = apps.includeApplications.filter(
-        (a) => !TOKEN_PROTECTION_SUPPORTED_APPS.has(a)
+        (a) => !supportedApps.has(a.toLowerCase())
       );
       if (unsupported.length > 0) {
         return {
@@ -393,45 +557,39 @@ export const DOCUMENTED_EXCLUSIONS: DocumentedExclusion[] = [
     remediation:
       "Configure the Token Protection policy to target only: Office 365 Exchange Online, " +
       "Office 365 SharePoint Online, Microsoft Teams Services. If AVD/W365 is deployed, include those too. " +
-      "Do NOT use the Office 365 application group.",
+      "Do NOT use the Office 365 application group. For the browser preview, create a separate Browser-only policy targeting Azure Resource Manager and review the web-app deployment guide.",
   },
   {
     id: "token-prot-platform",
-    title: "Token Protection: Must target Windows platform only",
+    title: "Token Protection: Platform and client compatibility",
     appliesWhen: "Policy uses Token Protection session control",
     requirement:
-      "Token Protection is only available for Windows devices. The policy must target the Windows device platform and " +
-      "must only use 'Mobile apps and desktop clients' (not browser).",
+      "Native token protection supports Windows, macOS and iOS. The ARM browser preview supports Windows and macOS only and must use a separate Browser-only policy.",
     detect: (policy) => {
       if (!isActivePolicy(policy) || !hasTokenProtection(policy)) return null;
 
-      const platforms = policy.conditions.platforms;
+      const platforms = effectivePlatforms(policy);
       const clientTypes = policy.conditions.clientAppTypes;
       const issues: string[] = [];
-
-      // Check platform is set to Windows
-      if (!platforms || !platforms.includePlatforms.includes("windows")) {
-        issues.push(
-          "Token Protection policy does not explicitly target Windows platform. It is only supported on Windows 10+."
-        );
+      const browserPreview = clientTypes.length === 1 && clientTypes[0] === "browser";
+      const supportedPlatforms = browserPreview ? ["windows", "macos"] : ["windows", "macos", "ios"];
+      if (platforms.length === 0 || platforms.some((p) => !supportedPlatforms.includes(p))) {
+        issues.push("Explicitly target supported platforms for this token-protection scenario.");
       }
-
-      // Check that browser is not the only client app type
-      if (
-        clientTypes.length === 0 ||
-        clientTypes.includes("browser")
-      ) {
-        issues.push(
-          'Token Protection policy includes "Browser" client apps or has no Client Apps condition configured. ' +
-          "MSAL.js-based apps like Teams Web will be blocked."
-        );
+      if (!browserPreview && (clientTypes.length !== 1 || clientTypes[0] !== "mobileAppsAndDesktopClients")) {
+        issues.push("Native policies must select Mobile apps and desktop clients only; keep the ARM browser preview in a separate policy.");
+      }
+      if (!browserPreview && (platforms.includes("macos") || platforms.includes("ios")) &&
+          policy.conditions.applications.includeApplications.some((id) =>
+            [AZURE_VIRTUAL_DESKTOP, WINDOWS_365, WINDOWS_CLOUD_LOGIN].includes(id.toLowerCase()))) {
+        issues.push("AVD, Windows 365 and Windows Cloud Login token-protection targeting is Windows-specific, not supported for Apple native clients.");
       }
 
       if (issues.length > 0) {
         return {
           detail: issues.join(" "),
           impactedResources: [
-            "macOS / iOS / Android / Linux users",
+            "Unsupported platform or client combinations",
             "Teams Web (MSAL.js)",
             "Browser-based applications",
           ],
@@ -441,21 +599,24 @@ export const DOCUMENTED_EXCLUSIONS: DocumentedExclusion[] = [
     },
     severity: "high",
     docUrl:
-      "https://learn.microsoft.com/entra/identity/conditional-access/concept-token-protection#deployment",
+      "https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-token-protection",
     remediation:
-      "Set Device platforms → Include → Windows only. Set Client apps → Mobile apps and desktop clients only. " +
-      "Leave Browser unchecked to avoid blocking MSAL.js apps like Teams Web.",
+      "Separate native and ARM browser policies. Native: Windows/macOS/iOS and Mobile apps and desktop clients. " +
+      "Browser preview: Windows/macOS, Browser only and ARM only. Review OS versions, supported web apps, brokers and extensions before enforcement.",
   },
   {
     id: "token-prot-devices",
-    title: "Token Protection: Unsupported device types must be excluded",
+    title: "Token Protection: Windows device registration review",
     appliesWhen: "Policy uses Token Protection session control",
     requirement:
       "Certain device registration types are unsupported for Token Protection and must be excluded via device filters: " +
       "Surface Hub, Teams Rooms (MTR), Azure AD joined AVD hosts, Cloud PCs, Autopilot self-deploying, Azure VMs, " +
-      "and bulk-enrolled devices.",
+      "and bulk-enrolled devices. Device inventory and registration readiness must be verified in sign-in logs.",
     detect: (policy) => {
       if (!isActivePolicy(policy) || !hasTokenProtection(policy)) return null;
+      const platforms = effectivePlatforms(policy);
+      if (!platforms.includes("windows") && !platforms.includes("all")) return null;
+      if (policy.conditions.platforms?.excludePlatforms.some((p) => p.toLowerCase() === "windows")) return null;
 
       // Check if there's a device filter to exclude unsupported devices
       const deviceFilter = policy.conditions.devices?.deviceFilter;
@@ -464,8 +625,8 @@ export const DOCUMENTED_EXCLUSIONS: DocumentedExclusion[] = [
           detail:
             "Token Protection policy has no device filter to exclude unsupported device types. " +
             "Surface Hub, Teams Rooms (MTR), Cloud PCs (AzureAD joined), AVD session hosts, " +
-            "Autopilot self-deploying devices, bulk-enrolled devices, and Azure VMs will be BLOCKED. " +
-            "Users on these devices will see unclear error messages.",
+            "Autopilot self-deploying devices, bulk-enrolled devices, and Azure VMs may be impacted if present and targeted. " +
+            "The analyzer does not collect device registration types or token binding readiness.",
           impactedResources: [
             "Surface Hub",
             "Teams Rooms (MTR) on Windows",
@@ -483,7 +644,7 @@ export const DOCUMENTED_EXCLUSIONS: DocumentedExclusion[] = [
       const knownExclusions = [
         { pattern: "cloudpc", label: "Cloud PCs" },
         { pattern: "azurevirtualdesktop", label: "Azure Virtual Desktop" },
-        { pattern: "powerapautomate", label: "Power Automate hosted machines" },
+        { pattern: "microsoftpowerautomate", label: "Power Automate hosted machines" },
         { pattern: "autopilot", label: "Autopilot self-deploying" },
         { pattern: "securevm", label: "Azure VMs" },
       ];
@@ -503,9 +664,9 @@ export const DOCUMENTED_EXCLUSIONS: DocumentedExclusion[] = [
 
       return null;
     },
-    severity: "high",
+    severity: "info",
     docUrl:
-      "https://learn.microsoft.com/entra/identity/conditional-access/concept-token-protection#known-limitations",
+      "https://learn.microsoft.com/en-us/entra/identity/conditional-access/deployment-guide-token-protection-windows#known-limitations",
     remediation:
       "Add device filter conditions to exclude unsupported types. For example: " +
       'systemLabels -eq "CloudPC" and trustType -eq "AzureAD", ' +
@@ -981,20 +1142,19 @@ export const DOCUMENTED_EXCLUSIONS: DocumentedExclusion[] = [
   },
 
   // ═══════════════════════════════════════════════════════════════════════
-  // ALL RESOURCES BEHAVIOR CHANGE (March 2026)
+  // ALL RESOURCES BASELINE-SCOPE ENFORCEMENT
   // ═══════════════════════════════════════════════════════════════════════
   {
     id: "all-resources-exclusion-change",
-    title: "All Resources: Ensure Windows Azure AD baseline scopes are covered",
+    title: "All Resources: Review baseline-scope enforcement impact",
     appliesWhen:
       'Policy targets "All resources" (All cloud apps) - with or without app exclusions',
     requirement:
       "When a Conditional Access policy targets 'All cloud apps' and has app exclusions, Microsoft's " +
-      "legacy behavior automatically exempted low-privilege scopes (User.Read, openid, profile, email, " +
-      "offline_access) from enforcement. This exemption was removed starting March 2026. " +
-      "Microsoft now maps these scopes to Windows Azure Active Directory " +
+      "legacy behavior automatically exempted baseline scopes from enforcement. The improved enforcement rollout began June 15, 2026. " +
+      "Microsoft maps affected baseline scopes to Windows Azure Active Directory " +
       "(00000002-0000-0000-c000-000000000000) as the enforcement audience. " +
-      "To ensure coverage, a dedicated policy targeting this app should be in place.",
+      "All resources policies with exclusions can enforce these scopes without a separate dedicated policy.",
     detect: (policy) => {
       if (!isActivePolicy(policy)) return null;
       if (!targetsAllApps(policy)) return null;
@@ -1005,13 +1165,10 @@ export const DOCUMENTED_EXCLUSIONS: DocumentedExclusion[] = [
 
       return {
         detail:
-          'This policy targets "All cloud apps" with app exclusions. Since March 2026, the ' +
-          "low-privilege scope exemption has been removed - User.Read, openid, profile, email, and " +
-          "offline_access are now enforced via the Windows Azure Active Directory app " +
+          'This policy targets "All cloud apps" with app exclusions. The improved enforcement model evaluates affected baseline scopes via the Windows Azure Active Directory app ' +
           "(00000002-0000-0000-c000-000000000000) as the enforcement audience. " +
-          "Without a dedicated policy covering this app, users accessing apps that only request " +
-          "these basic scopes may receive unexpected CA challenges - or may bypass enforcement entirely " +
-          "depending on your tenant's rollout state.",
+          "Public clients using only baseline scopes and excluded confidential clients using baseline directory scopes may receive new challenges. " +
+          "Excluded confidential clients using only OIDC scopes are unchanged. Policy JSON alone cannot verify effective tenant enforcement.",
         impactedResources: [
           "Windows Azure Active Directory (00000002-0000-0000-c000-000000000000)",
           "Apps requesting User.Read, openid, profile, email, offline_access scopes",
@@ -1019,19 +1176,13 @@ export const DOCUMENTED_EXCLUSIONS: DocumentedExclusion[] = [
         ],
       };
     },
-    severity: "high",
+    severity: "info",
     docUrl:
-      "https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-cloud-apps#conditional-access-behavior-when-an-all-resources-policy-has-an-app-exclusion",
+      "https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-enforcement-resource-exclusions",
     remediation:
-      "Create a dedicated Conditional Access policy targeting Windows Azure Active Directory " +
-      "(app ID: 00000002-0000-0000-c000-000000000000) to protect low-privilege baseline scopes:\n\n" +
-      "• Users: All users (exclude break-glass accounts)\n" +
-      "• Target resources: Windows Azure Active Directory (00000002-0000-0000-c000-000000000000)\n" +
-      "• Grant: Require MFA (or phishing-resistant authentication strength)\n\n" +
-      "This ensures that even if your 'All cloud apps' policies have app exclusions, the baseline " +
-      "scopes enforced via this app remain protected. " +
-      "See the 'GLOBAL - GRANT - MFA - WindowsAzureAD-BaselineScopes' template in the Templates tab for a ready-to-deploy configuration. " +
-      "Reference: https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-cloud-apps#conditional-access-behavior-when-an-all-resources-policy-has-an-app-exclusion",
+      "Review Baseline scopes settings and actual Conditional Access audiences in sign-in logs. " +
+      "Prefer improved enforcement; use approved policy-specific customization only for a demonstrated business requirement. " +
+      "Do not assume a missing dedicated Windows Azure AD policy is a coverage gap.",
   },
 
   // ═══════════════════════════════════════════════════════════════════════
@@ -1408,7 +1559,8 @@ export function checkPolicyExclusions(
 export function checkAllPoliciesExclusions(
   policies: ConditionalAccessPolicy[],
   authStrengthPolicies?: Map<string, AuthenticationStrengthPolicy>,
-  eamState?: EamTenantState
+  eamState?: EamTenantState,
+  context?: TenantContext
 ): ExclusionFinding[] {
-  return policies.flatMap((p) => checkPolicyExclusions(p, authStrengthPolicies, eamState));
+  return policies.flatMap((p) => checkPolicyExclusions(p, authStrengthPolicies, eamState, context));
 }

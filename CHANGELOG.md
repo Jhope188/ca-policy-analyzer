@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Aligned Microsoft Learn checks with December 2026 passkey, identity verification, onboarding/recovery and Global Secure Access guidance. Added nine focused incompatibility checks or informational deployment reviews without scoring unknown prerequisites as failures.
+- Corrected Windows-only token-protection assumptions: supported Apple native policies and the separate ARM browser preview are recognized; Windows device registration inventory remains a manual review.
+- Corrected baseline-scope enforcement advice: All resources policies with exclusions can protect baseline scopes without a dedicated Azure AD Graph policy. Unset settings and absent sampled matches no longer claim a confirmed enforcement gap.
+- Limited the MS Learn empty-state claim to implemented checks and available evidence. Added an official-source coverage catalog and explicit uncollected prerequisites.
 - README artwork and the shared application header now use light- and dark-mode images. The README includes a policy sign-in troubleshooting example with the user redacted.
 - Onest is bundled locally with its license to avoid the Turbopack Google font resolver failure encountered during the 2.0 deployment.
 

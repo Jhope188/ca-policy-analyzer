@@ -398,16 +398,26 @@ These controls existed in CIS v6 but have no direct v7 §5.2.2 equivalent. They 
 
 ## MS Learn Documented Exclusion Checks
 
+December 2026 guidance alignment adds checks and review notices for passkeys,
+identity-verified onboarding/recovery, GSA and authentication strengths. See the
+[official-source catalog, coverage and evidence limitations](docs/conditional-access-learn-coverage.md).
+Unavailable profile, device or traffic configuration is a manual-review
+requirement, not a confirmed failure or scoring penalty.
+
 Examples of checks sourced from Microsoft Learn documentation:
 
 | Check | Severity | What It Flags |
 |---|---|---|
-| Token Protection - Apps | High | Targeting "All apps" instead of only Exchange/SPO/Teams/AVD/W365 |
-| Token Protection - Platform | High | Not restricting to Windows-only + desktop clients |
-| Token Protection - Devices | High | Missing Surface Hub, Teams Rooms, Cloud PC device exclusions |
+| Token Protection - Apps | High | Unsupported native resources or non-ARM browser-preview resources |
+| Token Protection - Platform | High | Unsupported native Windows/Apple or ARM browser-preview platform/client combinations |
+| Token Protection - Devices | Info | Windows registration types and device inventory requiring review |
 | Break-glass accounts | Critical | All Users enforcement policies with no user exclusions |
 | Identity verification - Client apps | High | Unconfigured, all-client, or unsupported client types in identity verification policies |
 | Account onboarding and recovery | Info/High | Recovery grant and location checks, plus a review of the global exclusion state when available |
+| Authentication strength + MFA | High | Unsupported combination of both grant controls in one policy |
+| Passkeys and identity verification | Info | Profiles, attestation, client support, eligibility, recovery enablement and Android work-profile prerequisites |
+| GSA deployment | Info | Traffic/security profiles, tunnel-compliance recovery, Explicit Forward Proxy and conditional Intune enrollment exclusions |
+| User Actions - Report-only | Info | Report-only does not evaluate User Actions or validate their journeys |
 | Surface Hub - MFA | Medium | MFA/compliance policies without Surface Hub exclusion |
 | Teams Rooms - MFA | Medium | MFA/auth strength policies without Teams Rooms exclusion |
 | Teams Rooms - Sign-in frequency | Medium | Sign-in frequency causing periodic sign-outs |
@@ -417,7 +427,7 @@ Examples of checks sourced from Microsoft Learn documentation:
 | CAE disabled | High | Policies explicitly disabling continuous access evaluation |
 | Sign-in frequency - Individual services | Medium | Targeting individual M365 services breaks Teams |
 | Resilience disabled | Medium | Policies disabling resilience defaults |
-| All Resources scope change | High | Low-privilege scope exemption ending March 2026 |
+| All Resources baseline scopes | Info | Impact of improved enforcement through existing policies; missing settings/log evidence do not prove a coverage gap |
 | Directory Sync Account | Medium | MFA policy excluding DirSync role - Entra Connect v2.5.76.0+ supports app-based auth ([version history](https://learn.microsoft.com/entra/identity/hybrid/connect/reference-connect-version-history)) |
 | External Auth Method (EAM) | High | EAM (DUO, RSA) on All Users policy blocks guests and external vendors who can't enroll |
 

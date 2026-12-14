@@ -116,10 +116,11 @@ export function ExclusionsView({ findings }: ExclusionsViewProps) {
       <Card>
         <div className="flex flex-col items-center justify-center py-12 text-center">
           <CheckCircle2 className="h-12 w-12 text-green-400 mb-4" />
-          <h3 className="text-xl font-bold text-white mb-2">No Impact Issues Found</h3>
+          <h3 className="text-xl font-bold text-white mb-2">No Documented Issues Detected</h3>
           <p className="text-gray-400 max-w-md">
-            All policies pass the documented Microsoft Learn exclusion checks.
-            No missing exclusions or misconfigurations detected.
+            No issues were detected by the implemented checks using the available data.
+            This is not a complete compatibility assessment; passkey profiles, verification
+            journeys, GSA traffic configuration and device readiness still require review.
           </p>
         </div>
       </Card>
