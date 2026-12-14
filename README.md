@@ -30,6 +30,7 @@ You can run analysis fully offline: export your Entra data once with one PowerSh
 
 ```powershell
 Install-Module Microsoft.Graph.Authentication -Scope CurrentUser
+Unblock-File .\ca-offline-export.ps1    # Windows blocks downloaded scripts; read it first
 .\ca-offline-export.ps1                 # writes .\ca-offline-export.json
 .\ca-offline-export.ps1 -SkipSignInLogs # tenants without Entra ID P1 or AuditLog.Read.All
 ```

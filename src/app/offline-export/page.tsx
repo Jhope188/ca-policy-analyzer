@@ -60,7 +60,12 @@ export default function OfflineExportGuidePage() {
         </Step>
 
         <Step n={2} title="Run it">
-          <code className={code}>.\ca-offline-export.ps1</code>
+          <p>Windows blocks scripts downloaded from the internet. Read the script, then unblock and run it:</p>
+          <code className={code}>
+            Unblock-File .\ca-offline-export.ps1
+            <br />
+            .\ca-offline-export.ps1
+          </code>
           <p>
             Sign in with an account that can read Conditional Access, such as Global Reader or Security Reader. The
             script writes <code className="font-mono text-ink">ca-offline-export.json</code> to the current folder.

@@ -1,5 +1,5 @@
 #Requires -Version 5.1
-#Requires -Modules @{ ModuleName = 'Microsoft.Graph.Authentication'; ModuleVersion = '2.0.0' }
+#Requires -Modules @{ ModuleName = 'Microsoft.Graph.Authentication'; ModuleVersion = '2.4.0' }
 <#
 .SYNOPSIS
     Exports Conditional Access data for offline analysis in CA Policy Analyzer.
@@ -7,7 +7,7 @@
 .DESCRIPTION
     Reads Conditional Access policies and the data needed to analyze them from
     Microsoft Graph and writes a single JSON file that can be imported into
-    CA Policy Analyzer (Import Offline Export).
+    CA Policy Analyzer (Or work offline > Upload export).
 
     The script only reads. It makes GET requests plus one read-only POST
     (/directoryObjects/getByIds, which resolves object ids to names) and never
@@ -24,9 +24,11 @@
       Organization.Read.All           Tenant name and subscribed SKUs (licenses)
       AuditLog.Read.All               Sign-in app summary (not requested with -SkipSignInLogs)
 
-    Optional datasets (CA settings, sign-in apps, and others) that return
-    403 Forbidden produce a warning and an empty value. If Conditional Access
-    policies cannot be read, the script stops with an error.
+    If an optional dataset (CA settings, sign-in apps, and others) cannot be
+    read, for example 403 without the permission or license, or 400/404 where a
+    preview endpoint is not available, the script warns and leaves it empty, as
+    the online analyzer does. If Conditional Access policies cannot be read,
+    the script stops with an error.
 
 .PARAMETER OutputPath
     Path of the JSON file to write. Defaults to .\ca-offline-export.json.
@@ -82,21 +84,14 @@ function Get-GraphCollection {
     , $items.ToArray()
 }
 
-function Test-Forbidden {
-    param($ErrorRecord)
-    $response = $ErrorRecord.Exception.PSObject.Properties['Response']
-    if ($response -and $response.Value -and [int]$response.Value.StatusCode -eq 403) { return $true }
-    return "$ErrorRecord" -match '\b403\b|Forbidden|Authorization_RequestDenied'
-}
-
-# Runs an optional dataset; 403 warns and returns $Fallback, any other error stops.
+# Runs an optional dataset; any error warns and returns $Fallback, like the online
+# analyzer, so one unavailable endpoint never costs the whole export.
 function Invoke-Optional {
     param([string]$Name, [scriptblock]$Action, $Fallback)
     try {
         & $Action
     } catch {
-        if (-not (Test-Forbidden $_)) { throw }
-        Write-Warning "$Name skipped (403 Forbidden: missing permission or license). $($_.Exception.Message)"
+        Write-Warning "$Name skipped: $($_.Exception.Message)"
         if ($null -eq $Fallback) { return $null }
         , $Fallback
     }
@@ -163,11 +158,11 @@ $namedLocations = Invoke-Optional 'Named locations' {
 Write-Done "$($namedLocations.Count) named locations"
 
 Write-Step 'Service principals'
-$spForbidden = $false
+$spUnavailable = $false
 $servicePrincipals = Invoke-Optional 'Service principals' {
     Get-GraphCollection "$v1/servicePrincipals?`$select=id,appId,displayName,servicePrincipalType,appOwnerOrganizationId,tags&`$top=999"
 } $null
-if ($null -eq $servicePrincipals) { $spForbidden = $true; $servicePrincipals = @(); $unavailable.Add('service principals') }
+if ($null -eq $servicePrincipals) { $spUnavailable = $true; $servicePrincipals = @(); $unavailable.Add('service principals') }
 Write-Done "$($servicePrincipals.Count) service principals"
 
 Write-Step 'Authentication strength policies'
@@ -211,21 +206,21 @@ function Add-DirectoryObject {
     $directoryObjects.Add([ordered]@{ id = $Object['id']; displayName = $Object['displayName']; '@odata.type' = $type })
 }
 
-$directoryForbidden = $false
+$directoryUnavailable = $false
 $ids = @($objectIds)
-for ($i = 0; $i -lt $ids.Count -and -not $directoryForbidden; $i += 1000) {
+for ($i = 0; $i -lt $ids.Count -and -not $directoryUnavailable; $i += 1000) {
     $batch = $ids[$i..([Math]::Min($i + 999, $ids.Count - 1))]
     $result = Invoke-Optional 'Directory object names' {
         $body = @{ ids = @($batch) } | ConvertTo-Json -Depth 3
         Invoke-MgGraphRequest -Method POST -Uri "$v1/directoryObjects/getByIds" -Body $body -ContentType 'application/json' -OutputType Hashtable
     } $null
-    if ($null -eq $result) { $directoryForbidden = $true; break }
+    if ($null -eq $result) { $directoryUnavailable = $true; break }
     foreach ($obj in @($result['value'])) { if ($obj) { Add-DirectoryObject $obj 'unknown' } }
 }
 
 # Policies reference roles by template id; resolve any getByIds did not return.
 $missingRoles = @($roleIds | Where-Object { -not $resolved.Contains($_) })
-if ($missingRoles.Count -gt 0 -and -not $directoryForbidden) {
+if ($missingRoles.Count -gt 0 -and -not $directoryUnavailable) {
     $templates = Invoke-Optional 'Directory role templates' {
         Get-GraphCollection "$v1/directoryRoleTemplates?`$select=id,displayName"
     } @()
@@ -233,7 +228,7 @@ if ($missingRoles.Count -gt 0 -and -not $directoryForbidden) {
         if ($roleIds.Contains($template['id'])) { Add-DirectoryObject $template '#microsoft.graph.directoryRoleTemplate' }
     }
 }
-if ($directoryForbidden) { $unavailable.Add('directory object names') }
+if ($directoryUnavailable) { $unavailable.Add('directory object names') }
 Write-Done "$($directoryObjects.Count) of $($objectIds.Count) referenced objects resolved"
 
 # --- Apps that sign in without a service principal --------------------------
@@ -245,7 +240,7 @@ $signInAppsTruncated = $false
 if ($SkipSignInLogs) {
     Write-Step 'Sign-in app summary skipped (-SkipSignInLogs)'
     $unavailable.Add('sign-in apps')
-} elseif ($spForbidden) {
+} elseif ($spUnavailable) {
     Write-Warning 'Sign-in app summary skipped: it needs the service principal list to tell registered apps apart.'
     $unavailable.Add('sign-in apps')
 } else {
@@ -339,4 +334,4 @@ Write-Host "  Subscribed SKUs:        $($subscribedSkus.Count)"
 Write-Host "  Unregistered sign-in apps: $(if ($null -eq $signInApps) { 'not collected' } else { $signInApps.Count })"
 if ($unavailable.Count -gt 0) { Write-Host "  Not collected: $($unavailable -join ', ')" -ForegroundColor Yellow }
 Write-Host "  File: $fullPath"
-Write-Host 'Import this file in CA Policy Analyzer with Import Offline Export.'
+Write-Host 'Import this file in CA Policy Analyzer: Or work offline > Upload export.'
