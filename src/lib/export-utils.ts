@@ -776,17 +776,6 @@ function addCISSlide(pptx: PptxGenJS, cisResult: CISAlignmentResult) {
   const slide = pptx.addSlide();
   slide.background = { color: COLORS.bg };
 
-  slide.addText(`CIS v${cisResult.benchmarkVersion} Alignment`, {
-    x: 0.5,
-    y: 0.3,
-    w: 12,
-    h: 0.6,
-    fontSize: 24,
-    fontFace: "Arial",
-    color: COLORS.white,
-    bold: true,
-  });
-
   // Summary stats
   const cisStats = [
     { label: "Pass", value: cisResult.passCount, color: COLORS.green },
@@ -799,11 +788,12 @@ function addCISSlide(pptx: PptxGenJS, cisResult: CISAlignmentResult) {
   ];
 
   cisStats.forEach((cs, i) => {
-    const x = 0.8 + i * 2.8;
+    const w = 12 / cisStats.length;
+    const x = 0.5 + i * w;
     slide.addText(String(cs.value), {
       x,
       y: 1.1,
-      w: 1.5,
+      w,
       h: 0.6,
       fontSize: 32,
       fontFace: "Arial",
@@ -814,7 +804,7 @@ function addCISSlide(pptx: PptxGenJS, cisResult: CISAlignmentResult) {
     slide.addText(cs.label, {
       x,
       y: 1.7,
-      w: 1.5,
+      w,
       h: 0.3,
       fontSize: 11,
       fontFace: "Arial",
@@ -877,12 +867,32 @@ function addCISSlide(pptx: PptxGenJS, cisResult: CISAlignmentResult) {
     },
   ]);
 
-  slide.addTable(rows, {
-    x: 0.5,
-    y: 2.3,
-    w: 12,
-    colW: [0.8, 7.5, 0.6, 0.8],
-    rowH: 0.28,
+  if (rows.length > 0) {
+    slide.addTable(rows, {
+      x: 0.5,
+      y: 2.3,
+      w: 12,
+      colW: [0.9, 9.1, 0.6, 1.4],
+      fontSize: 8,
+      autoPage: true,
+      autoPageSlideStartY: 1.2,
+    });
+  }
+
+  const cisSlides = [slide, ...(rows.length > 0 ? slide.newAutoPagedSlides : [])];
+  cisSlides.forEach((page, i) => {
+    page.background = { color: COLORS.bg };
+    const suffix = cisSlides.length > 1 ? ` (${i + 1}/${cisSlides.length})` : "";
+    page.addText(`CIS v${cisResult.benchmarkVersion} Alignment${suffix}`, {
+      x: 0.5,
+      y: 0.3,
+      w: 12,
+      h: 0.6,
+      fontSize: 24,
+      fontFace: "Arial",
+      color: COLORS.white,
+      bold: true,
+    });
   });
 }
 

@@ -286,13 +286,15 @@ export interface AuthenticationStrengthPolicy {
 
 // ─── Tenant Context ──────────────────────────────────────────────────────────
 
-export type LicenseRequirement = "entraIdP1" | "entraIdP2" | "intunePlan1" | "workloadIdPremium";
+export type LicenseRequirement = "entraIdP1" | "entraIdP2" | "intunePlan1" | "workloadIdPremium" | "agent365";
 
 export interface TenantLicenses {
   hasEntraIdP1: boolean;
   hasEntraIdP2: boolean;
   hasIntunePlan1: boolean;
   hasWorkloadIdPremium: boolean;
+  /** Undefined when agent licensing was not collected, including older exports. */
+  hasAgent365?: boolean;
 }
 
 /** Well-known service plan IDs */
@@ -304,6 +306,7 @@ const SERVICE_PLAN_IDS: Record<string, string> = {
   workloadIdPremiumP1: "84c289f0-efcb-486f-8581-07f44fc9efad",
   // AAD_WRKLDID_P2 - included in Workload_Identities_P2 and Workload_Identities_Premium_CN SKUs
   workloadIdPremiumP2: "7dc0e92d-bf15-401d-907e-0884efe7c760",
+  agent365: "d0ce5ebb-9db0-491f-b780-8973a1d815fe",
 };
 
 export type LicenseSource = "subscribedSkus" | "exportFlags" | "inferred";
@@ -1438,29 +1441,53 @@ export async function resolveDirectoryObjects(
 
 // ─── License Detection ───────────────────────────────────────────────────────
 
+/** Shared by live Graph reads and offline exports. IDs are from Microsoft's licensing reference. */
+export function inferLicensesFromSubscribedSkus(skus: readonly unknown[]): TenantLicenses {
+  const allPlanIds = new Set<string>();
+  let hasAgent365 = false;
+  let hasMicrosoft365E7 = false;
+  for (const sku of skus) {
+    if (typeof sku !== "object" || sku === null) continue;
+    const record = sku as Record<string, unknown>;
+    const partNumber = typeof record.skuPartNumber === "string" ? record.skuPartNumber.toUpperCase() : "";
+    const skuId = typeof record.skuId === "string" ? record.skuId.toLowerCase() : "";
+    const status = typeof record.capabilityStatus === "string" ? record.capabilityStatus.toLowerCase() : undefined;
+    const active = status === undefined || status === "enabled" || status === "warning";
+    const e7 = partNumber === "MICROSOFT_365_E7" || skuId === "9a18296a-025f-4e37-9ffa-30bf8d1ce775";
+    if (active && e7) hasMicrosoft365E7 = true;
+    if (active && (e7 || partNumber === "AGENT_365" || skuId === "796a6fb4-740b-4d36-bf56-9c12ca7fa069")) {
+      hasAgent365 = true;
+    }
+    if (!Array.isArray(record.servicePlans)) continue;
+    for (const plan of record.servicePlans) {
+      if (typeof plan !== "object" || plan === null) continue;
+      const servicePlan = plan as Record<string, unknown>;
+      const id = typeof servicePlan.servicePlanId === "string" ? servicePlan.servicePlanId.toLowerCase() : "";
+      if (active) allPlanIds.add(id);
+      if (active && id === SERVICE_PLAN_IDS.agent365) hasAgent365 = true;
+    }
+  }
+  return {
+    hasEntraIdP1: hasMicrosoft365E7 || allPlanIds.has(SERVICE_PLAN_IDS.entraIdP1) || allPlanIds.has(SERVICE_PLAN_IDS.entraIdP2),
+    hasEntraIdP2: hasMicrosoft365E7 || allPlanIds.has(SERVICE_PLAN_IDS.entraIdP2),
+    hasIntunePlan1: allPlanIds.has(SERVICE_PLAN_IDS.intunePlan1),
+    hasWorkloadIdPremium: allPlanIds.has(SERVICE_PLAN_IDS.workloadIdPremiumP1) || allPlanIds.has(SERVICE_PLAN_IDS.workloadIdPremiumP2),
+    hasAgent365,
+  };
+}
+
 async function fetchSubscribedSkus(
   client: Client
 ): Promise<TenantLicenses> {
   try {
     const skus = await fetchAllPages<{
       skuPartNumber: string;
+      skuId: string;
+      capabilityStatus: string;
       servicePlans: { servicePlanId: string; servicePlanName: string; appliesTo: string }[];
     }>(client, "/subscribedSkus");
 
-    const allPlanIds = new Set(
-      skus.flatMap((sku) =>
-        sku.servicePlans.map((sp) => sp.servicePlanId.toLowerCase())
-      )
-    );
-
-    return {
-      hasEntraIdP1:
-        allPlanIds.has(SERVICE_PLAN_IDS.entraIdP1) ||
-        allPlanIds.has(SERVICE_PLAN_IDS.entraIdP2), // P2 implies P1
-      hasEntraIdP2: allPlanIds.has(SERVICE_PLAN_IDS.entraIdP2),
-      hasIntunePlan1: allPlanIds.has(SERVICE_PLAN_IDS.intunePlan1),
-      hasWorkloadIdPremium: allPlanIds.has(SERVICE_PLAN_IDS.workloadIdPremiumP1) || allPlanIds.has(SERVICE_PLAN_IDS.workloadIdPremiumP2),
-    };
+    return inferLicensesFromSubscribedSkus(skus);
   } catch (e) {
     console.warn(
       "Could not fetch subscribedSkus - falling back to policy-based inference.",
@@ -1521,6 +1548,8 @@ export function isLicensed(
       return licenses.hasIntunePlan1;
     case "workloadIdPremium":
       return licenses.hasWorkloadIdPremium;
+    case "agent365":
+      return licenses.hasAgent365 === true && (licenses.hasEntraIdP1 || licenses.hasEntraIdP2);
     default:
       return true;
   }

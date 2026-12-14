@@ -21,6 +21,7 @@ of effective tenant enforcement. Preview support and client matrices can change.
 | Windows token-protection devices | Review registration types without asserting that unsupported devices exist or requiring a universal filter | Informational; device inventory is not collected |
 | Baseline scopes | Correct the claim that All resources policies lose baseline coverage after rollout; remove mandatory dedicated-policy advice | Unknown settings or missing sampled matches are informational, not a coverage failure |
 | MS Learn results | Replace the blanket "all policies pass" message with a statement limited to implemented checks and available data | No complete-compatibility or clean-tenant claim |
+| Agent licensing | Detect Agent 365, including its Microsoft 365 E7 bundle, and check the standalone Entra P1/P2 prerequisite for active agent-identity policies | High for missing entitlement in available inventory; unavailable, inferred or incomplete license data stays informational |
 
 Existing recovery checks also cover missing verification controls, unsupported
 authentication strength/terms of use, explicit supported client types, legacy
@@ -31,6 +32,17 @@ policies or ordinary resource access.
 
 Agent identities retain their existing human break-glass exemption. These review
 notices do not introduce a human break-glass requirement for agent policies.
+
+The overview exposes only **Agent 365**, not a separate E7 license type. The
+shared live/offline SKU detector recognizes `AGENT_365`, `MICROSOFT_365_E7`,
+their published SKU GUIDs and the Agent 365 service-plan GUID. E7 includes the
+Entra prerequisite. Standalone Agent 365 needs Entra P1 or higher; Microsoft 365
+E3 normally supplies that service plan. Inactive subscriptions do not count.
+This is a tenant-inventory check, not verification of individual assignments,
+seat availability or deployment readiness. Older license flags without Agent
+365 data and policy-based inference cannot establish agent entitlement.
+An empty offline SKU list is also unverified because the optional export
+collection can fail; a successful live read returning no SKUs is distinct.
 
 ## Source catalog and deployment boundaries
 
@@ -122,6 +134,9 @@ notices do not introduce a human break-glass requirement for agent policies.
 
 ### Baseline scopes, agents and policy plans
 
+- [Agent Conditional Access licensing](https://learn.microsoft.com/en-us/entra/identity/conditional-access/agent-id#requirements-and-licensing)
+  and [published SKU/service-plan identifiers](https://learn.microsoft.com/en-us/entra/identity/users/licensing-service-plan-reference):
+  Microsoft 365 E7 or Agent 365 plus Entra P1/Microsoft 365 E3.
 - [Enforcement with resource exclusions](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-enforcement-resource-exclusions):
   improved rollout began June 15, 2026. All resources policies with exclusions
   can enforce baseline scopes through Windows Azure AD. Public clients requesting

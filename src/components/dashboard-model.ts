@@ -192,6 +192,7 @@ const LICENSES: { key: keyof TenantLicenses; req?: string; name: string }[] = [
   { key: "hasEntraIdP2", req: "entraIdP2", name: "Entra ID P2" },
   { key: "hasIntunePlan1", req: "intunePlan1", name: "Intune Plan 1" },
   { key: "hasWorkloadIdPremium", req: "workloadIdPremium", name: "Workload ID Premium" },
+  { key: "hasAgent365", req: "agent365", name: "Agent 365" },
 ];
 
 export const LICENSE_SOURCE_LABEL: Record<LicenseSource, string> = {
@@ -206,8 +207,21 @@ export function licenseLights(input: DashInput): LicenseLight[] {
   const inferred = licenseSource === "inferred";
   const scored = (templates?.matches ?? []).filter((m) => m.template.category !== "lewis-barry");
   return LICENSES.map(({ key, req, name }) => {
-    const on = licenses[key];
-    const status = on ? (inferred ? "Inferred" : "Detected") : "Not detected";
+    const on = licenses[key] === true;
+    const unknownAgent = key === "hasAgent365" && (inferred || licenses.hasAgent365 === undefined);
+    const status = unknownAgent ? "Unverified" : on ? (inferred ? "Inferred" : "Detected") : "Not detected";
+    if (key === "hasAgent365") {
+      return {
+        key, name, on: !unknownAgent && on, status,
+        rows: [
+          ["Needed for", "Conditional Access for agent identities"],
+          ["Included with", "Microsoft 365 E7"],
+          ["Prerequisite", "Entra ID P1 or higher (included in Microsoft 365 E3/E7)"],
+          ["Scope", "Tenant subscription presence; assignment is not verified"],
+        ] as [string, string][],
+        naNames: [],
+      };
+    }
     // inferLicensesFromPolicies: "CA itself requires P1".
     if (!req) return { key, name, on, status, rows: [["Needed for", "Conditional Access"]] as [string, string][], naNames: [] };
     const tpl = scored.filter((m) => m.template.licenseRequirement === req);

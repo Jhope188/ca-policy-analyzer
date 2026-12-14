@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import JSZip from "jszip";
+import PptxGenJS from "pptxgenjs";
 import { runCISAlignment } from "../src/data/cis-benchmarks";
 import { ADMIN_ROLE_IDS } from "../src/data/policy-templates";
 import { buildAnalysisExport } from "../src/lib/analysis-export";
@@ -8,6 +10,7 @@ import { buildTenantContextFromOfflineExport, isAnalysisResultsExport } from "..
 import { analyzePersonaCoverage } from "../src/lib/persona-coverage";
 import { analyzeTemplates } from "../src/lib/template-matcher";
 import { buildZeroTrustScorecard } from "../src/lib/zero-trust-scorecard";
+import { exportToPowerPoint } from "../src/lib/export-utils";
 
 const group = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
 const app = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
@@ -82,3 +85,82 @@ for (const key of ["compositeScore", "cisResult", "scorecard", "personaResult", 
 assert.equal(withoutOptional.guidNames[group], undefined);
 assert.equal(isAnalysisResultsExport(withoutOptional), true);
 console.log("JSON analysis export checks passed");
+
+async function checkCISPowerPointExport() {
+  const originalWriteFile = PptxGenJS.prototype.writeFile;
+  let output: Uint8Array | undefined;
+  PptxGenJS.prototype.writeFile = async function () {
+    const data = await this.write({ outputType: "nodebuffer" });
+    assert.ok(data instanceof Uint8Array);
+    output = data;
+    return "";
+  };
+  try {
+    for (const count of [0, 23, 70]) {
+      const controls = Array.from({ length: count }, (_, i) => ({
+        ...cis.controls[0],
+        control: {
+          ...cis.controls[0].control,
+          id: `CIS-${i}`,
+          title: count === 70
+            ? `Control ${i}: ${"Verify the Conditional Access requirement across supported clients. ".repeat(8)}`
+            : `Control ${i}: Ensure the Conditional Access requirement is configured`,
+        },
+      }));
+      const fixture = { ...cis, controls, notApplicableCount: 3 };
+      await exportToPowerPoint(result, fixture);
+      assert.ok(output);
+      const zip = await JSZip.loadAsync(output);
+      const presentation = await zip.file("ppt/presentation.xml")!.async("string");
+      const size = presentation.match(/<p:sldSz cx="(\d+)" cy="(\d+)"/)!;
+      const width = Number(size[1]);
+      const height = Number(size[2]);
+      const pages: string[] = [];
+      const names = Object.keys(zip.files).filter((name) => /^ppt\/slides\/slide\d+\.xml$/.test(name))
+        .sort((a, b) => Number(a.match(/slide(\d+)/)![1]) - Number(b.match(/slide(\d+)/)![1]));
+      for (const name of names) {
+        const xml = await zip.file(name)!.async("string");
+        if (!xml.includes(`CIS v${cis.benchmarkVersion} Alignment`)) continue;
+        pages.push(xml);
+        assert.match(xml, /<a:srgbClr val="0F172A"/, "continuations retain the dark background");
+        for (const frame of xml.matchAll(/<p:graphicFrame>[\s\S]*?<\/p:graphicFrame>/g)) {
+          const position = frame[0].match(/<a:off x="(\d+)" y="(\d+)"/)!;
+          const rowHeight = [...frame[0].matchAll(/<a:tr h="(\d+)"/g)].reduce((sum, row) => sum + Number(row[1]), 0);
+          const tableWidth = [...frame[0].matchAll(/<a:gridCol w="(\d+)"/g)].reduce((sum, col) => sum + Number(col[1]), 0);
+          assert.ok(Number(position[2]) + rowHeight <= height - 0.5 * 914400, `${name}: table exceeds bottom margin`);
+          assert.ok(Number(position[1]) + tableWidth <= width - 0.5 * 914400, `${name}: table exceeds right margin`);
+        }
+        for (const shape of xml.matchAll(/<p:sp>[\s\S]*?<\/p:sp>/g)) {
+          const position = shape[0].match(/<a:off x="(\d+)" y="(\d+)"/);
+          const extent = shape[0].match(/<a:ext cx="(\d+)" cy="(\d+)"/);
+          if (!position || !extent) continue;
+          assert.ok(Number(position[1]) + Number(extent[1]) <= width, `${name}: summary or title exceeds right edge`);
+          assert.ok(Number(position[2]) + Number(extent[2]) <= height, `${name}: summary or title exceeds bottom edge`);
+        }
+      }
+      assert.ok(pages.length > 0);
+      assert.equal(pages.length === 1, count === 0, "large CIS results use continuation slides");
+      const allRows = pages.join("");
+      for (let i = 0; i < count; i++) {
+        assert.equal(allRows.split(`<a:t>CIS-${i}</a:t>`).length - 1, 1, `control ${i} retained exactly once`);
+      }
+      const titles = [...allRows.matchAll(/<a:tr\b[\s\S]*?<\/a:tr>/g)].map((row) => {
+        const cells = [...row[0].matchAll(/<a:tc>[\s\S]*?<\/a:tc>/g)];
+        return [...cells[1][0].matchAll(/<a:t>([\s\S]*?)<\/a:t>/g)].map((text) => text[1]).join("");
+      }).join(" ").replace(/\s+/g, " ").trim();
+      assert.equal(titles, controls.map((control) => control.control.title).join(" ").replace(/\s+/g, " ").trim(),
+        "every control title survives wrapping and continuation");
+      if (pages.length > 1) {
+        pages.forEach((xml, i) => assert.ok(xml.includes(`Alignment (${i + 1}/${pages.length})`)));
+      }
+    }
+    console.log("CIS PowerPoint export checks passed (empty, 23 controls, 70 wrapping controls)");
+  } finally {
+    PptxGenJS.prototype.writeFile = originalWriteFile;
+  }
+}
+
+checkCISPowerPointExport().catch((error: unknown) => {
+  console.error(error);
+  process.exitCode = 1;
+});

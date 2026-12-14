@@ -9,7 +9,7 @@
  * exclusion or misconfigured, the analyzer flags it as a potential impact.
  */
 
-import { ConditionalAccessPolicy, AuthenticationStrengthPolicy, EamTenantState, TenantContext } from "@/lib/graph-client";
+import { isLicensed, type ConditionalAccessPolicy, type AuthenticationStrengthPolicy, type EamTenantState, type TenantContext } from "@/lib/graph-client";
 import { targetsAccountRecovery } from "@/lib/user-actions";
 import { targetsAgentIdentities } from "@/lib/policy-scope";
 import { ALL_INTERNET_GSA_APP_ID } from "./first-party-apps";
@@ -145,6 +145,38 @@ function effectivePlatforms(policy: ConditionalAccessPolicy): string[] {
 // ─── Documented Exclusions Database ──────────────────────────────────────────
 
 export const DOCUMENTED_EXCLUSIONS: DocumentedExclusion[] = [
+  {
+    id: "agent365-license-missing",
+    title: "Agent Conditional Access: Agent 365 license requirement",
+    appliesWhen: "An active policy targets agent identities and license inventory is available",
+    requirement: "Agent Conditional Access requires Microsoft 365 E7 or Agent 365 paired with at least Entra ID P1 (included in Microsoft 365 E3).",
+    detect: (policy, _strengths, _eam, context) => {
+      if (!isActivePolicy(policy) || !targetsAgentIdentities(policy) || !context ||
+          context.licenseSource === "inferred" || context.licenses.hasAgent365 === undefined ||
+          isLicensed(context.licenses, "agent365")) return null;
+      return {
+        detail: context.licenses.hasAgent365
+          ? "Agent 365 is detected, but the required Entra ID P1 or higher entitlement was not detected. Agent 365 alone does not satisfy the documented license requirement."
+          : "Agent 365 was not detected in the available tenant license inventory. Microsoft 365 E7 includes Agent 365 and satisfies the prerequisite; Entra P1/P2 or Workload ID Premium alone does not substitute for Agent 365.",
+      };
+    },
+    severity: "high",
+    docUrl: "https://learn.microsoft.com/en-us/entra/identity/conditional-access/agent-id#requirements-and-licensing",
+    remediation: "Verify Microsoft 365 E7 or Agent 365 plus Entra ID P1/Microsoft 365 E3 in the tenant, and confirm required assignments and subscription status with your licensing administrator. This checks tenant inventory, not per-agent assignments. Do not remove the policy as a licensing workaround.",
+  },
+  {
+    id: "agent365-license-unverified",
+    title: "Agent Conditional Access: License inventory unverified",
+    appliesWhen: "An active agent-identity policy has no collected Agent 365 license evidence",
+    requirement: "Agent licensing cannot be inferred from existing policies or older license flags.",
+    detect: (policy, _strengths, _eam, context) => isActivePolicy(policy) && targetsAgentIdentities(policy) &&
+      (!context || context.licenseSource === "inferred" || context.licenses.hasAgent365 === undefined)
+      ? { detail: "Agent 365 licensing evidence is unavailable or incomplete. Existing agent policies do not prove entitlement, and missing data does not establish that a license is absent. No licensing penalty is applied for this uncertainty." }
+      : null,
+    severity: "info",
+    docUrl: "https://learn.microsoft.com/en-us/entra/identity/conditional-access/agent-id#requirements-and-licensing",
+    remediation: "Read subscribed SKUs or provide current offline license data. Verify Microsoft 365 E7 (includes Agent 365) or standalone Agent 365 plus Entra ID P1/Microsoft 365 E3, including required assignments.",
+  },
   {
     id: "authentication-strength-mfa-combination",
     title: "Authentication strength: Unsupported MFA grant combination",

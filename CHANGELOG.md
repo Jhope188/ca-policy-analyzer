@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Fixed CIS PowerPoint tables overflowing below the slide. Automatic row sizing and pagination preserve all controls on numbered, dark-mode continuation slides. CIS summary statistics also fit when the N/A count is present.
+- Added Agent 365 license detection and an overview indicator. Microsoft 365 E7 automatically satisfies the entitlement; standalone Agent 365 requires Entra P1/P2 (included in Microsoft 365 E3). Active agent-identity policies flag verified missing entitlements while older/inferred/incomplete license data stays informational. Live and offline detection share the published SKU/service-plan identifiers and exclude inactive subscriptions.
 - Aligned Microsoft Learn checks with December 2026 passkey, identity verification, onboarding/recovery and Global Secure Access guidance. Added nine focused incompatibility checks or informational deployment reviews without scoring unknown prerequisites as failures.
 - Corrected Windows-only token-protection assumptions: supported Apple native policies and the separate ARM browser preview are recognized; Windows device registration inventory remains a manual review.
 - Corrected baseline-scope enforcement advice: All resources policies with exclusions can protect baseline scopes without a dedicated Azure AD Graph policy. Unset settings and absent sampled matches no longer claim a confirmed enforcement gap.

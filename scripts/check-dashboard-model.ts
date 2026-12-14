@@ -76,8 +76,14 @@ assert.equal(inferred.context.licenseSource, "inferred");
 // Inferred licenses are never shown as detected; P1 is always the first light.
 assert.ok(inferred.m.licenses.every((l) => l.status !== "Detected"), "inferred license shown as Detected");
 const fromFlags = model({ licenses: flags }).m;
-assert.deepEqual(fromFlags.licenses.map((l) => l.status), ["Detected", "Not detected", "Detected", "Not detected"]);
+assert.deepEqual(fromFlags.licenses.map((l) => l.status), ["Detected", "Not detected", "Detected", "Not detected", "Unverified"]);
 assert.equal(fromFlags.licenses[0].rows[0][1], "Conditional Access");
+const agentLight = model({ subscribedSkus: [{ skuPartNumber: "MICROSOFT_365_E7" }] }).m.licenses.find((l) => l.key === "hasAgent365")!;
+assert.equal(agentLight.name, "Agent 365");
+assert.equal(agentLight.on, true);
+assert.equal(agentLight.status, "Detected");
+assert.ok(agentLight.rows.some(([, value]) => value.includes("Microsoft 365 E7")));
+assert.equal(model({ subscribedSkus: [] }).m.licenses.find((l) => l.key === "hasAgent365")?.status, "Unverified");
 
 // Fix-first: greedy steps, each a positive gain on the running score, never above 100.
 for (const { m, composite } of [inferred, model({ licenses: flags })]) {

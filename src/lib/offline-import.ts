@@ -14,6 +14,7 @@ import {
   SIGNIN_EVENT_TYPE_LABELS,
   buildSignInLogQueryUrl,
   inferLicensesFromPolicies,
+  inferLicensesFromSubscribedSkus,
 } from "./graph-client";
 
 type UnknownRecord = Record<string, unknown>;
@@ -410,33 +411,6 @@ function normalizeAuthStrength(input: unknown): AuthenticationStrengthPolicy | n
   };
 }
 
-function inferLicensesFromSubscribedSkus(skus: unknown[]): TenantLicenses {
-  const planIds = new Set<string>();
-  for (const sku of skus) {
-    const rec = toRecord(sku);
-    const plans = asArray(rec.servicePlans);
-    for (const p of plans) {
-      const plan = toRecord(p);
-      if (typeof plan.servicePlanId === "string") {
-        planIds.add(plan.servicePlanId.toLowerCase());
-      }
-    }
-  }
-
-  const entraP1 = "41781fb2-bc02-4b7c-bd55-b576c07bb09d";
-  const entraP2 = "eec0eb4f-6444-4f95-aba0-50c24d67f998";
-  const intuneP1 = "c1ec4a95-1f05-45b3-a911-aa3fa01094f5";
-  const workloadP1 = "84c289f0-efcb-486f-8581-07f44fc9efad";
-  const workloadP2 = "7dc0e92d-bf15-401d-907e-0884efe7c760";
-
-  return {
-    hasEntraIdP1: planIds.has(entraP1) || planIds.has(entraP2),
-    hasEntraIdP2: planIds.has(entraP2),
-    hasIntunePlan1: planIds.has(intuneP1),
-    hasWorkloadIdPremium: planIds.has(workloadP1) || planIds.has(workloadP2),
-  };
-}
-
 /** Accepts the raw Graph value or its "Seen in" label. Unknown input returns
  * undefined, leaving the query unqualified rather than guessing "interactive". */
 function resolveSignInEventType(value?: string): SignInEventType | undefined {
@@ -597,6 +571,9 @@ export function buildTenantContextFromOfflineExport(
         hasEntraIdP2: Boolean(normalized.licenses.hasEntraIdP2),
         hasIntunePlan1: Boolean(normalized.licenses.hasIntunePlan1),
         hasWorkloadIdPremium: Boolean(normalized.licenses.hasWorkloadIdPremium),
+        hasAgent365: typeof normalized.licenses.hasAgent365 === "boolean" &&
+          (!normalized.licenses.hasAgent365 || typeof normalized.licenses.hasEntraIdP1 === "boolean" || normalized.licenses.hasEntraIdP2 === true)
+          ? normalized.licenses.hasAgent365 : undefined,
       }
     : licenseSource === "subscribedSkus"
       ? inferLicensesFromSubscribedSkus(skus)

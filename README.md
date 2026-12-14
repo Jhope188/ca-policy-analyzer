@@ -335,6 +335,10 @@ The app has ten sections accessible after an analysis:
 - **Export JSON** - policy results, findings, exclusion findings, tenant summary, and scores
 - **Export Excel** - spreadsheet of the analysis results
 - **Export PowerPoint** - executive deck including Zero Trust Scorecard, Persona × Control Coverage, per-persona detail slides, baseline gap summary, top findings, and CIS summary
+
+CIS tables automatically continue onto numbered slides when needed, keeping all
+controls inside the slide margins without changing the results or score.
+Re-export the presentation to apply this fix to an older deck.
 - **Download deployment bundle** (Baseline Gap tab) - ZIP with criticality-ordered README + one Graph-ready JSON per missing/drift policy under `policies/<persona>/<template>.json` and four auto-import recipes (Microsoft Graph PowerShell SDK, DCToolbox, `Invoke-MgGraphRequest`, Bash + curl + jq)
 
 ## Key Checks
@@ -418,6 +422,7 @@ Examples of checks sourced from Microsoft Learn documentation:
 | Passkeys and identity verification | Info | Profiles, attestation, client support, eligibility, recovery enablement and Android work-profile prerequisites |
 | GSA deployment | Info | Traffic/security profiles, tunnel-compliance recovery, Explicit Forward Proxy and conditional Intune enrollment exclusions |
 | User Actions - Report-only | Info | Report-only does not evaluate User Actions or validate their journeys |
+| Agent 365 licensing | Info/High | Unknown agent licensing remains informational; available inventory flags missing Agent 365 or its Entra P1/P2 prerequisite |
 | Surface Hub - MFA | Medium | MFA/compliance policies without Surface Hub exclusion |
 | Teams Rooms - MFA | Medium | MFA/auth strength policies without Teams Rooms exclusion |
 | Teams Rooms - Sign-in frequency | Medium | Sign-in frequency causing periodic sign-outs |
@@ -430,6 +435,15 @@ Examples of checks sourced from Microsoft Learn documentation:
 | All Resources baseline scopes | Info | Impact of improved enforcement through existing policies; missing settings/log evidence do not prove a coverage gap |
 | Directory Sync Account | Medium | MFA policy excluding DirSync role - Entra Connect v2.5.76.0+ supports app-based auth ([version history](https://learn.microsoft.com/entra/identity/hybrid/connect/reference-connect-version-history)) |
 | External Auth Method (EAM) | High | EAM (DUO, RSA) on All Users policy blocks guests and external vendors who can't enroll |
+
+The overview shows **Agent 365** as the license type. **Microsoft 365 E7**
+automatically satisfies it; standalone Agent 365 must be paired with Entra ID P1
+or higher (included in Microsoft 365 E3). Live and offline subscribed-SKU checks
+use Microsoft's published product/service-plan identifiers and ignore inactive
+subscriptions. Older exports and inferred license data remain **Unverified**,
+not a scored missing-license failure. Subscription presence does not establish
+per-agent assignment or effective enforcement. See
+[Microsoft's agent Conditional Access licensing requirements](https://learn.microsoft.com/en-us/entra/identity/conditional-access/agent-id#requirements-and-licensing).
 
 ## Examples
 

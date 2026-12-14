@@ -3,6 +3,8 @@
 import assert from "node:assert/strict";
 import { checkPolicyExclusions } from "../src/data/known-exclusions";
 import { analyzeAllPolicies } from "../src/lib/analyzer";
+import { inferLicensesFromSubscribedSkus, isLicensed } from "../src/lib/graph-client";
+import { buildTenantContextFromOfflineExport } from "../src/lib/offline-import";
 import type {
   ConditionalAccessPolicy,
   TenantContext,
@@ -95,6 +97,118 @@ const userPolicy = policy("users", {
 });
 
 const checks: Array<[string, () => void]> = [
+  [
+    "Agent 365 entitlement comes from its SKU or plan and Microsoft 365 E7 includes the prerequisite",
+    () => {
+      const byName = inferLicensesFromSubscribedSkus([{ skuPartNumber: "microsoft_365_e7", servicePlans: [] }]);
+      const byId = inferLicensesFromSubscribedSkus([{ skuId: "9A18296A-025F-4E37-9FFA-30BF8D1CE775" }]);
+      assert.equal(isLicensed(byName, "agent365"), true);
+      assert.equal(isLicensed(byId, "agent365"), true);
+      for (const sku of [
+        { skuPartNumber: "AGENT_365" },
+        { skuId: "796a6fb4-740b-4d36-bf56-9c12ca7fa069" },
+        { servicePlans: [{ servicePlanId: "D0CE5EBB-9DB0-491F-B780-8973A1D815FE" }] },
+      ]) {
+        const alone = inferLicensesFromSubscribedSkus([sku]);
+        assert.equal(alone.hasAgent365, true);
+        assert.equal(isLicensed(alone, "agent365"), false);
+        for (const id of ["41781fb2-bc02-4b7c-bd55-b576c07bb09d", "eec0eb4f-6444-4f95-aba0-50c24d67f998"]) {
+          const paired = inferLicensesFromSubscribedSkus([sku, { servicePlans: [{ servicePlanId: id }] }]);
+          assert.equal(isLicensed(paired, "agent365"), true);
+        }
+      }
+      const suspended = inferLicensesFromSubscribedSkus([{ skuPartNumber: "MICROSOFT_365_E7", capabilityStatus: "Suspended" }]);
+      assert.equal(suspended.hasAgent365, false);
+      assert.equal(isLicensed(suspended, "agent365"), false);
+      const warning = inferLicensesFromSubscribedSkus([{ skuPartNumber: "MICROSOFT_365_E7", capabilityStatus: "Warning" }]);
+      assert.equal(isLicensed(warning, "agent365"), true);
+      const inactiveBase = inferLicensesFromSubscribedSkus([
+        { skuPartNumber: "AGENT_365", capabilityStatus: "Enabled" },
+        { capabilityStatus: "Suspended", servicePlans: [{ servicePlanId: "41781fb2-bc02-4b7c-bd55-b576c07bb09d" }] },
+      ]);
+      assert.equal(isLicensed(inactiveBase, "agent365"), false);
+    },
+  ],
+  [
+    "missing Agent 365 is flagged only for active agent policies, not human or ordinary workload policies",
+    () => {
+      const source = context([agentPolicy, userPolicy]);
+      source.licenses.hasAgent365 = false;
+      source.licenseSource = "subscribedSkus";
+      const result = analyzeAllPolicies(source);
+      assert.ok(result.findings.some((f) => f.policyId === agentPolicy.id && f.title.includes("Agent 365 license requirement")));
+      assert.ok(!result.findings.some((f) => f.policyId === userPolicy.id && f.title.includes("Agent 365")));
+      const ordinaryWorkload = policy("workload", {
+        clientApplications: { includeServicePrincipals: ["All"], excludeServicePrincipals: [] },
+      });
+      const licenseFindings = (p: ConditionalAccessPolicy) => checkPolicyExclusions(p, undefined, undefined, source)
+        .filter((f) => f.exclusion.id.startsWith("agent365-license"));
+      assert.equal(licenseFindings(ordinaryWorkload).length, 0);
+      assert.equal(licenseFindings({ ...agentPolicy, state: "disabled" }).length, 0);
+      assert.ok(licenseFindings({ ...agentPolicy, state: "enabledForReportingButNotEnforced" }).some((f) => f.exclusion.severity === "high"));
+      source.licenses.hasAgent365 = true;
+      assert.equal(licenseFindings(agentPolicy).length, 0);
+      source.licenses.hasEntraIdP1 = false;
+      source.licenses.hasEntraIdP2 = false;
+      assert.match(licenseFindings(agentPolicy)[0].result.detail, /Entra ID P1/);
+    },
+  ],
+  [
+    "agent risk and blueprint filters receive the same licensing requirement",
+    () => {
+      const source = context([]);
+      source.licenses.hasAgent365 = false;
+      for (const conditions of [
+        { agentIdRiskLevels: "high" },
+        { clientApplications: { includeServicePrincipals: [], excludeServicePrincipals: [], agentIdServicePrincipalFilter: { mode: "include", rule: "test" } } },
+      ]) {
+        const findings = checkPolicyExclusions(policy("agent-scope", conditions), undefined, undefined, source);
+        assert.ok(findings.some((f) => f.exclusion.id === "agent365-license-missing"));
+      }
+    },
+  ],
+  [
+    "offline SKU data uses the live detector but empty exports cannot distinguish a failed collection",
+    () => {
+      const e7 = buildTenantContextFromOfflineExport({
+        policies: [agentPolicy],
+        subscribedSkus: [{ SkuPartNumber: "MICROSOFT_365_E7", ServicePlans: [] }],
+      });
+      assert.equal(isLicensed(e7.licenses, "agent365"), true);
+      assert.equal(checkPolicyExclusions(e7.policies[0], undefined, undefined, e7)
+        .filter((f) => f.exclusion.id.startsWith("agent365-license")).length, 0);
+      const empty = buildTenantContextFromOfflineExport({ policies: [agentPolicy], subscribedSkus: [] });
+      assert.equal(empty.licenseSource, "inferred");
+      assert.equal(empty.licenses.hasAgent365, undefined);
+      assert.ok(checkPolicyExclusions(empty.policies[0], undefined, undefined, empty)
+        .some((f) => f.exclusion.id === "agent365-license-unverified"));
+      const liveEmpty = { ...context([agentPolicy]), licenses: inferLicensesFromSubscribedSkus([]), licenseSource: "subscribedSkus" as const };
+      assert.ok(checkPolicyExclusions(agentPolicy, undefined, undefined, liveEmpty)
+        .some((f) => f.exclusion.id === "agent365-license-missing"));
+    },
+  ],
+  [
+    "older or inferred license data remains unverified instead of causing an agent license penalty",
+    () => {
+      for (const extra of [{}, { licenses: context([]).licenses }, { licenses: { hasAgent365: true } }]) {
+        const source = buildTenantContextFromOfflineExport({ policies: [agentPolicy], ...extra });
+        assert.equal(source.licenses.hasAgent365, undefined);
+        const findings = checkPolicyExclusions(source.policies[0], undefined, undefined, source)
+          .filter((f) => f.exclusion.id.startsWith("agent365-license"));
+        assert.equal(findings.length, 1);
+        assert.equal(findings[0].exclusion.severity, "info");
+        assert.ok(!analyzeAllPolicies(source).findings.some((f) => f.title.includes("Agent 365 license requirement")));
+      }
+      const explicit = buildTenantContextFromOfflineExport({
+        policies: [agentPolicy], licenses: { ...context([]).licenses, hasAgent365: true },
+      });
+      assert.equal(isLicensed(explicit.licenses, "agent365"), true);
+      const p2 = buildTenantContextFromOfflineExport({
+        policies: [agentPolicy], licenses: { hasAgent365: true, hasEntraIdP2: true },
+      });
+      assert.equal(isLicensed(p2.licenses, "agent365"), true);
+    },
+  ],
   [
     "agent policies do not receive per-policy break-glass findings",
     () => {
