@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### MCP 1.2.0
+- Guide assistants to use CA History for feature-release questions and the shared engine for policy findings, with Microsoft Learn as supporting guidance.
+- Add an engine-first repository agent and document MCP release and privacy boundaries. Assistant tool selection remains controlled by the client.
+
 ## [2.1.0] - 2026-12-14
 
 ### Added

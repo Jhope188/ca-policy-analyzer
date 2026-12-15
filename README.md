@@ -36,7 +36,7 @@ then select macOS or Windows. No manual package download or global installation:
 }
 ```
 
-MCP **1.1.2** uses the **2.1.0** analyzer engine.
+MCP **1.2.0** uses the **2.1.0** analyzer engine.
 Node.js 22+ with npm/npx is required. The MCP runs locally; npm obtains the
 reviewed engine and knowledge package automatically. It does not send tenant
 exports to this website, sign into Graph or change policies. Your AI client's
@@ -124,7 +124,7 @@ The latest updates are summarized below. See [CHANGELOG.md](CHANGELOG.md) for th
   DeepSeek/Cline and honest ChatGPT compatibility guidance. The package is MIT
   licensed and versions remain available for rollback.
 - **CA History:** the shared engine includes 27 recollected
-  CA milestones from 2016-2026. MCP 1.1.2 queries that engine catalogue through
+  CA milestones from 2016-2026. MCP queries that engine catalogue through
   `search_history`; there is no separate MCP history implementation. Full source
   reference and copyable question buttons retain the distinction between
   recollected years and official preview/GA dates.
@@ -187,13 +187,15 @@ maintaining a local copy of the repository.
 The **MCP** button in the header, immediately after the compact theme controls,
 opens the setup page shown below. The shield means **Auto** (follow device theme),
 the moon means **Dark**, and the sun means **Light**. The badge
-distinguishes **MCP 1.1.2** from the shared **engine 2.1.0**. Client selection,
+distinguishes **MCP 1.2.0** from the shared **engine 2.1.0**. Client selection,
 the tenant-data notice and the copyable npm launch configuration are on this page.
 You can also open the [MCP setup page directly](https://policyanalyzer.conditionalaccess.tech/mcp/).
 
 <p align="center">
-  <img src="docs/screenshots/guide/mcp-setup.png" width="760" alt="MCP button and setup page showing MCP 1.1.2 and engine 2.1.0">
+  <img src="docs/screenshots/guide/mcp-setup.png" width="760" alt="MCP button and setup page showing MCP 1.2.0 and engine 2.1.0">
 </p>
+
+The setup screenshot's version badge has been updated for MCP 1.2.0.
 
 1. Open the site's **MCP** page using the header button. Choose your client and operating system.
 2. Confirm Node.js 22+ and npm/npx are available. Copy the generated configuration;
@@ -203,8 +205,8 @@ You can also open the [MCP setup page directly](https://policyanalyzer.condition
    VS Code, or follow the displayed Claude Code/Cline steps. Approve tool trust
    and calls. npm downloads the package automatically on first launch.
 4. Ask: **"Call get_engine_status and report the package version, engine version,
-   knowledge version, source hashes and limitations."** Expect MCP **1.1.2**,
-   engine **2.1.0** and knowledge **1.1.2**.
+   knowledge version, source hashes and limitations."** Expect MCP **1.2.0**,
+   engine **2.1.0** and knowledge **1.2.0**.
 5. Ask: **"Explain agent-policy emergency-access rules and cite Microsoft Learn."**
 6. To troubleshoot, explicitly provide a **raw CA/offline export**, then ask:
    **"Analyze this export. Separate recorded denials, potential/report-only
@@ -232,14 +234,14 @@ and registrations remain explicitly unknown rather than confirmed failures.
 Use Node.js 22+ and the client/OS configuration from the
 [live MCP setup page](https://policyanalyzer.conditionalaccess.tech/mcp/).
 For a repeatable test, replace the package argument with
-`capolicyanalyzer-mcp@1.1.2` on both devices, restart each server and approve trust.
+`capolicyanalyzer-mcp@1.2.0` on both devices, restart each server and approve trust.
 No repository clone or manual package installation is required.
 
 Ask the assistant to **call the tools**, not answer from general model knowledge:
 
 | Check | Expected result |
 | --- | --- |
-| `get_engine_status` | MCP/knowledge 1.1.2, engine 2.1.0; identical `sourceHashes` on both devices |
+| `get_engine_status` | MCP/knowledge 1.2.0, engine 2.1.0; identical `sourceHashes` on both devices |
 | `search_history`, query `Report Only`, year `2019` | Report-only mode, with a speaker-recollection caveat |
 | `search_history`, empty query, year `2023` | Four engine-catalogue entries |
 | `search_rules`, query `terms-of-use`, limit `50` | The implemented ToU checks with Microsoft Learn sources |

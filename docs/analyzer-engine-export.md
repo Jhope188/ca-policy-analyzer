@@ -39,7 +39,7 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [docs/conditional-access-terms-of-use-source.md](../docs/conditional-access-terms-of-use-source.md) | 12233 | `625ad0156ac8aa022b939341b48d487daf390ea976d5e9dba511496c0e4502f5` |
 | [docs/conditional-access-terms-of-use.md](../docs/conditional-access-terms-of-use.md) | 9482 | `f93088ef3b51c8a7d0cc9b14bc26f68b4afbce2172e3b08c731014e10b8e1acb` |
 | [docs/conditional-access-timeline-source.md](../docs/conditional-access-timeline-source.md) | 10136 | `09a8ebc6cc19185fbc63b1c6d4e65f67a5ebb79fe9c7c8601d3d800b096e6e70` |
-| [docs/conditional-access-timeline.md](../docs/conditional-access-timeline.md) | 2193 | `16e4ec0fe8731d8ac0047add1148ec9eef83e2df05fa97ffe24d16c651b3f3fb` |
+| [docs/conditional-access-timeline.md](../docs/conditional-access-timeline.md) | 2199 | `60e9fb6ab01e9842e31212daf048d519f656023afb6e6b39e07546b61ba9274c` |
 | [package.json](../package.json) | 1707 | `61d9e6df37c9f83e8cf3b3c99d71051e3c8047e9203f881e2237e84bcb4ad981` |
 | [scripts/export-analyzer-engine.ts](../scripts/export-analyzer-engine.ts) | 13393 | `9f5a41100e5a1561f7d55037d8e50e180002fe5d0da9a75d4b6ca663a27f4295` |
 | [src/data/app-descriptions.ts](../src/data/app-descriptions.ts) | 18820 | `1972052f41156b765b4c5a1d09f72f7ae990a2abdc1d823c3ca48d318c319db6` |
@@ -1646,7 +1646,7 @@ Example questions:
 
 The website offers copyable question buttons. These are prompts for your
 connected AI assistant, not a website chatbot or an upload endpoint.
-Use `get_engine_status` to confirm MCP 1.1.2 and its source hashes before testing.
+Use `get_engine_status` to confirm the MCP version and its source hashes before testing.
 ```
 
 ### docs/conditional-access-timeline-source.md

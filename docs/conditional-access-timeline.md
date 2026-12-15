@@ -37,4 +37,4 @@ Example questions:
 
 The website offers copyable question buttons. These are prompts for your
 connected AI assistant, not a website chatbot or an upload endpoint.
-Use `get_engine_status` to confirm MCP 1.1.2 and its source hashes before testing.
+Use `get_engine_status` to confirm the MCP version and its source hashes before testing.

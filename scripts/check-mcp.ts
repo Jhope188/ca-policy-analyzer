@@ -149,6 +149,13 @@ async function main() {
       stdio: "pipe", timeout: 120_000,
     });
     await client.connect(transport);
+    const instructions = client.getInstructions();
+    assert.ok(instructions, "Installed MCP must advertise assistant routing instructions.");
+    assert.match(instructions, /call search_history first/);
+    assert.match(instructions, /call analyze_export .*before presenting findings/);
+    assert.match(instructions, /use list_templates .*use draft_policy/);
+    assert.match(instructions, /separate supplemental best-practice advice from engine-returned findings/);
+    assert.match(instructions, /recollections, not verified official release dates/);
     const listed = await client.listTools();
     assert.deepEqual(listed.tools.map((tool) => tool.name).sort(), [
       "analyze_export", "draft_policy", "get_engine_status", "get_rule", "list_templates", "search_rules",
