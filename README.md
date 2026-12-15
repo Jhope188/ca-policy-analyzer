@@ -187,6 +187,7 @@ maintaining a local copy of the repository.
 The **MCP** button in the header opens the setup page shown below. The badge
 distinguishes **MCP 1.1.2** from the shared **engine 2.1.0**. Client selection,
 the tenant-data notice and the copyable npm launch configuration are on this page.
+You can also open the [MCP setup page directly](https://policyanalyzer.conditionalaccess.tech/mcp/).
 
 ![MCP button and setup page showing MCP 1.1.2 and engine 2.1.0](docs/screenshots/guide/mcp-setup.png)
 

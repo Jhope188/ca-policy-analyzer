@@ -6,6 +6,7 @@ const basePath = isGitHubPages ? "/ca-policy-analyzer" : "";
 
 const nextConfig: NextConfig = {
   output: "export",
+  trailingSlash: true,
   // Set GITHUB_PAGES=true for deployments under /ca-policy-analyzer/.
   basePath,
   // Client code that links to files in public/ (not routes) needs the base path too.
