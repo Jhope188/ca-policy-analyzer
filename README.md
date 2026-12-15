@@ -184,12 +184,16 @@ Other changes included in v2.0:
 Use Policy Analyzer's engine from a compatible AI client without exporting or
 maintaining a local copy of the repository.
 
-The **MCP** button in the header opens the setup page shown below. The badge
+The **MCP** button in the header, immediately after the compact theme controls,
+opens the setup page shown below. The shield means **Auto** (follow device theme),
+the moon means **Dark**, and the sun means **Light**. The badge
 distinguishes **MCP 1.1.2** from the shared **engine 2.1.0**. Client selection,
 the tenant-data notice and the copyable npm launch configuration are on this page.
 You can also open the [MCP setup page directly](https://policyanalyzer.conditionalaccess.tech/mcp/).
 
-![MCP button and setup page showing MCP 1.1.2 and engine 2.1.0](docs/screenshots/guide/mcp-setup.png)
+<p align="center">
+  <img src="docs/screenshots/guide/mcp-setup.png" width="760" alt="MCP button and setup page showing MCP 1.1.2 and engine 2.1.0">
+</p>
 
 1. Open the site's **MCP** page using the header button. Choose your client and operating system.
 2. Confirm Node.js 22+ and npm/npx are available. Copy the generated configuration;
@@ -249,6 +253,7 @@ Review the tenant-data notice before sharing an export with your AI provider.
 ## Analysis Sections
 
 Most screenshots use a fictitious tenant and policies. The overview example has its tenant ID redacted, and the policy troubleshooting example has its sign-in user redacted. Your results depend on the data available in your tenant or offline export.
+Screenshot headers have been added or updated with the current theme icons and MCP button; the underlying dashboard examples are preserved.
 
 ### Dashboard - Security Posture at a Glance
 

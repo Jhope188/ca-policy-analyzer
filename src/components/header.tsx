@@ -47,15 +47,17 @@ export default function Header() {
           <span className="hidden text-[13px] text-muted sm:inline">conditionalaccess.tech</span>
         </Link>
         <div className="flex-1" />
-        <Link href="/mcp" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-panel px-3.5 text-[13px] font-semibold text-ink hover:border-line2">
-          <Plug className="h-4 w-4" aria-hidden="true" />MCP
-        </Link>
         {isAuthenticated && account && (
           <span className="text-[13px] text-muted">
             {account.name ?? account.username}
           </span>
         )}
-        <ThemeToggle />
+        <div className="flex shrink-0 items-center gap-2">
+          <ThemeToggle />
+          <Link href="/mcp" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-panel px-3.5 text-[13px] font-semibold text-ink hover:border-line2">
+            <Plug className="h-4 w-4" aria-hidden="true" />MCP
+          </Link>
+        </div>
         {isAuthenticated && account ? (
           <button
             type="button"

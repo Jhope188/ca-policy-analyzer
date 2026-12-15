@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Moon, Shield, Sun, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { THEME_KEY } from "./storage-keys";
 
@@ -17,10 +18,10 @@ function applyTheme(theme: Theme) {
   c.toggle("light", !dark);
 }
 
-const OPTIONS: [Theme, string][] = [
-  ["system", "Auto"],
-  ["light", "Light"],
-  ["dark", "Dark"],
+const OPTIONS: [Theme, string, LucideIcon][] = [
+  ["system", "Auto", Shield],
+  ["dark", "Dark", Moon],
+  ["light", "Light", Sun],
 ];
 
 export function ThemeToggle() {
@@ -49,21 +50,23 @@ export function ThemeToggle() {
   };
 
   return (
-    <div role="group" aria-label="Theme" className="flex gap-1">
-      {OPTIONS.map(([key, label]) => (
+    <div role="group" aria-label="Theme" className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-line bg-panel p-1">
+      {OPTIONS.map(([key, label, Icon]) => (
         <button
           key={key}
           type="button"
+          aria-label={label}
+          title={key === "system" ? "Auto: follow device theme" : label}
           aria-pressed={theme === key}
           onClick={() => pick(key)}
           className={cn(
-            "min-h-11 rounded-full border px-3.5 text-[13px] font-semibold transition-colors",
+            "inline-flex h-[45px] w-[45px] shrink-0 items-center justify-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acc",
             theme === key
-              ? "border-acc bg-acc text-onacc"
-              : "border-line bg-panel text-ink hover:border-line2"
+              ? "bg-bg text-ink shadow-sm"
+              : "text-muted hover:bg-bg hover:text-ink"
           )}
         >
-          {label}
+          <Icon className="h-5 w-5" aria-hidden="true" />
         </button>
       ))}
     </div>
