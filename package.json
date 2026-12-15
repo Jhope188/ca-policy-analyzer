@@ -1,12 +1,19 @@
 {
   "name": "ca-policy-analyzer",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
+  "workspaces": [
+    "packages/mcp"
+  ],
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "npm run build:mcp && next build",
+    "build:mcp": "node scripts/build-mcp.mjs",
+    "check:mcp": "npm run build:mcp && npx tsx scripts/check-mcp.ts",
     "start": "next start",
     "lint": "eslint",
+    "export:engine": "npx tsx scripts/export-analyzer-engine.ts",
+    "check:engine-export": "npx tsx scripts/export-analyzer-engine.ts --check",
     "check": "npx tsx scripts/check-policy-app-impact.ts && npx tsx scripts/check-findings-render.tsx && npx tsx scripts/check-links.ts && npx tsx scripts/check-auth-url.ts && npx tsx scripts/check-run-steps.ts && npx tsx scripts/check-run-progress.tsx && npx tsx scripts/check-policy-plan-migration-recommender.ts && npx tsx scripts/check-analysis-export.ts && npx tsx scripts/check-agent-breakglass.ts && npx tsx scripts/check-dashboard-model.ts && npx tsx scripts/check-cis-counts.tsx && npx tsx scripts/check-ps-highlight.ts"
   },
   "dependencies": {
@@ -24,6 +31,7 @@
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",

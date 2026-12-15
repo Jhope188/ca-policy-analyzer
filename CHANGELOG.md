@@ -7,8 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-14
+
+### Added
+- Shared-engine CA History catalogue/API preserving 27 recalled milestones, separate status notes and token/resource explanations. MCP 1.1.2 delegates history queries to this engine API; historical years are not official release dates or scored policy requirements.
+- Terms of Use guidance and seven compatibility/review checks for non-human scopes, legacy-only clients, explicit B2B direct connect, verified per-device enrollment/B2B scope, OR alternatives and interactive acceptance. Added optional agreement metadata without new live Graph permissions; unverified settings remain unknown.
+- MIT-licensed `capolicyanalyzer-mcp` npm package with seven read-only tools for export analysis, sourced rule/history lookup, template discovery and report-only drafting. Config-only `npx` launch; no manual download, global installation, tenant sign-in or policy mutations.
+- MCP setup page with Claude Desktop, VS Code, Claude Code and DeepSeek/Cline selectors, macOS/Windows instructions and copy buttons. ChatGPT guidance explicitly requires a hosted HTTPS endpoint, unavailable in this local release. Added build-only-by-default release workflow and isolated installed-package/npx validation.
+- Five-year CA guidance audit retaining all 17 retirement/rename items, 104 article rows and 58 release-note entries as clearly labeled research provenance.
+- Informational Custom Controls migration and resolved custom-strength SMS/voice retirement reviews, without asserting user lockout or deducting configuration-quality points.
+- Reproducible Markdown engine export with transitive first-party source, rule/CIS/template catalogues, SHA-256 manifest, research sources and future MCP/skill integration boundaries. Regenerate with `npm run export:engine`; verify with `npm run check:engine-export`.
+
+### Fixed
+- Approved-client retirement guidance now reflects June 30, 2026 read-only policies with continued enforcement, not a Critical loss of protection. New CIS recipes use app protection only while existing enforcing policies retain evaluation credit.
+- Removed conflicting cached SharePoint OTP rollout dates rather than presenting an unverified deadline.
+
 ### Changed
 
+- Document all 33 records in the December 15 Microsoft 365 dashboard CSV with explicit existing/partial/manual/roadmap coverage and source-conflict cautions. Add the official device-platform conditions KB to the catalog and platform findings, preserving companion-policy coverage and noting that Linux is a supported platform.
 - Label the enabled tenant-wide block-unknown-platforms companion-policy confirmation as Platform Coverage rather than a User-Agent Bypass issue. Retain the companion explanation and optional recognized-platform/MAM guidance, exclude coverage confirmations from issue counts, and display positive coverage indicators. Missing/inactive protection and separate client-app coverage warnings remain unchanged.
 - Missing-service-principal findings now reserve Critical for recorded CA denials, use High for potential impact from inactive policies, and keep unconfirmed impact informational. Reuse sign-in scan evidence for app names and blocks, resolve missing names against tenant app registrations, show full client IDs, and distinguish reached resources and observed outcomes from scope predictions. Live/offline evidence includes sign-in error codes; registration guidance no longer claims that missing client principals prove CA bypass.
 - Centralized human-user scope checks for break-glass guidance. Agent/workload-only policies do not receive human emergency-access recommendations, and the Zero Trust break-glass signal is N/A (without a score deduction) when no human-user-targeting policies exist.

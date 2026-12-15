@@ -38,6 +38,7 @@ import { PolicySignInMatchesSection } from "../src/components/policy-list";
 import type { AuthenticationStrengthPolicy, ConditionalAccessPolicy, PolicySignInLogResult } from "../src/lib/graph-client";
 import { checkPolicyExclusions } from "../src/data/known-exclusions";
 import { ALL_INTERNET_GSA_APP_ID } from "../src/data/first-party-apps";
+import { CIS_CONTROLS } from "../src/data/cis-benchmarks";
 
 /** renderToString splits adjacent nodes with `<!-- -->` and escapes quotes. */
 function text(html: string): string {
@@ -165,7 +166,259 @@ const unknownPlatformBlock: ConditionalAccessPolicy = {
   grantControls: { operator: "OR", builtInControls: ["block"], customAuthenticationFactors: [], termsOfUse: [] },
 };
 
+const termsPolicy: ConditionalAccessPolicy = {
+  ...platformPolicy,
+  id: "terms-fixture",
+  state: "enabled",
+  conditions: {
+    ...platformPolicy.conditions,
+    users: {
+      includeUsers: ["All"], excludeUsers: [], includeGroups: [], excludeGroups: [],
+      includeRoles: [], excludeRoles: [],
+    },
+    applications: {
+      includeApplications: ["All"], excludeApplications: [], includeUserActions: [],
+      includeAuthenticationContextClassReferences: [],
+    },
+    clientAppTypes: ["browser"],
+  },
+  grantControls: { operator: "AND", builtInControls: [], customAuthenticationFactors: [], termsOfUse: ["TERMS-ID"] },
+};
+
+function termsFindings(policy: ConditionalAccessPolicy, agreements?: unknown[]) {
+  const context = buildTenantContextFromOfflineExport({
+    ...payload, conditionalAccessPolicies: [policy], termsOfUseAgreements: agreements,
+  });
+  return checkPolicyExclusions(context.policies[0], undefined, undefined, context);
+}
+
 const checks: Array<[string, () => void]> = [
+  [
+    "ToU detects unsupported non-human scope without human break-glass recommendations",
+    () => {
+      for (const conditions of [
+        { ...termsPolicy.conditions, agentIdRiskLevels: "high" },
+        { ...termsPolicy.conditions, clientApplications: {
+          includeServicePrincipals: [], excludeServicePrincipals: [], includeAgentIdServicePrincipals: ["All"],
+        } },
+        { ...termsPolicy.conditions, clientApplications: {
+          includeServicePrincipals: ["All"], excludeServicePrincipals: [],
+        } },
+      ]) {
+        const policy = { ...termsPolicy, conditions };
+        const finding = termsFindings(policy).find((entry) => entry.exclusion.id === "terms-of-use-unsupported-identities");
+        assert.ok(finding);
+        assert.equal(finding.exclusion.severity, "high");
+        assert.match(finding.result.detail, /no recorded sign-in denial/i);
+        assert.doesNotMatch(finding.exclusion.remediation, /exclude.*break.glass/i);
+        assert.equal(termsFindings(policy).some((entry) => entry.exclusion.id === "terms-of-use-acceptance-review"), false);
+        assert.equal(termsFindings({ ...policy, state: "disabled" }).some((entry) =>
+          entry.exclusion.id.startsWith("terms-of-use-")), false);
+      }
+      assert.equal(termsFindings(termsPolicy).some((entry) =>
+        entry.exclusion.id === "terms-of-use-unsupported-identities"), false);
+    },
+  ],
+  [
+    "ToU legacy-only conflicts respect OR alternatives, report-only and empty scopes",
+    () => {
+      for (const clients of [["other"], ["exchangeActiveSync", "other"], ["all"], ["browser"], ["other", "browser"]]) {
+        const policy = { ...termsPolicy, conditions: { ...termsPolicy.conditions, clientAppTypes: clients } };
+        assert.equal(termsFindings(policy).some((entry) =>
+          entry.exclusion.id === "terms-of-use-legacy-only-clients"), clients.every((client) =>
+          client === "other" || client === "exchangeActiveSync"));
+      }
+      const alternative: ConditionalAccessPolicy = {
+        ...termsPolicy, conditions: { ...termsPolicy.conditions, clientAppTypes: ["other"] },
+        grantControls: { ...termsPolicy.grantControls!, operator: "OR", builtInControls: ["mfa"] },
+      };
+      const findings = termsFindings(alternative);
+      assert.equal(findings.some((entry) => entry.exclusion.id === "terms-of-use-legacy-only-clients"), false);
+      assert.equal(findings.find((entry) => entry.exclusion.id === "terms-of-use-or-grant-review")?.exclusion.severity, "info");
+      const reporting = termsFindings({ ...termsPolicy, state: "enabledForReportingButNotEnforced" })
+        .find((entry) => entry.exclusion.id === "terms-of-use-acceptance-review");
+      assert.ok(reporting);
+      assert.equal(reporting.exclusion.severity, "info");
+      assert.match(reporting.result.detail, /Report-only does not prompt.*not proof/);
+      assert.match(reporting.result.detail, /settings are unverified/);
+      const emptyScope = { ...alternative, conditions: { ...alternative.conditions,
+        users: { ...termsPolicy.conditions.users, includeUsers: ["None"] } } };
+      assert.equal(termsFindings(emptyScope).some((entry) => entry.exclusion.id.startsWith("terms-of-use-")), false);
+      const recovery = { ...termsPolicy, conditions: { ...termsPolicy.conditions, applications: {
+        ...termsPolicy.conditions.applications, includeApplications: [], includeUserActions: ["urn:user:accountrecovery"],
+      } } };
+      const recoveryFindings = termsFindings(recovery);
+      assert.equal(recoveryFindings.filter((entry) => entry.exclusion.id === "identity-verification-user-action-controls").length, 1);
+      assert.equal(recoveryFindings.some((entry) => entry.exclusion.id.startsWith("terms-of-use-")), false);
+    },
+  ],
+  [
+    "ToU distinguishes explicit direct-connect and per-device B2B scopes from ordinary collaboration",
+    () => {
+      const direct: ConditionalAccessPolicy = { ...termsPolicy, conditions: { ...termsPolicy.conditions, users: {
+        ...termsPolicy.conditions.users, includeUsers: [],
+        includeGuestsOrExternalUsers: { guestOrExternalUserTypes: "b2bDirectConnectUser", externalTenants: { membershipKind: "all" } },
+      } } };
+      assert.equal(termsFindings(direct).find((entry) =>
+        entry.exclusion.id === "terms-of-use-direct-connect")?.exclusion.severity, "high");
+      for (const users of [
+        { ...direct.conditions.users, excludeUsers: ["GuestsOrExternalUsers"] },
+        { ...direct.conditions.users, excludeGuestsOrExternalUsers: {
+          guestOrExternalUserTypes: "b2bDirectConnectUser", externalTenants: { membershipKind: "all" },
+        } },
+      ]) {
+        assert.equal(termsFindings({ ...direct, conditions: { ...direct.conditions, users } }).some((entry) =>
+          entry.exclusion.id === "terms-of-use-direct-connect"), false);
+      }
+      assert.equal(termsFindings(termsPolicy).some((entry) => entry.exclusion.id === "terms-of-use-direct-connect"), false);
+      const collaboration = { ...direct, conditions: { ...direct.conditions, users: {
+        ...direct.conditions.users, includeGuestsOrExternalUsers: {
+          guestOrExternalUserTypes: "b2bCollaborationGuest,b2bCollaborationMember", externalTenants: { membershipKind: "all" },
+        },
+      } } };
+      assert.equal(termsFindings(collaboration).some((entry) =>
+        ["terms-of-use-direct-connect", "terms-of-use-per-device-b2b"].includes(entry.exclusion.id)), false);
+      assert.equal(termsFindings(collaboration, [{ id: "terms-id", isPerDeviceAcceptanceRequired: true }])
+        .find((entry) => entry.exclusion.id === "terms-of-use-per-device-b2b")?.exclusion.severity, "high");
+      const excluded = { ...collaboration, conditions: { ...collaboration.conditions, users: {
+        ...collaboration.conditions.users, excludeUsers: ["GuestsOrExternalUsers"],
+      } } };
+      assert.equal(termsFindings(excluded, [{ id: "terms-id", isPerDeviceAcceptanceRequired: true }]).some((entry) =>
+        entry.exclusion.id === "terms-of-use-per-device-b2b"), false);
+    },
+  ],
+  [
+    "Per-device ToU enrollment requires verified mandatory agreement metadata and effective resource scope",
+    () => {
+      const agreements = [{ id: "terms-id", isPerDeviceAcceptanceRequired: true }];
+      const hasEnrollmentFinding = (policy: ConditionalAccessPolicy, data?: unknown[]) =>
+        termsFindings(policy, data).some((entry) => entry.exclusion.id === "terms-of-use-per-device-enrollment");
+      assert.equal(hasEnrollmentFinding(termsPolicy, agreements), true);
+      for (const data of [undefined, [], [{ id: "terms-id" }], [{ id: "terms-id", isPerDeviceAcceptanceRequired: false }]]) {
+        assert.equal(hasEnrollmentFinding(termsPolicy, data), false);
+      }
+      for (const applications of [
+        { ...termsPolicy.conditions.applications, excludeApplications: ["D4EBCE55-015A-49B5-A083-C84D1797AE8C"] },
+        { ...termsPolicy.conditions.applications, includeApplications: ["Office365"] },
+        { ...termsPolicy.conditions.applications, applicationFilter: { mode: "include", rule: "app.extensionAttribute1 -eq 'pilot'" } },
+        { ...termsPolicy.conditions.applications, includeAuthenticationContextClassReferences: ["c1"] },
+        { ...termsPolicy.conditions.applications, includeUserActions: ["urn:user:registersecurityinfo"] },
+      ]) {
+        assert.equal(hasEnrollmentFinding({ ...termsPolicy, conditions: { ...termsPolicy.conditions, applications } }, agreements), false);
+      }
+      const alternative = { ...termsPolicy, grantControls: {
+        ...termsPolicy.grantControls!, operator: "OR" as const, termsOfUse: ["TERMS-ID", "ordinary"],
+      } };
+      assert.equal(hasEnrollmentFinding(alternative, [...agreements, { id: "ordinary", isPerDeviceAcceptanceRequired: false }]), false);
+      assert.equal(hasEnrollmentFinding(alternative, agreements), false);
+      assert.equal(hasEnrollmentFinding(alternative, [...agreements, { id: "ordinary", isPerDeviceAcceptanceRequired: true }]), true);
+      assert.equal(termsFindings(alternative).find((entry) =>
+        entry.exclusion.id === "terms-of-use-or-grant-review")?.exclusion.severity, "info");
+      for (const data of [[{}], [{ id: "terms-id", isPerDeviceAcceptanceRequired: "false" }], [{ id: "terms-id" }, { id: "TERMS-ID" }]]) {
+        assert.throws(() => termsFindings(termsPolicy, data), /terms-of-use/i);
+      }
+    },
+  ],
+  [
+    "approved-client retirement is non-scoring read-only guidance and new recipes use app protection only",
+    () => {
+      for (const controls of [["approvedApplication"], ["approvedApplication", "compliantApplication"]]) {
+        for (const operator of ["AND", "OR"] as const) {
+          const policy = {
+            ...platformPolicy,
+            grantControls: { ...platformPolicy.grantControls!, operator, builtInControls: controls },
+          };
+          const finding = checkPolicyExclusions(policy).find((entry) =>
+            entry.exclusion.id === "approved-client-app-retirement"
+          );
+          assert.ok(finding);
+          assert.equal(finding.exclusion.severity, "info");
+          assert.match(finding.result.detail, /June 30, 2026/);
+          assert.match(finding.result.detail, /continue to enforce/);
+          assert.doesNotMatch(finding.result.detail, /no longer enforce|March 2026|leaving them unprotected/);
+          assert.equal(checkPolicyExclusions({ ...policy, state: "disabled" }).some((entry) =>
+            entry.exclusion.id === "approved-client-app-retirement"), false);
+        }
+      }
+      const control = CIS_CONTROLS.find((entry) =>
+        entry.advisories?.some((advisory) => advisory.id === "APPROVED-CLIENT-APP-RETIREMENT")
+      );
+      assert.ok(control);
+      const sample = JSON.stringify(control.policyGuidance?.sampleJson);
+      assert.match(sample, /compliantApplication/);
+      assert.doesNotMatch(sample, /approvedApplication/);
+      assert.equal(control.check([{
+        ...platformPolicy,
+        grantControls: { ...platformPolicy.grantControls!, builtInControls: ["approvedApplication"] },
+      }], ctx).status, "pass");
+      const otp = CIS_CONTROLS.flatMap((entry) => entry.advisories ?? [])
+        .find((advisory) => advisory.id === "MC1243549");
+      assert.ok(otp);
+      assert.equal(otp.effectiveDate, undefined);
+      assert.doesNotMatch(otp.summary, /Aug 31|2026-07-01/);
+    },
+  ],
+  [
+    "legacy custom controls receive migration review without confusing External MFA or agent scopes",
+    () => {
+      const policy = {
+        ...platformPolicy,
+        grantControls: { ...platformPolicy.grantControls!, customAuthenticationFactors: ["provider-id"] },
+      };
+      const finding = checkPolicyExclusions(policy).find((entry) => entry.exclusion.id === "custom-controls-retirement");
+      assert.ok(finding);
+      assert.equal(finding.exclusion.severity, "info");
+      assert.match(finding.result.detail, /standard Require MFA/);
+      for (const changed of [
+        { ...policy, state: "disabled" as const },
+        { ...policy, grantControls: { ...policy.grantControls, customAuthenticationFactors: [" "] } },
+        {
+          ...policy,
+          conditions: {
+            ...policy.conditions,
+            users: { ...policy.conditions.users, includeUsers: [] },
+            clientApplications: { includeServicePrincipals: ["All"], excludeServicePrincipals: [] },
+          },
+        },
+      ]) {
+        assert.equal(checkPolicyExclusions(changed).some((entry) =>
+          entry.exclusion.id === "custom-controls-retirement"), false);
+      }
+    },
+  ],
+  [
+    "SMS and voice retirement review requires a resolved custom strength and never asserts actual lockout",
+    () => {
+      const policy = {
+        ...platformPolicy,
+        grantControls: {
+          ...platformPolicy.grantControls!,
+          authenticationStrength: { id: "retirement-strength", displayName: "Custom strength" },
+        },
+      };
+      const strength: AuthenticationStrengthPolicy = {
+        id: "retirement-strength", displayName: "Custom strength", description: "",
+        policyType: "custom", allowedCombinations: ["password,sms"], requirementsSatisfied: "mfa",
+      };
+      for (const method of ["password,sms", "password,voice"]) {
+        const finding = checkPolicyExclusions(policy, new Map([[strength.id, {
+          ...strength, allowedCombinations: [method],
+        }]])).find((entry) => entry.exclusion.id === "sms-voice-retirement-strength-review");
+        assert.ok(finding);
+        assert.equal(finding.exclusion.severity, "info");
+        assert.match(finding.result.detail, /not a confirmed lockout/);
+      }
+      for (const strengths of [
+        undefined,
+        new Map([[strength.id, { ...strength, policyType: "builtIn" as const }]]),
+        new Map([[strength.id, { ...strength, allowedCombinations: ["password,sms", "fido2"] }]]),
+        new Map([[strength.id, { ...strength, allowedCombinations: ["password,softwareOath"] }]]),
+      ]) {
+        assert.equal(checkPolicyExclusions(policy, strengths).some((entry) =>
+          entry.exclusion.id === "sms-voice-retirement-strength-review"), false);
+      }
+    },
+  ],
   [
     "enabled tenant-wide unknown-platform protection is labeled as coverage rather than an issue",
     () => {
@@ -178,6 +431,10 @@ const checks: Array<[string, () => void]> = [
       assert.match(coverage[0].description, /Fixture - Block unsupported platforms/);
       assert.match(coverage[0].recommendation, /No action required/);
       assert.match(coverage[0].recommendation, /app protection \/ MAM/);
+      assert.equal(
+        coverage[0].documentationUrl,
+        "https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-conditions#device-platforms"
+      );
       assert.deepEqual(
         result.policyResults.find((entry) => entry.policy.id === platformPolicy.id)?.findings
           .filter((finding) => finding.kind === "coverage"),
@@ -236,6 +493,8 @@ const checks: Array<[string, () => void]> = [
         assert.equal(findings.length, 1);
         assert.equal(findings[0].severity, "high");
         assert.match(findings[0].title, /user-agent spoofing risk/);
+        assert.match(findings[0].documentationUrl ?? "", /#device-platforms$/);
+        assert.doesNotMatch(findings[0].description, /Linux/);
       }
     },
   ],
@@ -255,6 +514,23 @@ const checks: Array<[string, () => void]> = [
       assert.equal(findings.length, 1);
       assert.equal(findings[0].severity, "medium");
       assert.match(findings[0].title, /mobileAppsAndDesktopClients/);
+    },
+  ],
+  [
+    "all-platform and unconfigured platform conditions do not create a platform bypass finding",
+    () => {
+      for (const platforms of [
+        undefined,
+        { includePlatforms: ["all"], excludePlatforms: [] },
+      ]) {
+        const result = analyzeAllPolicies({
+          ...ctx,
+          policies: [{ ...platformPolicy, conditions: { ...platformPolicy.conditions, platforms } }],
+        });
+        assert.deepEqual(result.findings.filter((finding) =>
+          finding.category === "User-Agent Bypass" || finding.category === "Platform Coverage"
+        ), []);
+      }
     },
   ],
   [

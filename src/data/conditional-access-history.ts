@@ -1,0 +1,28 @@
+import history from "./conditional-access-history.json";
+
+export interface ConditionalAccessHistoryEntry {
+  year: number;
+  feature: string;
+  suppliedStatus: string;
+}
+
+export const CONDITIONAL_ACCESS_HISTORY: readonly ConditionalAccessHistoryEntry[] = history;
+
+export function searchConditionalAccessHistory(query: string, year?: number, limit = 10) {
+  if (year !== undefined && (!Number.isInteger(year) || year < 2016 || year > 2026)) {
+    throw new Error("History year must be an integer from 2016 through 2026.");
+  }
+  if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+    throw new Error("History result limit must be an integer from 1 through 50.");
+  }
+  const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const keyword = normalize(query);
+  const matches = CONDITIONAL_ACCESS_HISTORY.filter((entry) => (year === undefined || entry.year === year) &&
+    normalize(`${entry.feature} ${entry.suppliedStatus}`).includes(keyword));
+  return {
+    total: matches.length,
+    entries: matches.slice(0, limit),
+    source: "CA History: supplied presentation conversion, July 29, 2026. Original attribution is preserved in the source reference.",
+    evidenceBoundary: "Years are speaker recollection, not official release dates. Supplied status notes are separate research; current Microsoft guidance takes precedence. No policy grading is changed.",
+  };
+}

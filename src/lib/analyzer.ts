@@ -93,6 +93,7 @@ export interface Finding {
   description: string;
   recommendation: string;
   kind?: "issue" | "coverage";
+  documentationUrl?: string;
   /** Optional list of related app/resource IDs for cross-referencing */
   relatedIds?: string[];
   /** Detailed per-app info for consolidated exclusion findings */
@@ -1137,6 +1138,9 @@ function checkCABypassApps(
 // Tools like MFASweep enumerate user-agent strings to find gaps where
 // platform-specific CA policies can be bypassed by spoofing the UA.
 
+const DEVICE_PLATFORMS_DOC_URL =
+  "https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-conditions#device-platforms";
+
 /**
  * Whether a policy blocks access from unknown/unsupported device platforms -
  * the recommended companion control that closes the user-agent-spoofing path.
@@ -1195,6 +1199,7 @@ function checkUserAgentBypass(
             severity: "info",
             kind: "coverage",
             category: "Platform Coverage",
+            documentationUrl: DEVICE_PLATFORMS_DOC_URL,
             title: `Platform condition targets ${targeted.join(", ")} - unknown-platform bypass covered by companion policy`,
             description:
               `This policy enforces controls only for platforms: ${targeted.join(", ")}. ` +
@@ -1213,16 +1218,18 @@ function checkUserAgentBypass(
             policyName: policy.displayName,
             severity: "high",
             category: "User-Agent Bypass",
+            documentationUrl: DEVICE_PLATFORMS_DOC_URL,
             title: `Platform condition only targets ${targeted.join(", ")} - user-agent spoofing risk`,
             description:
               `This policy enforces controls only for platforms: ${targeted.join(", ")}. ` +
               `An attacker can spoof their user-agent string to appear as an unrecognized platform ` +
-              `(e.g. Linux, ChromeOS, or a custom UA) to bypass this policy entirely. ` +
+              `(e.g. ChromeOS or a custom UA) to bypass this policy entirely. ` +
               `Tools like MFASweep actively exploit this gap by enumerating user-agent strings.`,
             recommendation:
               "Change the platform condition to target \"All platforms\" instead of specific platforms, or " +
               "create a companion policy that blocks access from unknown/unsupported device platforms " +
-              "(supplementary CA hardening). This eliminates the user-agent spoofing bypass path.",
+              "(supplementary CA hardening). Device platform identifiers are not verified; use device compliance " +
+              "or app protection for recognized platforms as appropriate.",
           });
         }
       }
@@ -2750,16 +2757,18 @@ function checkTenantWideGaps(context: TenantContext): Finding[] {
       severity: "high",
       category: "User-Agent Bypass",
       title: "MFA policies use platform-specific conditions without blocking unknown platforms",
+      documentationUrl: DEVICE_PLATFORMS_DOC_URL,
       description:
         "One or more MFA policies target specific device platforms (e.g. iOS, Android, Windows) " +
         "instead of all platforms, AND no policy blocks unknown or unsupported device platforms. " +
         "This creates a gap exploitable by tools like MFASweep, which enumerate user-agent strings " +
-        "to find platforms where MFA is not enforced. An attacker can spoof a Linux, ChromeOS, or " +
+        "to find platforms where MFA is not enforced. An attacker can spoof a ChromeOS or " +
         "unrecognized user-agent to bypass MFA entirely.",
       recommendation:
         "Either change all MFA policies to target 'All platforms' (recommended), or create a " +
         "companion policy that blocks access from unknown/unsupported device platforms (supplementary CA hardening). " +
-        "This closes the user-agent spoofing bypass path that MFASweep exploits.",
+        "Device platform identifiers are not verified; use device compliance or app protection " +
+        "for recognized platforms as appropriate.",
     });
   }
 

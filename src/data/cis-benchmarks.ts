@@ -394,9 +394,8 @@ export const CIS_CONTROLS: CISControl[] = [
       {
         id: "MC1243549",
         title: "SharePoint OTP retirement - all external users move to Entra B2B",
-        summary: "SPO OTP authentication retires by Aug 31, 2026. After retirement all external users authenticate through Entra B2B and become fully subject to CA policies, Identity Protection, and guest governance. Ensure guest MFA policies are in place.",
+        summary: "Review the SharePoint legacy OTP transition to Entra B2B and ensure guest MFA coverage. Cached notices disagree on the rollout date; confirm the current MC1243549 message and tenant sharing/authentication configuration before scheduling migration. Static CA checks do not prove migration completion.",
         severity: "warning",
-        effectiveDate: "2026-07-01",
         url: "https://deltapulse.app/dashboard?message=MC1243549",
       },
     ],
@@ -1529,7 +1528,7 @@ export const CIS_CONTROLS: CISControl[] = [
         { tab: "Users", instructions: ["Include → All users", "Exclude → break-glass / emergency access accounts", "Exclude → users with fully managed (compliant) devices if desired"] },
         { tab: "Target resources", instructions: ["Cloud apps → Include → All cloud apps (or select Office 365 suite)"] },
         { tab: "Conditions", instructions: ["Device platforms → Configure Yes → Include: Android, iOS only", "Client apps → Mobile apps and desktop clients"] },
-        { tab: "Grant", instructions: ["Grant access → Select both:", "✅ Require approved client app", "✅ Require app protection policy", "For multiple controls → Require one of the selected controls (OR)"] },
+        { tab: "Grant", instructions: ["Grant access → Select Require app protection policy", "Do not add the read-only Require approved client app control to a new policy"] },
         { tab: "Enable policy", instructions: ["Set to Report-only first", "Verify sign-in logs and CA insights workbook", "Once confirmed, switch to On"] },
       ],
       sampleJson: {
@@ -1551,7 +1550,7 @@ export const CIS_CONTROLS: CISControl[] = [
         },
         grantControls: {
           operator: "OR",
-          builtInControls: ["approvedApplication", "compliantApplication"],
+          builtInControls: ["compliantApplication"],
         },
       },
     },
@@ -1563,10 +1562,10 @@ export const CIS_CONTROLS: CISControl[] = [
     advisories: [
       {
         id: "APPROVED-CLIENT-APP-RETIREMENT",
-        title: "Approved client app grant control retiring March 2026",
-        summary: "The 'Require approved client app' grant control is retiring in early March 2026. Policies using only this control must transition to 'Require application protection policy' (or use both with OR). New policies should only use the application protection policy grant.",
-        severity: "critical",
-        effectiveDate: "2026-03-01",
+        title: "Approved client app grant is read-only from June 30, 2026",
+        summary: "Existing enabled approved-client policies continue to enforce, but cannot be created or edited after June 30, 2026. Plan and test replacement app-protection policies before disabling old policies. New policies should use only Require app protection policy.",
+        severity: "info",
+        effectiveDate: "2026-06-30",
         url: "https://learn.microsoft.com/entra/identity/conditional-access/migrate-approved-client-app",
       },
     ],
@@ -1587,7 +1586,7 @@ export const CIS_CONTROLS: CISControl[] = [
         matchingPolicies: matching.map((p) => p.displayName),
         remediation:
           "Create a CA policy targeting iOS and Android platforms with grant control " +
-          '"Require app protection policy" or "Require approved client app". ' +
+          '"Require app protection policy". Existing enabled approved-client policies remain enforced but are read-only. ' +
           "This requires Intune app protection policies to be configured first.",
       };
     },

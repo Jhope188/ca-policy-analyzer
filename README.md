@@ -13,6 +13,39 @@ Analyze Microsoft Entra Conditional Access policies for configuration risks, FOC
 
 ## Try It Now
 
+For engine reuse, see the [five-year guidance audit](docs/conditional-access-five-year-audit.md),
+[Learn coverage inventory](docs/conditional-access-learn-coverage.md), and
+[self-contained Markdown engine export](docs/analyzer-engine-export.md).
+Regenerate with `npm run export:engine` and validate freshness with
+`npm run check:engine-export`. This is reference material for future MCP/skill
+work, not an executable server.
+
+The [MCP setup page](https://policyanalyzer.conditionalaccess.tech/mcp/) and
+[maintainer guide](docs/capolicyanalyzer-mcp.md) provide config-only npm setup.
+Choose Claude Desktop, VS Code/Copilot, Claude Code or DeepSeek through Cline,
+then select macOS or Windows. No manual package download or global installation:
+
+```json
+{
+  "mcpServers": {
+    "capolicyanalyzer": {
+      "command": "npx",
+      "args": ["-y", "capolicyanalyzer-mcp"]
+    }
+  }
+}
+```
+
+MCP **1.1.2** uses the **2.1.0** analyzer engine.
+Node.js 22+ with npm/npx is required. The MCP runs locally; npm obtains the
+reviewed engine and knowledge package automatically. It does not send tenant
+exports to this website, sign into Graph or change policies. Your AI client's
+data-handling rules apply to supplied exports and returned findings. Local MCP
+execution does not make the AI conversation offline or private. Never share
+credentials/secrets. ChatGPT instructions explain its requirement
+for a hosted HTTPS MCP endpoint; this local release is **not** directly
+compatible with ChatGPT. See the [package guide](packages/mcp/README.md).
+
 Open **[Policy Analyzer](https://policyanalyzer.conditionalaccess.tech/)**.
 
 1. Click **Connect Tenant**
@@ -68,6 +101,37 @@ This fixture intentionally includes edge cases that previously caused offline/li
 
 The latest updates are summarized below. See [CHANGELOG.md](CHANGELOG.md) for the full history.
 
+### v2.1.0 - Engine, MCP and Terms of Use (December 14, 2026)
+
+- **Engine accuracy:** agent/workload scopes do not receive unsupported human
+  break-glass recommendations or deductions. Missing-principal Critical findings
+  require recorded CA denials; potential/report-only impact and unknown evidence
+  are distinct. Enabled backup platform protection is positive coverage, not a
+  user-agent bypass issue.
+- **Microsoft guidance:** 33 dashboard records and five-year CA history are
+  documented with current-source corrections and manual boundaries. Approved
+  client retirement is read-only guidance with continued existing enforcement;
+  new CIS recipes use app protection. Unknown registrations and prerequisites
+  are never treated as proved failures.
+- **Terms of Use:** seven new compatibility/review checks distinguish agents,
+  legacy-only clients, explicit direct-connect scope, verified per-device
+  enrollment/B2B incompatibility, OR alternatives and interactive acceptance.
+  Optional agreement metadata adds no live Graph permissions. Report-only does
+  not prove acceptance; Info reviews do not deduct configuration-quality points.
+  See the [ToU guide](docs/conditional-access-terms-of-use.md).
+- **MCP:** seven read-only tools run the shared engine, look up sourced checks and
+  draft report-only policies. Config-only `npx` setup includes client/OS selectors,
+  DeepSeek/Cline and honest ChatGPT compatibility guidance. The package is MIT
+  licensed and versions remain available for rollback.
+- **CA History:** the shared engine includes 27 recollected
+  CA milestones from 2016-2026. MCP 1.1.2 queries that engine catalogue through
+  `search_history`; there is no separate MCP history implementation. Full source
+  reference and copyable question buttons retain the distinction between
+  recollected years and official preview/GA dates.
+- **Reusable export:** a self-contained Markdown reference includes 34 source
+  modules, 47 documented rules, CIS/templates, full research and exact source
+  hashes. Validate with `npm run check:mcp` and `npm run check:engine-export`.
+
 ### v2.0.0 - Experience Revamp (December 14, 2026)
 
 This is the planned final major release of 2026; refinements can follow.
@@ -114,6 +178,72 @@ Other changes included in v2.0:
 - Corrected the label for discovered apps that require no action ([@dermo-blast](https://github.com/dermo-blast), [PR #42](https://github.com/Jhope188/ca-policy-analyzer/pull/42)).
 
 ---
+
+## MCP Walkthrough
+
+Use Policy Analyzer's engine from a compatible AI client without exporting or
+maintaining a local copy of the repository.
+
+The **MCP** button in the header opens the setup page shown below. The badge
+distinguishes **MCP 1.1.2** from the shared **engine 2.1.0**. Client selection,
+the tenant-data notice and the copyable npm launch configuration are on this page.
+
+![MCP button and setup page showing MCP 1.1.2 and engine 2.1.0](docs/screenshots/guide/mcp-setup.png)
+
+1. Open the site's **MCP** page using the header button. Choose your client and operating system.
+2. Confirm Node.js 22+ and npm/npx are available. Copy the generated configuration;
+   merge it with your existing MCP servers rather than replacing the whole file.
+   There is no separate `npm install` or package-download step.
+3. Restart Claude Desktop, start the server through **MCP: List Servers** in
+   VS Code, or follow the displayed Claude Code/Cline steps. Approve tool trust
+   and calls. npm downloads the package automatically on first launch.
+4. Ask: **"Call get_engine_status and report the package version, engine version,
+   knowledge version, source hashes and limitations."** Expect MCP **1.1.2**,
+   engine **2.1.0** and knowledge **1.1.2**.
+5. Ask: **"Explain agent-policy emergency-access rules and cite Microsoft Learn."**
+6. To troubleshoot, explicitly provide a **raw CA/offline export**, then ask:
+   **"Analyze this export. Separate recorded denials, potential/report-only
+   impact, unknown evidence and confirmed coverage."** Review tenant-sensitive
+   information before sharing it with your AI provider.
+7. To build, ask: **"Find a phishing-resistant administrator template and draft
+   a report-only policy. List prerequisites and unresolved tenant IDs."**
+   Review the draft and test with a pilot; the MCP never deploys it.
+8. To explore history, copy a question from the timeline buttons or ask:
+   **"When was report-only introduced?"** or **"What appeared in 2023?"**
+   Require the assistant to distinguish recollection from official release
+   milestones. See the [CA History guide](docs/conditional-access-timeline.md).
+
+DeepSeek uses Cline's MCP support: select DeepSeek in Cline's provider settings,
+keep the API key there (not in the MCP JSON), and configure the server from
+Cline's MCP panel. ChatGPT requires a hosted HTTPS endpoint and is not directly
+supported by this local release; its selector explains the limitation.
+
+For troubleshooting and complete client examples, see the
+[package guide](packages/mcp/README.md). Missing sign-in logs, agreement settings
+and registrations remain explicitly unknown rather than confirmed failures.
+
+### Verify on another device
+
+Use Node.js 22+ and the client/OS configuration from the
+[live MCP setup page](https://policyanalyzer.conditionalaccess.tech/mcp/).
+For a repeatable test, replace the package argument with
+`capolicyanalyzer-mcp@1.1.2` on both devices, restart each server and approve trust.
+No repository clone or manual package installation is required.
+
+Ask the assistant to **call the tools**, not answer from general model knowledge:
+
+| Check | Expected result |
+| --- | --- |
+| `get_engine_status` | MCP/knowledge 1.1.2, engine 2.1.0; identical `sourceHashes` on both devices |
+| `search_history`, query `Report Only`, year `2019` | Report-only mode, with a speaker-recollection caveat |
+| `search_history`, empty query, year `2023` | Four engine-catalogue entries |
+| `search_rules`, query `terms-of-use`, limit `50` | The implemented ToU checks with Microsoft Learn sources |
+| `analyze_export` with a supported agent-only raw export | No unsupported human break-glass recommendation or related scoring deduction |
+
+The MCP queries bundled shared-engine code and reviewed reference data.
+It does not train the AI model, fetch replacement engine code from the website
+or infer missing tenant evidence. Historical years do not affect grading.
+Review the tenant-data notice before sharing an export with your AI provider.
 
 ## Analysis Sections
 

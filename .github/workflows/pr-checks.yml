@@ -24,7 +24,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Install dependencies
@@ -32,6 +32,9 @@ jobs:
 
       - name: Generate Next.js types
         run: npx next typegen
+
+      - name: Build versioned MCP package
+        run: npm run build:mcp
 
       - name: Type-check
         run: npx tsc --noEmit
@@ -41,6 +44,9 @@ jobs:
 
       - name: Run self-check scripts
         run: npm run check
+
+      - name: Validate MCP package and client setup
+        run: npm run check:mcp
 
       - name: Production build (GitHub Pages target)
         env:

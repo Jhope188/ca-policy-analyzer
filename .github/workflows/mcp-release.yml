@@ -1,0 +1,77 @@
+name: Build or publish MCP release
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the reviewed package to npm (requires npm environment approval and trusted publishing)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check:mcp
+      - run: npx tsc --noEmit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: capolicyanalyzer-mcp-release
+          path: public/mcp/
+
+  publish:
+    if: inputs.publish
+    needs: validate
+    environment: npm
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+          cache: npm
+      - run: npm ci
+      - name: Verify explicit release settings
+        run: |
+          node --input-type=module <<'JS'
+          import fs from "node:fs";
+          const pkg = JSON.parse(fs.readFileSync("packages/mcp/package.json", "utf8"));
+          if (pkg.license === "UNLICENSED" || pkg.capolicyanalyzer.distribution !== "npm") {
+            throw new Error("Choose a redistribution license and explicitly set distribution to npm before publication.");
+          }
+          JS
+      - run: npm run check:mcp
+      - name: Use npm with trusted-publishing support
+        run: npm install --global npm@11
+      - name: Publish the validated package
+        run: npm publish --workspace capolicyanalyzer-mcp --access public --provenance
+      - name: Archive the immutable version on GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node --input-type=module <<'JS'
+          import fs from "node:fs";
+          import { execFileSync } from "node:child_process";
+          const pkg = JSON.parse(fs.readFileSync("packages/mcp/package.json", "utf8"));
+          execFileSync("gh", [
+            "release", "create", `mcp-v${pkg.version}`,
+            `public/mcp/${pkg.name}-${pkg.version}.tgz`,
+            "public/mcp/manifest.json", "public/mcp/analyzer-engine-export.md",
+            "--target", process.env.GITHUB_SHA,
+            "--title", `${pkg.name} ${pkg.version}`,
+            "--notes", "Versioned local MCP, reviewed engine/knowledge snapshot and integrity manifest. No tenant sign-in or policy mutations.",
+          ], { stdio: "inherit" });
+          JS

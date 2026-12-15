@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useMsal, useIsAuthenticated } from "@azure/msal-react";
 import { loginRequest } from "@/lib/msal-config";
-import { LogIn, LogOut } from "lucide-react";
+import { LogIn, LogOut, Plug } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import lightLogo from "../../public/policy-analyzer-header-light.png";
@@ -47,6 +47,9 @@ export default function Header() {
           <span className="hidden text-[13px] text-muted sm:inline">conditionalaccess.tech</span>
         </Link>
         <div className="flex-1" />
+        <Link href="/mcp" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-panel px-3.5 text-[13px] font-semibold text-ink hover:border-line2">
+          <Plug className="h-4 w-4" aria-hidden="true" />MCP
+        </Link>
         {isAuthenticated && account && (
           <span className="text-[13px] text-muted">
             {account.name ?? account.username}

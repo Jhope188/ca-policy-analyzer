@@ -142,9 +142,186 @@ function effectivePlatforms(policy: ConditionalAccessPolicy): string[] {
   return included.filter((p) => !excluded.includes(p));
 }
 
+const TERMS_OF_USE_DOC = "https://learn.microsoft.com/en-us/entra/identity/conditional-access/terms-of-use";
+const INTUNE_ENROLLMENT = "d4ebce55-015a-49b5-a083-c84d1797ae8c";
+
+function hasTermsOfUse(policy: ConditionalAccessPolicy): boolean {
+  return Boolean(policy.grantControls?.termsOfUse?.some((id) => id.trim()));
+}
+
+function requiresTermsOfUse(policy: ConditionalAccessPolicy): boolean {
+  const grant = policy.grantControls;
+  if (!hasTermsOfUse(policy) || !grant || hasBlockGrant(policy)) return false;
+  return grant.operator === "AND" || (
+    grant.builtInControls.length === 0 && !grant.authenticationStrength &&
+    grant.customAuthenticationFactors.length === 0
+  );
+}
+
+function targetsWorkloadIdentity(policy: ConditionalAccessPolicy): boolean {
+  const clients = policy.conditions.clientApplications;
+  return Boolean(clients?.includeServicePrincipals.some((id) => id !== "None") || clients?.servicePrincipalFilter);
+}
+
+function guestTypes(value: unknown): string[] {
+  if (!value || typeof value !== "object" || !("guestOrExternalUserTypes" in value) ||
+      typeof value.guestOrExternalUserTypes !== "string") return [];
+  return value.guestOrExternalUserTypes.split(",").map((type) => type.trim().toLowerCase());
+}
+
+function hasHumanTermsScope(policy: ConditionalAccessPolicy): boolean {
+  return !targetsAgentIdentities(policy) && !targetsWorkloadIdentity(policy) &&
+    (policyTargetsUsers(policy) || guestTypes(policy.conditions.users.includeGuestsOrExternalUsers).length > 0);
+}
+
+function targetsGuestTypes(policy: ConditionalAccessPolicy, types: string[]): boolean {
+  const users = policy.conditions.users;
+  const included = guestTypes(users.includeGuestsOrExternalUsers).filter((type) => types.includes(type));
+  if (users.excludeUsers.includes("GuestsOrExternalUsers") || !included.length) return false;
+  const excluded = users.excludeGuestsOrExternalUsers;
+  if (!excluded || typeof excluded !== "object" || !("externalTenants" in excluded)) return true;
+  const tenants = excluded.externalTenants;
+  const excludesAllTenants = tenants && typeof tenants === "object" && "membershipKind" in tenants &&
+    tenants.membershipKind === "all";
+  return included.some((type) => !excludesAllTenants || !guestTypes(excluded).includes(type));
+}
+
+function requiresPerDeviceTerms(policy: ConditionalAccessPolicy, context?: TenantContext): boolean {
+  if (!requiresTermsOfUse(policy) || !policy.grantControls) return false;
+  const isPerDevice = (id: string) =>
+    context?.termsOfUseAgreements?.get(id.toLowerCase())?.isPerDeviceAcceptanceRequired === true;
+  return policy.grantControls.operator === "AND"
+    ? policy.grantControls.termsOfUse.some(isPerDevice)
+    : policy.grantControls.termsOfUse.every(isPerDevice);
+}
+
 // ─── Documented Exclusions Database ──────────────────────────────────────────
 
 export const DOCUMENTED_EXCLUSIONS: DocumentedExclusion[] = [
+  {
+    id: "terms-of-use-unsupported-identities",
+    title: "Terms of use: Unsupported agent or workload identity scope",
+    appliesWhen: "An active agent/workload policy configures a terms of use grant",
+    requirement: "Terms of use require human interaction and are not supported for agent/workload identities.",
+    detect: (policy) => {
+      if (!isActivePolicy(policy) || !hasTermsOfUse(policy) ||
+          (!targetsAgentIdentities(policy) && !targetsWorkloadIdentity(policy))) return null;
+      return { detail: "This policy configures terms of use for agent/workload identity scope. " +
+        "The interactive acceptance control is unsupported; no recorded sign-in denial is inferred." };
+    },
+    severity: "high",
+    docUrl: "https://learn.microsoft.com/en-us/entra/agent-id/how-to-plan-agent-identity-architecture",
+    remediation: "Remove the unsupported terms-of-use requirement from identity policies and use supported controls. " +
+      "Keep human acceptance requirements in separate human-user policies; do not suggest human break-glass exclusions for agent/workload scope.",
+  },
+  {
+    id: "terms-of-use-legacy-only-clients",
+    title: "Terms of use: Legacy-only clients cannot complete acceptance",
+    appliesWhen: "An active policy requires ToU and explicitly targets only legacy authentication client types",
+    requirement: "Basic/legacy authentication cannot satisfy interactive terms-of-use acceptance.",
+    detect: (policy) => {
+      const clients = policy.conditions.clientAppTypes;
+      if (!isActivePolicy(policy) || !requiresTermsOfUse(policy) || !hasHumanTermsScope(policy) ||
+          !clients.length || !clients.every((client) => ["exchangeActiveSync", "other"].includes(client))) return null;
+      return { detail: "This policy requires terms of use but targets only legacy client types. " +
+        "Those clients cannot complete acceptance. This is a configured compatibility conflict, not a confirmed sign-in block." };
+    },
+    severity: "high",
+    docUrl: "https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-conditions",
+    remediation: "Use interactive modern authentication for acceptance and retain deliberate legacy-authentication blocking. " +
+      "Do not broadly exclude users or enable legacy authentication to work around the requirement.",
+  },
+  {
+    id: "terms-of-use-direct-connect",
+    title: "Terms of use: B2B direct connect is unsupported",
+    appliesWhen: "An active policy explicitly includes B2B direct connect users and requires ToU",
+    requirement: "ToU is supported for B2B collaboration, not B2B direct connect.",
+    detect: (policy) => {
+      if (!isActivePolicy(policy) || !requiresTermsOfUse(policy) ||
+          !targetsGuestTypes(policy, ["b2bdirectconnectuser"])) return null;
+      return { detail: "This policy explicitly includes B2B direct connect users and requires terms of use. " +
+        "Direct connect cannot satisfy this control. Review effective tenant/user exclusions; no actual denial is asserted." };
+    },
+    severity: "high",
+    docUrl: "https://learn.microsoft.com/en-us/entra/external-id/authentication-conditional-access",
+    remediation: "Separate B2B collaboration acceptance requirements from direct-connect scope and use controls supported for direct connect.",
+  },
+  {
+    id: "terms-of-use-per-device-b2b",
+    title: "Per-device terms of use: B2B collaboration is unsupported",
+    appliesWhen: "An active policy requires a resolved per-device agreement for explicitly included B2B collaboration users",
+    requirement: "Per-device ToU does not support B2B users, even though ordinary ToU supports B2B collaboration.",
+    detect: (policy, _strengths, _eam, context) => {
+      if (!isActivePolicy(policy) || !hasHumanTermsScope(policy) || !requiresPerDeviceTerms(policy, context) ||
+          !targetsGuestTypes(policy, ["b2bcollaborationguest", "b2bcollaborationmember"])) return null;
+      return { detail: "A supplied agreement explicitly requires per-device acceptance and this policy explicitly includes B2B collaboration users. " +
+        "Per-device ToU is unsupported for them. Ordinary ToU remains supported; no recorded denial is inferred." };
+    },
+    severity: "high",
+    docUrl: TERMS_OF_USE_DOC,
+    remediation: "Separate B2B collaboration into a supported ordinary ToU policy and review targeted exclusions from the per-device policy.",
+  },
+  {
+    id: "terms-of-use-per-device-enrollment",
+    title: "Per-device terms of use: Intune Enrollment is not excluded",
+    appliesWhen: "A resolved per-device agreement is required for All resources or Intune Enrollment",
+    requirement: "Per-device ToU does not support Intune Enrollment; ordinary non-per-device ToU can target enrollment.",
+    detect: (policy, _strengths, _eam, context) => {
+      if (!isActivePolicy(policy) || !requiresPerDeviceTerms(policy, context) || !hasHumanTermsScope(policy)) return null;
+      const apps = policy.conditions.applications;
+      if (apps.applicationFilter || apps.includeUserActions.length ||
+          apps.includeAuthenticationContextClassReferences.length ||
+          apps.excludeApplications.some((id) => id.toLowerCase() === INTUNE_ENROLLMENT || id === "All") ||
+          !apps.includeApplications.some((id) => id === "All" || id.toLowerCase() === INTUNE_ENROLLMENT)) return null;
+      return { detail: "A supplied agreement explicitly requires per-device acceptance, but this policy includes Intune Enrollment. " +
+        "Enrollment cannot satisfy per-device ToU. This does not apply to ordinary ToU or prove a recorded denial." };
+    },
+    severity: "high",
+    docUrl: TERMS_OF_USE_DOC,
+    remediation: "Exclude only Microsoft Intune Enrollment from the per-device ToU policy, preserving other enrollment protection. " +
+      "Review B2B scope separately; per-device ToU also does not support B2B users.",
+  },
+  {
+    id: "terms-of-use-or-grant-review",
+    title: "Terms of use: OR makes acceptance an alternative",
+    appliesWhen: "An active human-user policy allows ToU OR another grant",
+    requirement: "Require all selected controls enforces both; Require one makes ToU an alternative.",
+    detect: (policy) => {
+      if (!isActivePolicy(policy) || !hasTermsOfUse(policy) || policy.grantControls?.operator !== "OR" ||
+          (requiresTermsOfUse(policy) && policy.grantControls.termsOfUse.length < 2) ||
+          hasBlockGrant(policy) || !hasHumanTermsScope(policy)) return null;
+      return { detail: "Terms of use are an alternative to another selected grant or agreement in this policy. " +
+        "This policy alone does not guarantee every selected agreement plus MFA/device controls. " +
+        "Other applicable policies may supply the companion requirement; the OR configuration can be intentional." };
+    },
+    severity: "info",
+    docUrl: "https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-grant",
+    remediation: "Confirm the intended logic. Use AND only if both controls are required and supported; do not silently change a deliberate OR policy.",
+  },
+  {
+    id: "terms-of-use-acceptance-review",
+    title: "Terms of use: Interactive acceptance and unverified tenant settings",
+    appliesWhen: "An active human ToU policy requires review of acceptance and agreement configuration",
+    requirement: "Acceptance requires an interactive sign-in. Report-only does not prompt, and agreement/session/cross-tenant settings affect acceptance.",
+    detect: (policy, _strengths, _eam, context) => {
+      if (!isActivePolicy(policy) || !hasTermsOfUse(policy) || hasBlockGrant(policy) || !hasHumanTermsScope(policy) ||
+          targetsAccountRecovery(policy.conditions.applications.includeUserActions)) return null;
+      const unresolved = policy.grantControls?.termsOfUse.some((id) =>
+        context?.termsOfUseAgreements?.get(id.toLowerCase())?.isPerDeviceAcceptanceRequired === undefined);
+      return { detail: "Terms of use must be accepted interactively; non-interactive PowerShell/script sign-ins can fail. " +
+        (policy.state === "enabledForReportingButNotEnforced"
+          ? "Report-only does not prompt for acceptance: User action required is not proof users can complete it. "
+          : "A ToU interruption followed by success with the same correlation ID is expected, not automatically a denial. ") +
+        (unresolved ? "Referenced per-device agreement settings are unverified; do not assume enrollment needs exclusion. " : "") +
+        "Consent expiry waits for session expiry. Acceptance records, service-account inventory, " +
+        "cross-tenant app allowances, registration campaigns and network allow lists are not evaluated here." };
+    },
+    severity: "info",
+    docUrl: TERMS_OF_USE_DOC,
+    remediation: "Review agreement settings, effective scope and interactive acceptance with an approved pilot. " +
+      "Keep service-account and per-device/B2B exclusions targeted and evidence-based. " +
+      "Do not delete/recreate agreements automatically: deletion removes acceptance records. Refer to the ToU guide for operational limits.",
+  },
   {
     id: "agent365-license-missing",
     title: "Agent Conditional Access: Agent 365 license requirement",
@@ -1370,43 +1547,22 @@ export const DOCUMENTED_EXCLUSIONS: DocumentedExclusion[] = [
   {
     id: "approved-client-app-retirement",
     title:
-      "Approved Client App grant retiring - migrate to App Protection Policy",
+      "Approved Client App grant is read-only - plan App Protection migration",
     appliesWhen:
-      "Policy uses the 'Require approved client app' grant control without the 'Require app protection policy' control",
+      "Active policy uses the 'Require approved client app' grant control",
     requirement:
-      "Microsoft is retiring the 'Require approved client app' grant control in early March 2026. " +
-      "Policies must transition to 'Require application protection policy' or use both controls with an OR operator.",
+      "Since June 30, 2026, policies using 'Require approved client app' are read-only. " +
+      "Existing enabled policies continue to enforce; new policies should use 'Require app protection policy'.",
     detect: (policy) => {
+      if (!isActivePolicy(policy)) return null;
       const grants = policy.grantControls?.builtInControls ?? [];
-      const hasApprovedApp = grants.includes("approvedApplication");
-      const hasAppProtection = grants.includes("compliantApplication");
-
-      if (!hasApprovedApp) return null;
-
-      // Only flag if using approved app without app protection policy
-      if (hasAppProtection && policy.grantControls?.operator === "OR") {
-        return null; // Already using both with OR - compliant migration path
-      }
-
-      if (hasAppProtection && policy.grantControls?.operator === "AND") {
-        return {
-          detail:
-            `Policy "${policy.displayName}" uses both 'Require approved client app' AND 'Require app protection policy' ` +
-            `with the AND operator. After the retirement, change the operator to OR so that app protection policy alone ` +
-            `is sufficient, as approved client app will stop being enforced.`,
-          impactedResources: [
-            "Mobile device users on iOS and Android",
-            "Users accessing M365 apps from mobile devices",
-          ],
-        };
-      }
-
+      if (!grants.includes("approvedApplication")) return null;
       return {
         detail:
-          `Policy "${policy.displayName}" uses only the 'Require approved client app' grant control, ` +
-          `which is being retired in early March 2026. After retirement, this policy will no longer enforce ` +
-          `app-level controls on mobile devices, leaving them unprotected. Migrate to 'Require application ` +
-          `protection policy' before the deadline.`,
+          `Policy "${policy.displayName}" uses 'Require approved client app' and is read-only since June 30, 2026. ` +
+          "Existing enabled policies continue to enforce; retirement alone does not prove an access gap. " +
+          "You can disable or delete the policy, but cannot edit it. Plan a replacement using app protection " +
+          "and verify supported clients before switching policies.",
         impactedResources: [
           "Mobile device users on iOS and Android",
           "Users accessing M365 apps from mobile devices",
@@ -1414,13 +1570,68 @@ export const DOCUMENTED_EXCLUSIONS: DocumentedExclusion[] = [
         ],
       };
     },
-    severity: "critical",
+    severity: "info",
     docUrl:
       "https://learn.microsoft.com/entra/identity/conditional-access/migrate-approved-client-app",
     remediation:
-      "Replace 'Require approved client app' with 'Require application protection policy' in the grant controls. " +
-      "If you need a transition period, use both controls with the OR operator so either grant satisfies the requirement. " +
-      "For new policies, only use 'Require application protection policy'.",
+      "Create a replacement policy using only 'Require app protection policy', test it in report-only, " +
+      "then enable it before disabling the old policy. Do not attempt to edit a read-only policy. " +
+      "Not every previously approved client supports app protection; verify client and Intune prerequisites.",
+  },
+
+  {
+    id: "custom-controls-retirement",
+    title: "Legacy custom controls - review External MFA migration",
+    appliesWhen: "Active human-user policy uses custom authentication factors",
+    requirement:
+      "New or edited custom controls are no longer allowed from September 2026; full retirement is scheduled " +
+      "for early 2027. Custom controls do not satisfy the standard Require MFA grant.",
+    detect: (policy) => {
+      if (!isActivePolicy(policy) || !policyTargetsUsers(policy)) return null;
+      const factors = policy.grantControls?.customAuthenticationFactors ?? [];
+      if (!factors.some((factor) => factor.trim().length > 0)) return null;
+      return {
+        detail: `Policy "${policy.displayName}" uses legacy custom authentication factors. ` +
+          "Inventory these policies and migrate deliberately to External MFA with the standard Require MFA grant. " +
+          "Provider configuration, consent, registration and migration completion are not collected; " +
+          "the presence of a custom control alone does not prove a recorded sign-in block.",
+      };
+    },
+    severity: "info",
+    docUrl: "https://learn.microsoft.com/en-us/entra/identity/conditional-access/how-to-migrate-custom-controls-external-mfa",
+    remediation:
+      "Configure and consent the external MFA provider, register a test group, and test a separate Require MFA policy. " +
+      "Avoid overlapping custom-control and MFA test groups, which can cause duplicate provider challenges. " +
+      "Preserve existing protection until the replacement is validated.",
+  },
+  {
+    id: "sms-voice-retirement-strength-review",
+    title: "Custom strength allows SMS/voice without passkeys - review retirement readiness",
+    appliesWhen: "Active human-user policy uses a resolved custom strength allowing SMS/voice but not FIDO2",
+    requirement:
+      "Microsoft-provided SMS/voice retires February 1, 2027 for most users, including internal guests, " +
+      "and July 1, 2027 for Global Administrators and external users. Provider-delivered telephony is distinct.",
+    detect: (policy, strengths) => {
+      if (!isActivePolicy(policy) || !policyTargetsUsers(policy)) return null;
+      const strengthId = policy.grantControls?.authenticationStrength?.id;
+      const strength = strengthId ? strengths?.get(strengthId) : undefined;
+      if (!strength || strength.policyType !== "custom") return null;
+      const combinations = strength.allowedCombinations.map((combination) => combination.toLowerCase());
+      if (!combinations.some((combination) => combination.includes("sms") || combination.includes("voice")) ||
+          combinations.some((combination) => combination.includes("fido2"))) return null;
+      return {
+        detail: `Custom strength "${strength.displayName}" allows SMS/voice and does not allow FIDO2. ` +
+          "Review whether affected users can satisfy the strength after Microsoft-provided telephony retirement. " +
+          "User registrations, telephony providers and effective method availability are not collected. " +
+          "Other allowed supported methods may remain usable; this is not a confirmed lockout.",
+      };
+    },
+    severity: "info",
+    docUrl: "https://learn.microsoft.com/en-us/entra/identity/authentication/concept-sms-voice-retirement",
+    remediation:
+      "Review user method usage, effective passkey profiles and surviving strength combinations. " +
+      "Plan supported phishing-resistant methods or a telephony provider where appropriate, and test sign-in. " +
+      "Do not require passkeys if another supported method meets the intended strength.",
   },
 
   // ═══════════════════════════════════════════════════════════════════════

@@ -337,6 +337,12 @@ const SERVICE_PLAN_IDS: Record<string, string> = {
 
 export type LicenseSource = "subscribedSkus" | "exportFlags" | "inferred";
 
+export interface TermsOfUseAgreement {
+  id: string;
+  displayName?: string;
+  isPerDeviceAcceptanceRequired?: boolean;
+}
+
 export interface TenantContext {
   /** Entra ID tenant display name (from /organization) */
   tenantDisplayName: string;
@@ -353,6 +359,8 @@ export interface TenantContext {
   licenseSource?: LicenseSource;
   /** Authentication strength policies (built-in + custom) - used to detect EAM usage */
   authStrengthPolicies: Map<string, AuthenticationStrengthPolicy>;
+  /** Optional supplied agreement configuration; missing data does not prove an agreement is absent. */
+  termsOfUseAgreements?: Map<string, TermsOfUseAgreement>;
   /**
    * Tenant-wide External Authentication Method (EAM) configuration state -
    * used to gate the user-risk-remediation-no-eam-companion exclusion check

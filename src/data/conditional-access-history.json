@@ -1,0 +1,137 @@
+[
+  {
+    "year": 2016,
+    "feature": "Per-app MFA and network locations",
+    "suppliedStatus": "Current (locations are now the Network assignment)"
+  },
+  {
+    "year": 2016,
+    "feature": "Device-based Conditional Access (device state condition)",
+    "suppliedStatus": "**DEPRECATED** condition; use Filter for devices"
+  },
+  {
+    "year": 2017,
+    "feature": "SPO and EXO restrictions for unmanaged devices",
+    "suppliedStatus": "Current (app enforced restrictions)"
+  },
+  {
+    "year": 2017,
+    "feature": "Unified Conditional Access experience",
+    "suppliedStatus": "Current"
+  },
+  {
+    "year": 2017,
+    "feature": "Approved client apps",
+    "suppliedStatus": "**DEPRECATED**; read-only since 30 Jun 2026"
+  },
+  {
+    "year": 2018,
+    "feature": "Conditional Access App Control",
+    "suppliedStatus": "Current"
+  },
+  {
+    "year": 2018,
+    "feature": "What If tool",
+    "suppliedStatus": "Current; now on the What If evaluation API"
+  },
+  {
+    "year": 2019,
+    "feature": "Report-only mode",
+    "suppliedStatus": "Current"
+  },
+  {
+    "year": 2019,
+    "feature": "Insights and reporting workbook",
+    "suppliedStatus": "Current"
+  },
+  {
+    "year": 2019,
+    "feature": "Session options (sign-in frequency, persistent browser)",
+    "suppliedStatus": "Current"
+  },
+  {
+    "year": 2020,
+    "feature": "Continuous access evaluation",
+    "suppliedStatus": "Current"
+  },
+  {
+    "year": 2021,
+    "feature": "Authentication contexts",
+    "suppliedStatus": "Current"
+  },
+  {
+    "year": 2021,
+    "feature": "Workload identities",
+    "suppliedStatus": "Current; needs Workload Identities Premium"
+  },
+  {
+    "year": 2021,
+    "feature": "Policy templates",
+    "suppliedStatus": "Current; GA Jul 2023"
+  },
+  {
+    "year": 2022,
+    "feature": "Authentication strengths",
+    "suppliedStatus": "Current; GA May 2023"
+  },
+  {
+    "year": 2022,
+    "feature": "Filters for applications",
+    "suppliedStatus": "Current; GA Jan 2024"
+  },
+  {
+    "year": 2023,
+    "feature": "Token protection",
+    "suppliedStatus": "Current; GA on Windows, macOS, iOS/iPadOS"
+  },
+  {
+    "year": 2023,
+    "feature": "Protected actions",
+    "suppliedStatus": "Current; GA Jul 2023"
+  },
+  {
+    "year": 2023,
+    "feature": "Strict location enforcement with CAE",
+    "suppliedStatus": "Current, still labelled preview"
+  },
+  {
+    "year": 2023,
+    "feature": "Global Secure Access",
+    "suppliedStatus": "Current"
+  },
+  {
+    "year": 2024,
+    "feature": "Insider risk condition",
+    "suppliedStatus": "Current; GA Jul 2024"
+  },
+  {
+    "year": 2024,
+    "feature": "Authentication flows condition",
+    "suppliedStatus": "Current, still labelled preview"
+  },
+  {
+    "year": 2025,
+    "feature": "Optimization Agent",
+    "suppliedStatus": "Current; GA Jul 2025"
+  },
+  {
+    "year": 2025,
+    "feature": "What If API",
+    "suppliedStatus": "Current; GA Jul 2025"
+  },
+  {
+    "year": 2026,
+    "feature": "Phased rollout expands",
+    "suppliedStatus": "Current (preview)"
+  },
+  {
+    "year": 2026,
+    "feature": "Conditional Access for agent user accounts",
+    "suppliedStatus": "Current (preview)"
+  },
+  {
+    "year": 2026,
+    "feature": "External MFA",
+    "suppliedStatus": "Current; GA Feb 2026"
+  }
+]

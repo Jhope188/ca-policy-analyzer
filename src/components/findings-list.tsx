@@ -84,6 +84,7 @@ interface FindingGroup {
   category: string;
   severity: Severity;
   isCoverage: boolean;
+  documentationUrl?: string;
   description: string;
   recommendation: string;
   findings: Finding[];
@@ -132,6 +133,7 @@ function groupFindings(findings: Finding[]): FindingGroup[] {
         category: f.category,
         severity: f.severity,
         isCoverage: f.kind === "coverage",
+        documentationUrl: f.documentationUrl,
         description: f.description,
         recommendation: f.recommendation,
         findings: [f],
@@ -839,6 +841,18 @@ function FindingGroupCard({
       {expanded && (
         <div className="border-t border-gray-800 px-4 pb-4 pt-3 space-y-3">
           <IssueFix description={group.description} recommendation={group.recommendation} isCoverage={group.isCoverage} />
+
+          {group.documentationUrl && (
+            <a
+              href={group.documentationUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-xs text-blue-400 hover:text-blue-300"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              Microsoft Learn documentation
+            </a>
+          )}
 
           {/* Affected policies */}
           {policyCount > 0 && (

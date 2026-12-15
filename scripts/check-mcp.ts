@@ -1,0 +1,256 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport, getDefaultEnvironment } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { z } from "zod";
+import mcpPackage from "../packages/mcp/package.json";
+import { getMcpInstructions, MCP_CLIENTS, MCP_PACKAGE_SPEC, MCP_VERSION } from "../src/data/mcp-installation";
+import { POLICY_TEMPLATES } from "../src/data/policy-templates";
+import { analyzeExport, draftPolicy } from "../packages/mcp/src/server";
+import { searchConditionalAccessHistory as searchHistory } from "../src/data/conditional-access-history";
+
+const record = z.record(z.string(), z.unknown());
+function readJson(result: Awaited<ReturnType<Client["callTool"]>>): unknown {
+  assert.ok(Array.isArray(result.content));
+  const text = z.object({ type: z.literal("text"), text: z.string() }).parse(result.content[0]);
+  return JSON.parse(text.text);
+}
+for (const client of MCP_CLIENTS) {
+  for (const platform of ["macos", "windows"] as const) {
+    const setup = getMcpInstructions(client.value, platform);
+    if (client.value === "chatgpt") {
+      assert.equal(setup.configuration, null);
+      assert.match(setup.next, /HTTPS MCP endpoint/);
+      continue;
+    }
+    assert.notEqual(setup.configuration, null);
+    assert.ok(setup.configuration);
+    if (client.value === "claude-code") {
+      assert.match(setup.configuration, /claude mcp add --scope user/);
+      assert.match(setup.configuration, platform === "windows"
+        ? /-- cmd \/c npx -y capolicyanalyzer-mcp$/ : /-- npx -y capolicyanalyzer-mcp$/);
+    } else {
+      const config = record.parse(JSON.parse(setup.configuration));
+      const servers = record.parse(config[client.value === "vscode" ? "servers" : "mcpServers"]);
+      const entry = z.object({ command: z.string(), args: z.array(z.string()), type: z.string().optional() }).parse(servers.capolicyanalyzer);
+      assert.equal(entry.command, platform === "windows" ? "cmd" : "npx");
+      assert.deepEqual(entry.args, platform === "windows" ? ["/c", "npx", "-y", MCP_PACKAGE_SPEC] : ["-y", MCP_PACKAGE_SPEC]);
+      assert.equal(entry.type, client.value === "vscode" ? "stdio" : undefined);
+      if (client.value === "deepseek-cline") {
+        assert.equal(record.parse(servers.capolicyanalyzer).disabled, false);
+        assert.deepEqual(record.parse(servers.capolicyanalyzer).autoApprove, []);
+      }
+    }
+  }
+}
+for (const template of POLICY_TEMPLATES) {
+  const draft = draftPolicy(template.id);
+  assert.equal(draft.policy.state, "enabledForReportingButNotEnforced");
+  assert.equal(template.deploymentJson.state, "disabled");
+  assert.ok(draft.policy.conditions);
+  if (JSON.stringify(draft.policy).includes("PLACEHOLDER_")) assert.ok(draft.unresolvedPlaceholders.length > 0);
+}
+assert.throws(() => draftPolicy("not-a-template"), /Unknown template/);
+const reportHistory = searchHistory("Report Only", 2019);
+assert.equal(reportHistory.total, 1);
+assert.equal(reportHistory.entries[0].feature, "Report-only mode");
+assert.match(reportHistory.evidenceBoundary, /speaker recollection, not official release dates/);
+assert.equal(searchHistory("", 2023).total, 4);
+assert.equal(searchHistory("report-only", 2022).total, 0);
+assert.equal(searchHistory("nonexistent feature").total, 0);
+assert.equal(searchHistory("", 2023, 1).entries.length, 1);
+assert.throws(() => searchHistory("", 2015), /History year/);
+assert.throws(() => searchHistory("", undefined, 0), /History result limit/);
+assert.throws(() => analyzeExport({ policies: [] }));
+assert.throws(() => analyzeExport({ policyResults: [] }), /raw CA/);
+assert.throws(() => analyzeExport({ policies: [{ id: "bad", displayName: "Invalid", state: "unknown" }] }), /valid state/);
+const agent = {
+  id: "agent-policy", displayName: "Agent-only policy", state: "enabled",
+  conditions: {
+    users: { includeUsers: ["All"], excludeUsers: [], includeGroups: [], excludeGroups: [], includeRoles: [], excludeRoles: [] },
+    applications: { includeApplications: ["All"], excludeApplications: [], includeUserActions: [] },
+    clientAppTypes: ["all"], agentIdRiskLevels: "high",
+  },
+  grantControls: { operator: "OR", builtInControls: ["block"] },
+};
+const payload = {
+  policies: [agent],
+  licenses: { hasEntraIdP1: true, hasEntraIdP2: true, hasIntunePlan1: true, hasWorkloadIdPremium: true, hasAgent365: true },
+};
+const analysis = (() => {
+  const originalFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = () => { throw new Error("Export analysis must not make network requests."); };
+    return analyzeExport(payload);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+})();
+assert.throws(() => analyzeExport({ ...payload, licenses: { hasAgent365: true } }), /hasEntraIdP1/);
+assert.equal(analyzeExport({
+  ConditionalAccessPolicies: { Value: [agent] },
+  Licenses: {
+    HasEntraIdP1: true, HasEntraIdP2: true, HasIntunePlan1: true,
+    HasWorkloadIdPremium: true, HasAgent365: true,
+  },
+}).analysis.policyResults.length, 1);
+assert.equal(analysis.analysis.policyResults.length, 1);
+assert.equal(analysis.analysis.findings.some((finding) => /break.?glass/i.test(finding.title)), false);
+assert.equal(analysis.analysis.exclusionFindings.some((finding) => /break.?glass/i.test(finding.exclusion.title)), false);
+assert.equal(analysis.analysis.policyResults[0].findings.some((finding) => /Agent 365/.test(finding.title)), false);
+
+const termsPayload = {
+  ...payload,
+  policies: [{ ...agent, conditions: { ...agent.conditions, agentIdRiskLevels: undefined },
+    grantControls: { operator: "AND", builtInControls: [], termsOfUse: ["TERMS-ID"] } }],
+  termsOfUseAgreements: [{ id: "terms-id", isPerDeviceAcceptanceRequired: true }],
+};
+assert.equal(analyzeExport(termsPayload).analysis.exclusionFindings.some((finding) =>
+  finding.exclusion.id === "terms-of-use-per-device-enrollment"), true);
+for (const agreements of [undefined, [{ id: "terms-id", isPerDeviceAcceptanceRequired: false }]]) {
+  assert.equal(analyzeExport({ ...termsPayload, termsOfUseAgreements: agreements }).analysis.exclusionFindings.some((finding) =>
+    finding.exclusion.id === "terms-of-use-per-device-enrollment"), false);
+}
+assert.throws(() => analyzeExport({ ...termsPayload, termsOfUseAgreements: {} }), /must be a collection/);
+assert.throws(() => analyzeExport({ ...termsPayload,
+  termsOfUseAgreements: [{ id: "terms-id", isPerDeviceAcceptanceRequired: "true" }],
+}), /must be a boolean/);
+
+async function main() {
+  const root = process.cwd();
+  const manifest = z.object({
+    version: z.string(), artifact: z.string(), integrity: z.string(), sourceHashes: z.record(z.string(), z.string()),
+  }).parse(JSON.parse(fs.readFileSync("public/mcp/manifest.json", "utf8")));
+  assert.equal(manifest.version, mcpPackage.version);
+  const tarball = path.join(root, "public/mcp", manifest.artifact);
+  const digest = createHash("sha512").update(fs.readFileSync(tarball)).digest("base64");
+  assert.equal(manifest.integrity, `sha512-${digest}`);
+  const entries = execFileSync("tar", ["-tzf", tarball], { encoding: "utf8" }).trim().split("\n");
+  assert.ok(entries.includes("package/dist/index.js"));
+  assert.ok(entries.includes("package/data/manifest.json"));
+  assert.ok(entries.includes("package/data/THIRD_PARTY_NOTICES.txt"));
+  assert.ok(entries.includes("package/LICENSE"));
+  assert.equal(entries.some((entry) => /node_modules|\.env|src\/|fixtures|screenshots/.test(entry)), false);
+
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), "capolicyanalyzer-mcp-test-"));
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: [path.join(temp, "node_modules/capolicyanalyzer-mcp/dist/index.js")],
+    stderr: "pipe",
+  });
+  const client = new Client({ name: "capolicyanalyzer-mcp-test", version: "1.0.0" });
+  transport.stderr?.on("data", (data: Buffer) => process.stderr.write(data));
+  try {
+    execFileSync("npm", ["install", "--prefix", temp, tarball, "--ignore-scripts", "--no-audit", "--no-fund"], {
+      stdio: "pipe", timeout: 120_000,
+    });
+    await client.connect(transport);
+    const listed = await client.listTools();
+    assert.deepEqual(listed.tools.map((tool) => tool.name).sort(), [
+      "analyze_export", "draft_policy", "get_engine_status", "get_rule", "list_templates", "search_rules",
+      "search_history",
+    ].sort());
+    assert.ok(listed.tools.every((tool) => tool.annotations?.readOnlyHint && tool.annotations?.destructiveHint === false));
+    const status = record.parse(readJson(await client.callTool({ name: "get_engine_status" })));
+    assert.equal(status.version, MCP_VERSION);
+    assert.equal(status.tenantAccess, "none");
+    const historicalResult = readJson(await client.callTool({
+      name: "search_history", arguments: { query: "report only", year: 2019 },
+    }));
+    assert.deepEqual(historicalResult, {
+      ...searchHistory("report only", 2019),
+      sourceResource: "capolicyanalyzer://history",
+    });
+    const historical = z.object({ total: z.number(), entries: z.array(z.object({
+      year: z.number(), feature: z.string(),
+    })), evidenceBoundary: z.string() }).parse(historicalResult);
+    assert.equal(historical.total, 1);
+    assert.equal(historical.entries[0].year, 2019);
+    assert.match(historical.evidenceBoundary, /not official release dates/);
+    assert.deepEqual(status.sourceHashes, manifest.sourceHashes);
+    const found = z.object({ total: z.number() }).parse(readJson(await client.callTool({
+      name: "search_rules", arguments: { query: "approved", limit: 5 },
+    })));
+    assert.ok(found.total > 0);
+    const rule = z.object({ severity: z.string(), docUrl: z.string() }).parse(readJson(await client.callTool({
+      name: "get_rule", arguments: { id: "approved-client-app-retirement" },
+    })));
+    assert.equal(rule.severity, "info");
+    assert.match(rule.docUrl, /migrate-approved-client-app/);
+    assert.equal((await client.callTool({ name: "get_rule", arguments: { id: "invalid" } })).isError, true);
+    assert.equal((await client.callTool({ name: "draft_policy", arguments: { templateId: "invalid" } })).isError, true);
+    const templates = z.object({ total: z.number() }).parse(readJson(await client.callTool({
+      name: "list_templates", arguments: { query: "", limit: 1 },
+    })));
+    assert.equal(templates.total, POLICY_TEMPLATES.length);
+    const draft = z.object({ policy: z.object({ state: z.string() }) }).parse(readJson(await client.callTool({
+      name: "draft_policy", arguments: { templateId: POLICY_TEMPLATES[0].id },
+    })));
+    assert.equal(draft.policy.state, "enabledForReportingButNotEnforced");
+    const result = z.object({ analysis: z.object({ findings: z.array(z.object({ title: z.string() })) }) }).parse(readJson(await client.callTool({
+      name: "analyze_export", arguments: { exportData: payload },
+    })));
+    assert.equal(result.analysis.findings.some((finding) => /break.?glass/i.test(finding.title)), false);
+    const termsResult = z.object({ analysis: z.object({ exclusionFindings: z.array(z.object({
+      exclusion: z.object({ id: z.string(), severity: z.string() }),
+    })) }) }).parse(readJson(await client.callTool({
+      name: "analyze_export", arguments: { exportData: termsPayload },
+    })));
+    assert.equal(termsResult.analysis.exclusionFindings.find((finding) =>
+      finding.exclusion.id === "terms-of-use-per-device-enrollment")?.exclusion.severity, "high");
+    assert.equal((await client.callTool({ name: "analyze_export", arguments: {
+      exportData: { ...termsPayload, termsOfUseAgreements: {} },
+    } })).isError, true);
+    assert.equal((await client.callTool({ name: "analyze_export", arguments: { exportData: { policies: [] } } })).isError, true);
+    const resources = await client.listResources();
+    assert.equal(resources.resources.length, 4);
+    await assert.rejects(client.readResource({ uri: "file:///unregistered-resource" }));
+    for (const [id, file] of [["guidance", "guidance.md"], ["learn-coverage", "learn-coverage.md"], ["engine", "engine.md"], ["history", "history.md"]]) {
+      const resource = await client.readResource({ uri: `capolicyanalyzer://${id}` });
+      const content = z.object({ text: z.string() }).parse(resource.contents[0]).text;
+      const actual = fs.readFileSync(path.join(temp, "node_modules/capolicyanalyzer-mcp/data", file), "utf8");
+      assert.equal(content, actual);
+      if (id === "engine") {
+        assert.match(content, /# Conditional Access Terms of Use: engine guidance/);
+        assert.match(content, /# Supplied Terms of Use research snapshot/);
+      }
+      if (id === "history") assert.match(content, /The years, feature names and descriptions are the speaker's/);
+    }
+    const npxDirectory = path.join(temp, "npx-launch");
+    fs.mkdirSync(npxDirectory);
+    const npxClient = new Client({ name: "capolicyanalyzer-npx-test", version: "1.0.0" });
+    const published = process.argv.includes("--published");
+    try {
+      const npxTransport = new StdioClientTransport({
+        command: process.platform === "win32" ? "npx.cmd" : "npx",
+        args: published ? ["-y", MCP_PACKAGE_SPEC] : ["-y", "--package", tarball, MCP_PACKAGE_SPEC],
+        cwd: npxDirectory,
+        env: { ...getDefaultEnvironment(), npm_config_cache: path.join(temp, "npm-cache"), npm_config_ignore_scripts: "true", npm_config_prefer_online: "true" },
+        stderr: "pipe",
+      });
+      npxTransport.stderr?.on("data", (data: Buffer) => process.stderr.write(data));
+      await npxClient.connect(npxTransport);
+      const npxStatus = record.parse(readJson(await npxClient.callTool({ name: "get_engine_status" })));
+      assert.equal(npxStatus.version, MCP_VERSION);
+      assert.deepEqual(npxStatus.sourceHashes, manifest.sourceHashes);
+    } finally {
+      await npxClient.close();
+    }
+    console.log(`MCP checks passed: installed tarball and automatic npx ${published ? "npm-registry" : "package"} launch, real tools/resources, eight client/OS configs, ChatGPT limitation, ${POLICY_TEMPLATES.length} report-only templates, ToU/input errors and hashes.`);
+  } finally {
+    try {
+      await client.close();
+    } finally {
+      fs.rmSync(temp, { recursive: true, force: true });
+    }
+  }
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

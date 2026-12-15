@@ -1,0 +1,44 @@
+{
+  "name": "capolicyanalyzer-mcp",
+  "version": "1.1.2",
+  "description": "Local, read-only Conditional Access troubleshooting and policy drafting using the Policy Analyzer engine and sourced guidance.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "capolicyanalyzer-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist/index.js",
+    "data/manifest.json",
+    "data/guidance.md",
+    "data/learn-coverage.md",
+    "data/engine.md",
+    "data/history.md",
+    "data/THIRD_PARTY_NOTICES.txt",
+    "README.md",
+    "LICENSE"
+  ],
+  "homepage": "https://policyanalyzer.conditionalaccess.tech/mcp/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Jhope188/ca-policy-analyzer.git",
+    "directory": "packages/mcp"
+  },
+  "keywords": [
+    "mcp",
+    "conditional-access",
+    "entra",
+    "policy-analyzer"
+  ],
+  "capolicyanalyzer": {
+    "distribution": "npm"
+  },
+  "dependencies": {
+    "cross-spawn": "7.1.1",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
+  }
+}

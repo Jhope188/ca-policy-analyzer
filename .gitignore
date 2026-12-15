@@ -19,6 +19,9 @@
 
 # production
 /build
+/packages/mcp/dist/
+/packages/mcp/data/
+/public/mcp/
 
 # misc
 .DS_Store

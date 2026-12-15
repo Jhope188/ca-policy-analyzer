@@ -27,11 +27,21 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Verify advertised MCP release is available
+        run: |
+          node --input-type=module <<'JS'
+          import fs from "node:fs";
+          import { execFileSync } from "node:child_process";
+          const pkg = JSON.parse(fs.readFileSync("packages/mcp/package.json", "utf8"));
+          const version = execFileSync("npm", ["view", `${pkg.name}@${pkg.version}`, "version"], { encoding: "utf8" }).trim();
+          if (version !== pkg.version) throw new Error("The advertised MCP version must be published before site deployment.");
+          JS
 
       - name: Build static site
         env:

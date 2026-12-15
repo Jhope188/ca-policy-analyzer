@@ -6,6 +6,7 @@ import {
   NamedLocation,
   ServicePrincipal,
   TenantContext,
+  TermsOfUseAgreement,
   TenantLicenses,
   LicenseSource,
   UnregisteredSignInApp,
@@ -29,6 +30,7 @@ export interface OfflineExportPayload {
   directoryObjects?: unknown[];
   authenticationStrengthPolicies?: unknown[];
   authStrengthPolicies?: unknown[];
+  termsOfUseAgreements?: unknown[];
   licenses?: Partial<TenantLicenses>;
   subscribedSkus?: unknown[];
   conditionalAccessSettings?: unknown;
@@ -566,6 +568,31 @@ export function buildTenantContextFromOfflineExport(
   );
 
   const tenantId = normalized.tenantId ?? "";
+  let termsOfUseAgreements: Map<string, TermsOfUseAgreement> | undefined;
+  if (normalized.termsOfUseAgreements !== undefined) {
+    if (!Array.isArray(normalized.termsOfUseAgreements) &&
+        !Array.isArray(toRecord(normalized.termsOfUseAgreements).value)) {
+      throw new Error("Terms-of-use agreements must be a collection. Fix the export or omit uncollected data.");
+    }
+    termsOfUseAgreements = new Map();
+    for (const entry of unwrapCollection(normalized.termsOfUseAgreements)) {
+      const agreement = toRecord(entry);
+      if (typeof agreement.id !== "string" || !agreement.id.trim()) {
+        throw new Error("A terms-of-use agreement is missing its ID. Fix the export or omit incomplete agreement data.");
+      }
+      if (agreement.isPerDeviceAcceptanceRequired != null && typeof agreement.isPerDeviceAcceptanceRequired !== "boolean") {
+        throw new Error("Terms-of-use per-device acceptance must be a boolean when supplied.");
+      }
+      const key = agreement.id.toLowerCase();
+      if (termsOfUseAgreements.has(key)) throw new Error("The terms-of-use agreement collection contains duplicate IDs.");
+      termsOfUseAgreements.set(key, {
+        id: agreement.id,
+        displayName: typeof agreement.displayName === "string" ? agreement.displayName : undefined,
+        isPerDeviceAcceptanceRequired: typeof agreement.isPerDeviceAcceptanceRequired === "boolean"
+          ? agreement.isPerDeviceAcceptanceRequired : undefined,
+      });
+    }
+  }
   const tenantDisplayName =
     normalized.tenantDisplayName ??
     (tenantId ? `Offline Tenant (${tenantId})` : "Offline Tenant");
@@ -605,6 +632,7 @@ export function buildTenantContextFromOfflineExport(
     licenses,
     licenseSource,
     authStrengthPolicies,
+    termsOfUseAgreements,
     unregisteredSignInApps,
     conditionalAccessSettings: normalizeConditionalAccessSettings(normalized.conditionalAccessSettings),
   };
