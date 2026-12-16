@@ -3,6 +3,10 @@
 Local stdio MCP for Conditional Access troubleshooting and policy drafts using
 the actual Policy Analyzer engine. Requires Node.js 22+.
 
+MCP 1.3.0 bundles engine 2.2.0, including assistive-agent review, Teams
+device-code and platform-exception checks, and improved app-exclusion accuracy.
+Missing metadata and actual sign-in impact remain unverified where appropriate.
+
 Add the client configuration below: `npx` automatically obtains the npm package.
 No manual tarball download, global installation or repository clone is required.
 The [setup page](https://policyanalyzer.conditionalaccess.tech/mcp/) includes
@@ -148,8 +152,9 @@ The shared Policy Analyzer engine owns the analysis logic; MCP exposes it.
 
 CA History uses a supplied presentation conversion dated July 29, 2026.
 Original source attribution is preserved in the packaged history reference.
-Its 27 timeline entries are speaker recollection, not
-verified release dates. Later status notes are separate supplied research.
+Its 27 presentation entries are speaker recollection, not verified release dates.
+Separately sourced entries explain their evidence dates; a documentation date is
+not necessarily a preview launch or GA date. Later status notes are separate supplied research.
 Current Microsoft guidance takes precedence; history never changes scoring.
 
 ## Tenant-data notice
@@ -177,7 +182,7 @@ The engine and reviewed knowledge are pinned together to the package version.
 There is no silent knowledge replacement in a running server. Restart after
 updates and verify `get_engine_status`; npm caching may delay upgrades.
 For identical versions on both devices, use
-`"args": ["-y", "capolicyanalyzer-mcp@1.2.0"]`.
+`"args": ["-y", "capolicyanalyzer-mcp@1.3.0"]`.
 Earlier npm versions and GitHub release packages support rollback.
 Maintainers publish a new npm version when bundled engine logic, templates,
 guidance, CA History, MCP instructions/tools or runtime dependencies change.

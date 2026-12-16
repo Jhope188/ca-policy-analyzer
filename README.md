@@ -36,10 +36,9 @@ then select macOS or Windows. No manual package download or global installation:
 }
 ```
 
-MCP **1.2.0** uses the **2.1.0** analyzer engine.
-The website uses engine **2.2.0**, which includes newer policy checks and guidance
-not yet available in the npm MCP. The MCP bundles its engine; it does not fetch
-the website's latest logic at runtime. The MCP update is pending publication.
+MCP **1.3.0** and the website both use analyzer engine **2.2.0**.
+The MCP bundles its engine; it does not fetch the website's latest logic at
+runtime. Restart your MCP client after updating and verify `get_engine_status`.
 Node.js 22+ with npm/npx is required. The MCP runs locally; npm obtains the
 reviewed engine and knowledge package automatically. It does not send tenant
 exports to this website, sign into Graph or change policies. Your AI client's
@@ -125,17 +124,14 @@ The latest updates are summarized below. See [CHANGELOG.md](CHANGELOG.md) for th
 - **CA History:** adds a sourced assistive-agent entry. The December 15, 2026
   documentation commit is evidence of documentation, not a verified preview
   launch or GA date.
-- **MCP release status:** these engine improvements and updated history-tool
-  wording are in the repository but **not yet published to npm**. The released
-  MCP 1.2.0 still bundles engine 2.1.0; use `get_engine_status` to verify the
-  versions in your client. The website can be tested independently before an
-  MCP update is published.
+- **MCP 1.3.0:** bundles these engine improvements and updated history-tool
+  wording. Use `get_engine_status` to verify the version running in your client.
 
 ### v2.1.1 - App Exclusion Accuracy (December 15, 2026)
 
 - Evaluates app exclusions against targeted resources. Redundant exclusions
   are non-scoring Info; unresolved group or filter membership requires review.
-  This website fix is not included in MCP 1.2.0.
+  MCP 1.2.0 does not include this fix; MCP 1.3.0 does.
 
 ### v2.1.0 - Engine, MCP and Terms of Use (December 14, 2026)
 
@@ -223,7 +219,7 @@ maintaining a local copy of the repository.
 The **MCP** button in the header, immediately after the compact theme controls,
 opens the setup page shown below. The shield means **Auto** (follow device theme),
 the moon means **Dark**, and the sun means **Light**. The badge
-distinguishes **MCP 1.2.0** from the shared **engine 2.1.0**. Client selection,
+distinguishes the MCP package version from its bundled engine version. Client selection,
 the tenant-data notice and the copyable npm launch configuration are on this page.
 You can also open the [MCP setup page directly](https://policyanalyzer.conditionalaccess.tech/mcp/).
 
@@ -231,7 +227,7 @@ You can also open the [MCP setup page directly](https://policyanalyzer.condition
   <img src="docs/screenshots/guide/mcp-setup.png" width="760" alt="MCP button and setup page showing MCP 1.2.0 and engine 2.1.0">
 </p>
 
-The setup screenshot's version badge has been updated for MCP 1.2.0.
+The screenshot shows the previous MCP 1.2.0 and engine 2.1.0 versions.
 
 1. Open the site's **MCP** page using the header button. Choose your client and operating system.
 2. Confirm Node.js 22+ and npm/npx are available. Copy the generated configuration;
@@ -241,8 +237,8 @@ The setup screenshot's version badge has been updated for MCP 1.2.0.
    VS Code, or follow the displayed Claude Code/Cline steps. Approve tool trust
    and calls. npm downloads the package automatically on first launch.
 4. Ask: **"Call get_engine_status and report the package version, engine version,
-   knowledge version, source hashes and limitations."** Expect MCP **1.2.0**,
-   engine **2.1.0** and knowledge **1.2.0**.
+   knowledge version, source hashes and limitations."** Expect MCP **1.3.0**,
+   engine **2.2.0** and knowledge **1.3.0**.
 5. Ask: **"Explain agent-policy emergency-access rules and cite Microsoft Learn."**
 6. To troubleshoot, explicitly provide a **raw CA/offline export**, then ask:
    **"Analyze this export. Separate recorded denials, potential/report-only
@@ -270,14 +266,14 @@ and registrations remain explicitly unknown rather than confirmed failures.
 Use Node.js 22+ and the client/OS configuration from the
 [live MCP setup page](https://policyanalyzer.conditionalaccess.tech/mcp/).
 For a repeatable test, replace the package argument with
-`capolicyanalyzer-mcp@1.2.0` on both devices, restart each server and approve trust.
+`capolicyanalyzer-mcp@1.3.0` on both devices, restart each server and approve trust.
 No repository clone or manual package installation is required.
 
 Ask the assistant to **call the tools**, not answer from general model knowledge:
 
 | Check | Expected result |
 | --- | --- |
-| `get_engine_status` | MCP/knowledge 1.2.0, engine 2.1.0; identical `sourceHashes` on both devices |
+| `get_engine_status` | MCP/knowledge 1.3.0, engine 2.2.0; identical `sourceHashes` on both devices |
 | `search_history`, query `Report Only`, year `2019` | Report-only mode, with a speaker-recollection caveat |
 | `search_history`, empty query, year `2023` | Four engine-catalogue entries |
 | `search_rules`, query `terms-of-use`, limit `50` | The implemented ToU checks with Microsoft Learn sources |
