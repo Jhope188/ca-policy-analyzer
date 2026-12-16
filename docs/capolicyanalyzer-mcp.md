@@ -91,6 +91,12 @@ npm run build
 - `public/mcp/manifest.json`: version, source hashes and package integrity.
 - `public/mcp/analyzer-engine-export.md`: downloadable source reference.
 
+Local build artifacts are candidates built from the current source, not proof of
+what npm published. The Pages workflow replaces its MCP assets with the exact
+published tarball and references, checks npm integrity, and verifies the versions
+in `src/data/mcp-publication.json`. Update that file only when the corresponding
+MCP package is published.
+
 Generated assets are ignored and rebuilt. Package files are explicitly allowlisted;
 the MIT package license and third-party redistribution notices are included.
 The MCP check exercises a real installed tarball over stdio, all eight supported
@@ -102,7 +108,8 @@ from macOS; Windows instructions follow documented schemas and `cmd /c`.
 ## Publish and archive
 
 1. Update the shared engine, evidence-based tests, Microsoft sources and docs.
-2. Version application/engine and MCP independently: engine 2.1.0, MCP 1.2.0.
+2. Version application/engine and MCP independently: website engine 2.1.1;
+   published MCP 1.2.0 bundles engine 2.1.0.
    For the engine, use the middle component for new policy guidance/major policy
    changes and the final component for minor adjustments. MCP versions follow
    tool/input/output compatibility. Knowledge snapshots are tied to the MCP

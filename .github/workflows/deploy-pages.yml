@@ -49,6 +49,9 @@ jobs:
           GITHUB_PAGES: "false"
         run: npm run build
 
+      - name: Restore published MCP assets
+        run: node scripts/restore-published-mcp.mjs
+
       - name: Add .nojekyll
         run: touch out/.nojekyll
 

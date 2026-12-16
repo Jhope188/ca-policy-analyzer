@@ -7,7 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### MCP 1.2.0
+## [2.1.1] - 2026-12-15
+
+### Fixed
+- Evaluate app exclusions against policy resource targets. Redundant exclusions are non-scoring Info; unresolved group or filter membership requires verification. Microsoft Admin Portals uses Microsoft's documented resource IDs. This is a website-only release; MCP 1.2.0 still bundles engine 2.1.0.
+
+## [MCP 1.2.0] - 2026-12-15
 - Guide assistants to use CA History for feature-release questions and the shared engine for policy findings, with Microsoft Learn as supporting guidance.
 - Add an engine-first repository agent and document MCP release and privacy boundaries. Assistant tool selection remains controlled by the client.
 

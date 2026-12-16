@@ -8,7 +8,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport, getDefaultEnvironment } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { z } from "zod";
 import mcpPackage from "../packages/mcp/package.json";
-import { getMcpInstructions, MCP_CLIENTS, MCP_PACKAGE_SPEC, MCP_VERSION } from "../src/data/mcp-installation";
+import { getMcpInstructions, MCP_CLIENTS, MCP_PACKAGE_SPEC } from "../src/data/mcp-installation";
 import { POLICY_TEMPLATES } from "../src/data/policy-templates";
 import { analyzeExport, draftPolicy } from "../packages/mcp/src/server";
 import { searchConditionalAccessHistory as searchHistory } from "../src/data/conditional-access-history";
@@ -103,6 +103,25 @@ assert.equal(analysis.analysis.findings.some((finding) => /break.?glass/i.test(f
 assert.equal(analysis.analysis.exclusionFindings.some((finding) => /break.?glass/i.test(finding.exclusion.title)), false);
 assert.equal(analysis.analysis.policyResults[0].findings.some((finding) => /Agent 365/.test(finding.title)), false);
 
+const adminPortalPolicy = {
+  ...agent,
+  id: "admin-portals",
+  conditions: {
+    ...agent.conditions,
+    agentIdRiskLevels: undefined,
+    applications: {
+      includeApplications: ["MicrosoftAdminPortals"],
+      excludeApplications: ["00000002-0000-0000-c000-000000000000"],
+      includeUserActions: [],
+    },
+  },
+};
+const adminPortalResult = analyzeExport({ ...payload, policies: [adminPortalPolicy] });
+const appExclusion = adminPortalResult.analysis.findings.find((finding) =>
+  finding.policyId === adminPortalPolicy.id && finding.category === "App Exclusion");
+assert.equal(appExclusion?.severity, "info");
+assert.match(appExclusion.title, /outside.*target scope/);
+
 const termsPayload = {
   ...payload,
   policies: [{ ...agent, conditions: { ...agent.conditions, agentIdRiskLevels: undefined },
@@ -163,7 +182,7 @@ async function main() {
     ].sort());
     assert.ok(listed.tools.every((tool) => tool.annotations?.readOnlyHint && tool.annotations?.destructiveHint === false));
     const status = record.parse(readJson(await client.callTool({ name: "get_engine_status" })));
-    assert.equal(status.version, MCP_VERSION);
+    assert.equal(status.version, mcpPackage.version);
     assert.equal(status.tenantAccess, "none");
     const historicalResult = readJson(await client.callTool({
       name: "search_history", arguments: { query: "report only", year: 2019 },
@@ -242,7 +261,7 @@ async function main() {
       npxTransport.stderr?.on("data", (data: Buffer) => process.stderr.write(data));
       await npxClient.connect(npxTransport);
       const npxStatus = record.parse(readJson(await npxClient.callTool({ name: "get_engine_status" })));
-      assert.equal(npxStatus.version, MCP_VERSION);
+      assert.equal(npxStatus.version, mcpPackage.version);
       assert.deepEqual(npxStatus.sourceHashes, manifest.sourceHashes);
     } finally {
       await npxClient.close();

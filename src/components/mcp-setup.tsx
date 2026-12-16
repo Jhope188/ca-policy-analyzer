@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Copy, Plug } from "lucide-react";
 import {
-  getMcpInstructions, MCP_CLIENTS, MCP_VERSION, MCP_ENGINE_VERSION,
+  getMcpInstructions, MCP_CLIENTS, MCP_VERSION, MCP_ENGINE_VERSION, WEBSITE_ENGINE_VERSION,
   type McpClient, type McpPlatform,
 } from "@/data/mcp-installation";
 
@@ -59,6 +59,10 @@ export function McpSetup() {
         </div>
         <p className="text-muted">Add the configuration to a compatible AI client. <code>npx</code> automatically downloads and launches <code>capolicyanalyzer-mcp</code> from npm: no manual package download, global installation or repository clone.</p>
         <p className="text-sm text-muted">Config-only setup: the MCP runs locally with the matching shared engine and reviewed guidance. History lives in that engine, not a separate MCP catalogue. This website provides setup and source references; it is not a hosted analysis endpoint.</p>
+        {MCP_ENGINE_VERSION !== WEBSITE_ENGINE_VERSION && <p className="rounded-xl border border-line bg-panel p-4 text-sm text-ink">
+          The website uses engine v{WEBSITE_ENGINE_VERSION}; the npm MCP uses its bundled engine v{MCP_ENGINE_VERSION}.
+          Website updates are not automatically available in the MCP.
+        </p>}
         <p className="rounded-xl border border-line bg-panel p-4 text-sm text-ink">
           Tenant-data notice: this MCP analyzes supplied exports locally and does not upload them to the Policy Analyzer website or npm.
           Your AI client and its model/provider may receive the exports you share and the returned findings; their storage, retention and privacy policies apply.
@@ -142,8 +146,8 @@ export function McpSetup() {
         <p>If launch fails, check <code>node --version</code> and <code>{platform === "windows" ? "Get-Command npx" : "command -v npx"}</code>. Ensure your GUI client has Node/npm on PATH. Windows uses <code>cmd /c npx</code>. Check network access to this website and the npm registry; a download failure is not a successful analysis.</p>
         <p>Use raw policy/offline exports, not the analyzer&apos;s results JSON. Exports can include sensitive tenant information: review what you share with your client. Missing registrations, provider configuration and incomplete sign-in evidence cannot be inferred as confirmed gaps.</p>
         <div className="flex flex-wrap gap-4">
-          <a href={`${asset}/manifest.json`} className="text-acc underline">Version and source manifest</a>
-          <a href={`${asset}/analyzer-engine-export.md`} download className="text-acc underline">Engine Markdown export</a>
+          <a href={`${asset}/manifest.json`} className="text-acc underline">Published MCP version and source manifest</a>
+          <a href={`${asset}/analyzer-engine-export.md`} download className="text-acc underline">Published MCP engine Markdown export</a>
           <a href="https://github.com/Jhope188/ca-policy-analyzer/releases" className="text-acc underline">Release archive</a>
           <a href="https://modelcontextprotocol.io/docs/develop/connect-local-servers" className="text-acc underline">Claude Desktop setup reference</a>
           <a href="https://code.visualstudio.com/docs/agents/reference/mcp-configuration" className="text-acc underline">VS Code MCP reference</a>

@@ -37,6 +37,8 @@ then select macOS or Windows. No manual package download or global installation:
 ```
 
 MCP **1.2.0** uses the **2.1.0** analyzer engine.
+The website uses engine **2.1.1**, which includes a newer app-exclusion fix
+not yet available in the npm MCP.
 Node.js 22+ with npm/npx is required. The MCP runs locally; npm obtains the
 reviewed engine and knowledge package automatically. It does not send tenant
 exports to this website, sign into Graph or change policies. Your AI client's

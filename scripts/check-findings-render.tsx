@@ -194,6 +194,90 @@ function termsFindings(policy: ConditionalAccessPolicy, agreements?: unknown[]) 
 
 const checks: Array<[string, () => void]> = [
   [
+    "app exclusions only count targeted resources, including documented Admin Portals members",
+    () => {
+      const directory = "00000002-0000-0000-c000-000000000000";
+      const appPanel = "0000000c-0000-0000-c000-000000000000";
+      const reporting = "1b912ec3-a9dd-4c4d-a53e-76aa7adb28d7";
+      const profile = "8c59ead7-d703-4a27-9e55-c96a0054c8d2";
+      const portal = "c44b4083-3bb0-49c1-b47d-974e53cbdf3c";
+      const base = {
+        ...termsPolicy,
+        grantControls: { operator: "OR", builtInControls: ["block"], customAuthenticationFactors: [], termsOfUse: [] },
+      };
+      const analyzeApps = (includeApplications: string[], excludeApplications: string[],
+        applicationFilter?: { mode: string; rule: string }) => {
+        const policy = { ...base, conditions: { ...base.conditions, applications: {
+          ...base.conditions.applications, includeApplications, excludeApplications, applicationFilter,
+        } } };
+        return analyzeAllPolicies(buildTenantContextFromOfflineExport({
+          ...payload, conditionalAccessPolicies: [policy],
+        }));
+      };
+      const exclusions = [directory, appPanel, reporting, profile];
+      const result = analyzeApps(["MicrosoftAdminPortals"], exclusions);
+      const appFindings = result.findings.filter((f) => f.category === "App Exclusion");
+      assert.equal(appFindings.length, 1);
+      assert.equal(appFindings[0].severity, "info");
+      assert.match(appFindings[0].title, /outside.*target scope/);
+      assert.deepEqual(appFindings[0].relatedIds, exclusions);
+      assert.ok(appFindings[0].excludedApps?.every((app) => app.risk === "info"));
+      assert.equal(result.overallScore, analyzeApps(["MicrosoftAdminPortals"], []).overallScore);
+
+      const mixed = analyzeApps(["microsoftadminportals"], [directory, portal.toUpperCase()])
+        .findings.filter((f) => f.category === "App Exclusion");
+      assert.equal(mixed.find((f) => f.relatedIds?.includes(directory))?.severity, "info");
+      assert.equal(mixed.find((f) => f.relatedIds?.includes(portal.toUpperCase()))?.severity, "high");
+      assert.equal(analyzeApps([directory.toUpperCase()], [directory])
+        .findings.find((f) => f.category === "App Exclusion")?.severity, "high");
+      assert.equal(analyzeApps(["All"], [directory])
+        .findings.find((f) => f.category === "App Exclusion")?.severity, "high");
+      assert.equal(analyzeApps([portal], ["MicrosoftAdminPortals"])
+        .findings.find((f) => f.category === "App Exclusion")?.severity, "medium");
+      assert.equal(analyzeApps(["None"], [directory])
+        .findings.find((f) => f.category === "App Exclusion")?.severity, "info");
+      const foci = "1fec8e78-bce4-4aaf-ab1b-5451cc387264";
+      const unrelatedFoci = analyzeApps(["MicrosoftAdminPortals"], [foci]);
+      assert.equal(unrelatedFoci.findings.some((f) => f.category === "FOCI Token Sharing"), false);
+      assert.equal(unrelatedFoci.findings.find((f) => f.category === "App Exclusion")?.severity, "info");
+      assert.equal(analyzeApps([foci], [foci])
+        .findings.find((f) => f.category === "FOCI Token Sharing")?.severity, "critical");
+    },
+  ],
+  [
+    "unresolved application groups and filters remain informational, not presumed redundant",
+    () => {
+      const directory = "00000002-0000-0000-c000-000000000000";
+      const foci = "1fec8e78-bce4-4aaf-ab1b-5451cc387264";
+      for (const [includes, excludes, filter] of [
+        [["Office365"], [directory, foci], undefined],
+        [["797f4846-ba00-4fd7-ba43-dac1f8f63013"], [directory], undefined],
+        [[
+          "797f4846-ba00-4fd7-ba43-dac1f8f63013", "MicrosoftAdminPortals",
+          "ba9ff945-a723-4ab5-a977-bd8c9044fe61", "de8bc8b5-d9f9-48b1-a8ad-b748da725064",
+        ], [
+          directory, "0000000c-0000-0000-c000-000000000000",
+          "1b912ec3-a9dd-4c4d-a53e-76aa7adb28d7", "8c59ead7-d703-4a27-9e55-c96a0054c8d2",
+        ], undefined],
+        [["All"], [directory], { mode: "include", rule: "app.extensionAttribute1 -eq 'pilot'" }],
+      ] as const) {
+        const policy = { ...termsPolicy, conditions: { ...termsPolicy.conditions, applications: {
+          ...termsPolicy.conditions.applications,
+          includeApplications: [...includes], excludeApplications: [...excludes], applicationFilter: filter,
+        } } };
+        const result = analyzeAllPolicies(buildTenantContextFromOfflineExport({
+          ...payload, conditionalAccessPolicies: [policy],
+        }));
+        const findings = result.findings.filter((f) => f.category === "App Exclusion");
+        assert.equal(findings.length, 1);
+        assert.equal(findings[0].severity, "info");
+        assert.match(findings[0].title, /scope verification/);
+        assert.match(findings[0].recommendation, /Do not assume.*redundant/);
+        assert.equal(result.findings.some((f) => f.category === "FOCI Token Sharing"), false);
+      }
+    },
+  ],
+  [
     "ToU detects unsupported non-human scope without human break-glass recommendations",
     () => {
       for (const conditions of [

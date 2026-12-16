@@ -40,7 +40,7 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [docs/conditional-access-terms-of-use.md](../docs/conditional-access-terms-of-use.md) | 9482 | `f93088ef3b51c8a7d0cc9b14bc26f68b4afbce2172e3b08c731014e10b8e1acb` |
 | [docs/conditional-access-timeline-source.md](../docs/conditional-access-timeline-source.md) | 10136 | `09a8ebc6cc19185fbc63b1c6d4e65f67a5ebb79fe9c7c8601d3d800b096e6e70` |
 | [docs/conditional-access-timeline.md](../docs/conditional-access-timeline.md) | 2199 | `60e9fb6ab01e9842e31212daf048d519f656023afb6e6b39e07546b61ba9274c` |
-| [package.json](../package.json) | 1707 | `61d9e6df37c9f83e8cf3b3c99d71051e3c8047e9203f881e2237e84bcb4ad981` |
+| [package.json](../package.json) | 1707 | `53794954d120a1a8c7d4f8a7db4a274ddda0d3a896de52e9445060469d951824` |
 | [scripts/export-analyzer-engine.ts](../scripts/export-analyzer-engine.ts) | 13393 | `9f5a41100e5a1561f7d55037d8e50e180002fe5d0da9a75d4b6ca663a27f4295` |
 | [src/data/app-descriptions.ts](../src/data/app-descriptions.ts) | 18820 | `1972052f41156b765b4c5a1d09f72f7ae990a2abdc1d823c3ca48d318c319db6` |
 | [src/data/ca-bypass-database.ts](../src/data/ca-bypass-database.ts) | 20419 | `b465a0d907a2edad5635915820dab96d669554246f56616662821ba14b75e5e0` |
@@ -53,7 +53,7 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [src/data/microsoft-managed-policies.ts](../src/data/microsoft-managed-policies.ts) | 2967 | `cae94ce7ff96455a9cb232f1695d9642045a3d5f54730ee0ad8af229a046b717` |
 | [src/data/policy-templates.ts](../src/data/policy-templates.ts) | 100509 | `8f3ddca54d599a72e6b845a1571ca9d0e103512c406dd2cf788b0397501c75b2` |
 | [src/lib/analysis-export.ts](../src/lib/analysis-export.ts) | 1310 | `2a64cadefb70428d0885db905c2354435e0c4923f85b7914551020cbd0239d81` |
-| [src/lib/analyzer.ts](../src/lib/analyzer.ts) | 176595 | `d7255be3d09fb0a8a06652dd8ff14be8f85563c2af50ebc0caa5ec41a5fb2a41` |
+| [src/lib/analyzer.ts](../src/lib/analyzer.ts) | 180706 | `83066c7a7a1353b21a108d08131af278efd0e17b6d72dd2f514ba36fd4eae14a` |
 | [src/lib/baseline-gap.ts](../src/lib/baseline-gap.ts) | 11179 | `72505885fbdb02496a6fcb82344bbfaa0285f9217051977eee7dcfde05f9c7f4` |
 | [src/lib/condition-labels.ts](../src/lib/condition-labels.ts) | 2865 | `00fc69f66b8077c31d76199eb1cb4c5415c14b9951ef51df7b0a1f938a625f9e` |
 | [src/lib/deployment-plan.ts](../src/lib/deployment-plan.ts) | 18147 | `fa9338ff0bd199c5dcb14e78d5f7ca285768d893d88d8a29e18ba38551d1ab48` |
@@ -10230,7 +10230,7 @@ function checkFociExclusions(
   const excluded = policy.conditions.applications.excludeApplications;
 
   for (const appId of excluded) {
-    if (isFociApp(appId)) {
+    if (isFociApp(appId) && applicationExclusionScope(policy, appId) === "targeted") {
       const app = getFociApp(appId)!;
       const family = getFociFamily(appId);
       const familyNames = family.map((f) => f.displayName).slice(0, 8);
@@ -10528,16 +10528,59 @@ const CA_APP_GROUP_ALIASES: Record<string, { displayName: string; purpose: strin
   },
 };
 
+// Microsoft-documented resource IDs, not the backend services portals call.
+// https://learn.microsoft.com/entra/identity/conditional-access/concept-conditional-access-cloud-apps#microsoft-admin-portals
+const ADMIN_PORTAL_RESOURCES = new Set([
+  "497effe9-df71-4043-a8bb-14cf78c4b63b",
+  "c44b4083-3bb0-49c1-b47d-974e53cbdf3c",
+  "00000006-0000-0ff1-ce00-000000000000",
+  "80ccca67-54bd-44ab-8625-4b79c4dc7775",
+]);
+const AZURE_MANAGEMENT_GROUP = "797f4846-ba00-4fd7-ba43-dac1f8f63013";
+const APP_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+function applicationExclusionScope(
+  policy: ConditionalAccessPolicy,
+  excludedId: string
+): "targeted" | "not-targeted" | "unknown" {
+  const apps = policy.conditions.applications;
+  const included = apps.includeApplications.map((id) => id.toLowerCase());
+  const excluded = excludedId.toLowerCase();
+  if (apps.applicationFilter?.rule) return "unknown";
+  if (included.length === 0) {
+    return apps.includeUserActions.length || apps.includeAuthenticationContextClassReferences?.length
+      ? "not-targeted" : "unknown";
+  }
+  if (included.every((id) => id === "none")) return "not-targeted";
+  if (included.includes("all") || included.includes(excluded) || excluded === "all") return "targeted";
+
+  const isAdminGroup = excluded === "microsoftadminportals";
+  if (isAdminGroup && included.some((id) => ADMIN_PORTAL_RESOURCES.has(id))) return "targeted";
+  if (included.includes("microsoftadminportals") && ADMIN_PORTAL_RESOURCES.has(excluded)) return "targeted";
+
+  if (
+    included.some((id) => id === "office365" || id === AZURE_MANAGEMENT_GROUP ||
+      (!APP_ID_PATTERN.test(id) && id !== "microsoftadminportals" && id !== "none")) ||
+    excluded === "office365" || excluded === AZURE_MANAGEMENT_GROUP ||
+    (!APP_ID_PATTERN.test(excluded) && !isAdminGroup)
+  ) return "unknown";
+
+  return "not-targeted";
+}
+
 function checkServicePrincipalExclusions(
   policy: ConditionalAccessPolicy,
   context: TenantContext
 ): Finding[] {
   const excluded = policy.conditions.applications.excludeApplications;
-  const appDetails: ExcludedAppDetail[] = [];
+  const groups: Record<"targeted" | "not-targeted" | "unknown", ExcludedAppDetail[]> = {
+    targeted: [], "not-targeted": [], unknown: [],
+  };
   let hasHighRisk = false;
 
   for (const appId of excluded) {
-    if (isFociApp(appId)) continue; // Already handled in FOCI check
+    const scope = applicationExclusionScope(policy, appId);
+    if (isFociApp(appId) && scope === "targeted") continue;
 
     const sp = context.servicePrincipals.get(appId.toLowerCase());
     const bypassApp = CA_BYPASS_APPS.find(
@@ -10546,28 +10589,27 @@ function checkServicePrincipalExclusions(
     const appDesc = APP_DESCRIPTION_MAP.get(appId.toLowerCase());
     const appGroup = CA_APP_GROUP_ALIASES[appId.toLowerCase()];
 
-    const name = appDesc?.displayName ?? sp?.displayName ?? bypassApp?.displayName ?? appGroup?.displayName ?? appId;
+    const name = appDesc?.displayName ?? sp?.displayName ?? bypassApp?.displayName ?? appGroup?.displayName ?? getFociApp(appId)?.displayName ?? appId;
     const purpose = appDesc?.purpose ?? bypassApp?.description ?? appGroup?.purpose ?? (sp ? `Service principal: ${sp.servicePrincipalType ?? "Application"}` : "Unrecognized app ID - not found in service principal list or known app catalog.");
     const reason = appDesc?.commonExclusionReason ?? "No documented exclusion reason. Review whether this exclusion is necessary.";
     const risk = appDesc?.exclusionRisk ?? (bypassApp ? "high" : "medium");
 
-    if (risk === "critical" || risk === "high" || bypassApp) hasHighRisk = true;
-
-    appDetails.push({
+    if (scope === "targeted" && (risk === "critical" || risk === "high" || bypassApp)) hasHighRisk = true;
+    groups[scope].push({
       appId,
       displayName: name,
       purpose,
-      exclusionReason: reason,
-      risk,
+      exclusionReason: scope === "targeted" ? reason : scope === "not-targeted"
+        ? "This resource is not in the policy's included application targets."
+        : "The policy's application group or filter membership could not be determined.",
+      risk: scope === "targeted" ? risk : "info",
     });
   }
 
-  if (appDetails.length === 0) return [];
-
+  const findings: Finding[] = [];
+  const appDetails = groups.targeted;
   const highRiskApps = appDetails.filter((a) => a.risk === "critical" || a.risk === "high");
-  const appNames = appDetails.map((a) => a.displayName).join(", ");
-
-  return [{
+  if (appDetails.length) findings.push({
     id: nextFindingId(),
     policyId: policy.id,
     policyName: policy.displayName,
@@ -10575,8 +10617,8 @@ function checkServicePrincipalExclusions(
     category: "App Exclusion",
     title: `${appDetails.length} app(s) excluded from this policy${highRiskApps.length > 0 ? ` (${highRiskApps.length} high-risk)` : ""}`,
     description:
-      `This policy excludes: ${appNames}. ` +
-      `Each excluded app bypasses the policy's controls. ` +
+      `This policy targets and excludes: ${appDetails.map((a) => a.displayName).join(", ")}. ` +
+      `These exclusions remove the resources from this policy's scope; other policies may still apply. ` +
       (highRiskApps.length > 0
         ? `High-risk exclusions: ${highRiskApps.map((a) => a.displayName).join(", ")}.`
         : "All exclusions are low/medium risk - expand for details on each app."),
@@ -10585,7 +10627,33 @@ function checkServicePrincipalExclusions(
       "Consider using separate targeted policies with reduced controls instead of excluding apps.",
     relatedIds: appDetails.map((a) => a.appId),
     excludedApps: appDetails,
-  }];
+  });
+
+  for (const scope of ["not-targeted", "unknown"] as const) {
+    const details = groups[scope];
+    if (!details.length) continue;
+    const redundant = scope === "not-targeted";
+    findings.push({
+      id: nextFindingId(),
+      policyId: policy.id,
+      policyName: policy.displayName,
+      severity: "info",
+      category: "App Exclusion",
+      title: redundant
+        ? `${details.length} app exclusion(s) outside this policy's target scope`
+        : `${details.length} app exclusion(s) require scope verification`,
+      description: redundant
+        ? `The policy does not include ${details.map((a) => a.displayName).join(", ")} as application targets. This comparison accounts for the documented Microsoft Admin Portals members. These exclusions do not change this policy's application scope.`
+        : `The engine cannot determine whether ${details.map((a) => a.displayName).join(", ")} overlap this policy's application targets because group membership or an application filter requires verification. No bypass is confirmed.`,
+      recommendation: redundant
+        ? "Review and optionally remove these redundant exclusions. Recheck them if the policy's target scope changes."
+        : "Verify the current application group membership or filter attributes and review any effective exclusions. Do not assume the exclusions are redundant.",
+      documentationUrl: "https://learn.microsoft.com/entra/identity/conditional-access/concept-conditional-access-cloud-apps",
+      relatedIds: details.map((a) => a.appId),
+      excludedApps: details,
+    });
+  }
+  return findings;
 }
 
 /**
@@ -22809,7 +22877,7 @@ export function buildZeroTrustScorecard(
 ```json
 {
   "name": "ca-policy-analyzer",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "private": true,
   "workspaces": [
     "packages/mcp"

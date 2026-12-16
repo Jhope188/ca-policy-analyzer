@@ -1,8 +1,10 @@
 import mcpPackage from "../../packages/mcp/package.json";
 import appPackage from "../../package.json";
+import publication from "./mcp-publication.json";
 
-export const MCP_VERSION = mcpPackage.version;
-export const MCP_ENGINE_VERSION = appPackage.version;
+export const MCP_VERSION = publication.packageVersion;
+export const MCP_ENGINE_VERSION = publication.engineVersion;
+export const WEBSITE_ENGINE_VERSION = appPackage.version;
 export const MCP_DISTRIBUTION = mcpPackage.capolicyanalyzer.distribution;
 export const MCP_ARTIFACT = `capolicyanalyzer-mcp-${MCP_VERSION}.tgz`;
 export const MCP_PACKAGE_SPEC = mcpPackage.name;
