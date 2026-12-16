@@ -190,6 +190,7 @@ Write-Step 'Directory objects referenced by policies'
 $guid = '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
 $objectIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
 $roleIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+$deviceCodeGroupIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
 foreach ($policy in $policies) {
     $conditions = $policy['conditions']
     if (-not $conditions -or -not $conditions['users']) { continue }
@@ -199,6 +200,13 @@ foreach ($policy in $policies) {
             if ($id -is [string] -and $id -match $guid) {
                 [void]$objectIds.Add($id)
                 if ($key -like '*Roles') { [void]$roleIds.Add($id) }
+            }
+        }
+        $flows = $conditions['authenticationFlows']
+        if ($policy['state'] -ne 'disabled' -and $flows -and $flows['transferMethods'] -and
+            @($flows['transferMethods'] -split ',' | ForEach-Object { $_.Trim() }) -contains 'deviceCodeFlow') {
+            foreach ($id in @($users['includeGroups']) + @($users['excludeGroups'])) {
+                if ($id -is [string] -and $id -match $guid) { [void]$deviceCodeGroupIds.Add($id) }
             }
         }
     }
@@ -238,6 +246,20 @@ if ($missingRoles.Count -gt 0) {
     }
 }
 if ($namesIncomplete) { $unavailable.Add('some directory object names') }
+foreach ($id in $deviceCodeGroupIds) {
+    $group = Invoke-Optional "Device-code group metadata ($id)" {
+        Invoke-GraphGet "$v1/groups/$id`?`$select=id,displayName,groupTypes,membershipRule,membershipRuleProcessingState"
+    } $null
+    if ($null -eq $group) {
+        $unavailable.Add('some device-code group metadata')
+        continue
+    }
+    Add-DirectoryObject $group '#microsoft.graph.group'
+    $entry = $directoryObjects | Where-Object { $_['id'] -eq $id } | Select-Object -First 1
+    $entry['groupTypes'] = $group['groupTypes']
+    $entry['membershipRule'] = $group['membershipRule']
+    $entry['membershipRuleProcessingState'] = $group['membershipRuleProcessingState']
+}
 Write-Done "$($directoryObjects.Count) of $($objectIds.Count) referenced objects resolved"
 
 # --- Apps that sign in without a service principal --------------------------

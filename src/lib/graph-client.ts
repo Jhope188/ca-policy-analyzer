@@ -166,6 +166,14 @@ export interface DirectoryObject {
   id: string;
   displayName: string;
   "@odata.type": string;
+  groupTypes?: string[];
+  membershipRule?: string | null;
+  membershipRuleProcessingState?: string | null;
+}
+
+export function targetsDeviceCodeFlow(policy: ConditionalAccessPolicy): boolean {
+  return policy.conditions.authenticationFlows?.transferMethods?.split(",")
+    .some((method) => method.trim().toLowerCase() === "devicecodeflow") ?? false;
 }
 
 /**
@@ -1550,6 +1558,35 @@ export async function resolveDirectoryObjects(
         map.set(batch[index], result.value);
       }
     });
+  }
+
+  const deviceCodeGroupIds = new Set(
+    policies.filter((policy) =>
+      policy.state !== "disabled" && targetsDeviceCodeFlow(policy)
+    ).flatMap((policy) => [...policy.conditions.users.includeGroups, ...policy.conditions.users.excludeGroups])
+      .filter((id) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))
+  );
+  const groups = [...deviceCodeGroupIds];
+  for (let i = 0; i < groups.length; i += 20) {
+    await Promise.all(groups.slice(i, i + 20).map(async (id) => {
+      try {
+        const group = await client.api(`/groups/${id}`)
+          .select("id,displayName,groupTypes,membershipRule,membershipRuleProcessingState").get();
+        const existing = map.get(id);
+        map.set(id, {
+          id,
+          displayName: group.displayName ?? existing?.displayName ?? id,
+          "@odata.type": "#microsoft.graph.group",
+          groupTypes: Array.isArray(group.groupTypes) ? group.groupTypes : undefined,
+          membershipRule: typeof group.membershipRule === "string" || group.membershipRule === null
+            ? group.membershipRule : undefined,
+          membershipRuleProcessingState: typeof group.membershipRuleProcessingState === "string" || group.membershipRuleProcessingState === null
+            ? group.membershipRuleProcessingState : undefined,
+        });
+      } catch (error) {
+        console.warn(`Could not read dynamic membership metadata for device-code policy group ${id}; group verification is unavailable.`, error);
+      }
+    }));
   }
 
   return map;

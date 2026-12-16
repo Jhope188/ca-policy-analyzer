@@ -385,6 +385,17 @@ function normalizeDirectoryObject(input: unknown): DirectoryObject | null {
         : typeof additional["@odata.type"] === "string"
           ? additional["@odata.type"]
         : "unknown",
+    groupTypes: Array.isArray(raw.groupTypes)
+      ? asStringArray(raw.groupTypes)
+      : Array.isArray(additional.groupTypes) ? asStringArray(additional.groupTypes) : undefined,
+    membershipRule: typeof raw.membershipRule === "string" || raw.membershipRule === null
+      ? raw.membershipRule
+      : typeof additional.membershipRule === "string" || additional.membershipRule === null
+        ? additional.membershipRule : undefined,
+    membershipRuleProcessingState: typeof raw.membershipRuleProcessingState === "string" || raw.membershipRuleProcessingState === null
+      ? raw.membershipRuleProcessingState
+      : typeof additional.membershipRuleProcessingState === "string" || additional.membershipRuleProcessingState === null
+        ? additional.membershipRuleProcessingState : undefined,
   };
 }
 

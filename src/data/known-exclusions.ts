@@ -9,7 +9,7 @@
  * exclusion or misconfigured, the analyzer flags it as a potential impact.
  */
 
-import { isLicensed, type ConditionalAccessPolicy, type AuthenticationStrengthPolicy, type EamTenantState, type TenantContext } from "@/lib/graph-client";
+import { isLicensed, targetsDeviceCodeFlow, type ConditionalAccessPolicy, type AuthenticationStrengthPolicy, type EamTenantState, type TenantContext } from "@/lib/graph-client";
 import { targetsAccountRecovery } from "@/lib/user-actions";
 import { policyTargetsUsers, targetsAgentIdentities } from "@/lib/policy-scope";
 import { ALL_INTERNET_GSA_APP_ID } from "./first-party-apps";
@@ -1037,28 +1037,21 @@ export const DOCUMENTED_EXCLUSIONS: DocumentedExclusion[] = [
   // ═══════════════════════════════════════════════════════════════════════
   {
     id: "device-code-teams-android",
-    title: "Device Code Block: Breaks Teams Android remote sign-in",
+    title: "Device code block: review Teams device sign-in",
     appliesWhen: "Policy blocks device code authentication flow",
     requirement:
-      "Blocking device code flow prevents using microsoft.com/devicelogin to remotely sign in " +
-      "Teams Android devices. Teams Android device accounts should be excluded, or use an " +
-      "alternative sign-in method.",
+      "A device code block can affect Teams device resource accounts that need remote sign-in. " +
+      "Review observed sign-ins, policy scope, and any approved account exclusions.",
     detect: (policy) => {
       if (!isActivePolicy(policy)) return null;
       if (!hasBlockGrant(policy)) return null;
 
-      const authFlows = (policy.conditions as Record<string, unknown>)
-        .authenticationFlows as
-        | { transferMethods?: string }
-        | null
-        | undefined;
-      if (!authFlows?.transferMethods) return null;
+      if (!targetsDeviceCodeFlow(policy)) return null;
 
       return {
         detail:
-          "Policy blocks device code authentication flow for all users. " +
-          "This prevents remote sign-in (microsoft.com/devicelogin) for Teams Android devices, " +
-          "Teams phones, and Teams panels. These devices rely on device code flow for initial setup.",
+          `Policy is ${policy.state === "enabled" ? "enabled" : "report-only"} and blocks device code flow within its configured scope. ` +
+          "Teams device remote sign-in may be affected; existing exclusions, other conditions, and sign-in evidence must be reviewed.",
         impactedResources: [
           "Teams Rooms on Android",
           "Teams phones",
@@ -1069,10 +1062,10 @@ export const DOCUMENTED_EXCLUSIONS: DocumentedExclusion[] = [
     },
     severity: "medium",
     docUrl:
-      "https://learn.microsoft.com/microsoftteams/rooms/supported-ca-and-compliance-policies",
+      "https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-teams-devices-device-code-flow",
     remediation:
-      "Exclude Teams device resource accounts from the device code flow blocking policy, " +
-      "or create the block policy with a device filter that excludes Teams Android devices.",
+      "If sign-in evidence confirms a need, consider a narrowly scoped, monitored user group of approved Teams device resource accounts. " +
+      "Test changes in report-only and review the phishing risk; device filters are not a substitute for user-account exclusions.",
   },
 
   // ═══════════════════════════════════════════════════════════════════════

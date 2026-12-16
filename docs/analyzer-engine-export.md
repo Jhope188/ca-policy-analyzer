@@ -49,18 +49,18 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [src/data/conditional-access-history.ts](../src/data/conditional-access-history.ts) | 1417 | `4605643a6db318de8314663a5c01df57f2268543b9da474b5d538ce8d246ba1d` |
 | [src/data/first-party-apps.ts](../src/data/first-party-apps.ts) | 6919 | `dfdb060790aab0c54359df39b40e3c1a845150e0fb06fcfb1ebf79d4c6e330fb` |
 | [src/data/foci-families.ts](../src/data/foci-families.ts) | 12743 | `64c16ffd658351111bb0a8ad228d732e85aee02358a924d6f33f98686895d871` |
-| [src/data/known-exclusions.ts](../src/data/known-exclusions.ts) | 104892 | `d08af121dfd5cb2273eb76f52efa7a21b98f326d0c00610accdfdbe6aa40c11b` |
+| [src/data/known-exclusions.ts](../src/data/known-exclusions.ts) | 104792 | `b80fdaec6c8f038f629977fed6b8a0ad2cba4f0db0c7380c3b149f1f8c5ff224` |
 | [src/data/microsoft-managed-policies.ts](../src/data/microsoft-managed-policies.ts) | 2967 | `cae94ce7ff96455a9cb232f1695d9642045a3d5f54730ee0ad8af229a046b717` |
 | [src/data/policy-templates.ts](../src/data/policy-templates.ts) | 100509 | `8f3ddca54d599a72e6b845a1571ca9d0e103512c406dd2cf788b0397501c75b2` |
 | [src/lib/analysis-export.ts](../src/lib/analysis-export.ts) | 1310 | `2a64cadefb70428d0885db905c2354435e0c4923f85b7914551020cbd0239d81` |
-| [src/lib/analyzer.ts](../src/lib/analyzer.ts) | 180706 | `83066c7a7a1353b21a108d08131af278efd0e17b6d72dd2f514ba36fd4eae14a` |
+| [src/lib/analyzer.ts](../src/lib/analyzer.ts) | 187234 | `da9980d6577874539f89ebb8c4d43188e58df9b61b9f15574b60640771808086` |
 | [src/lib/baseline-gap.ts](../src/lib/baseline-gap.ts) | 11179 | `72505885fbdb02496a6fcb82344bbfaa0285f9217051977eee7dcfde05f9c7f4` |
 | [src/lib/condition-labels.ts](../src/lib/condition-labels.ts) | 2865 | `00fc69f66b8077c31d76199eb1cb4c5415c14b9951ef51df7b0a1f938a625f9e` |
 | [src/lib/deployment-plan.ts](../src/lib/deployment-plan.ts) | 18147 | `fa9338ff0bd199c5dcb14e78d5f7ca285768d893d88d8a29e18ba38551d1ab48` |
-| [src/lib/graph-client.ts](../src/lib/graph-client.ts) | 74891 | `63315c675604713d954173be64a42c0cf4d6497407b4d1335a9b6f307f7e46c3` |
+| [src/lib/graph-client.ts](../src/lib/graph-client.ts) | 76761 | `2c9a973b98a689eaa6531eabc26db7e48c484f9e475be6a3af28a3185923a5d8` |
 | [src/lib/location-analyzer.ts](../src/lib/location-analyzer.ts) | 19214 | `8b6535f050d45347a47dd25aa1a405ea5558185b44bbd14c7293165276ef1bc2` |
 | [src/lib/msal-config.ts](../src/lib/msal-config.ts) | 3712 | `4f5006e0ab419514d25b8ec124d3e54ad6cd71653098f7a8278bcb832a031b04` |
-| [src/lib/offline-import.ts](../src/lib/offline-import.ts) | 24808 | `66edd22acdf758da7e4af0b373bcc25e0d4e5a1384a03252fe02c81710763079` |
+| [src/lib/offline-import.ts](../src/lib/offline-import.ts) | 25610 | `3dc9e9003151a9f3b3b33f00f0347c9981d83aa22f49bcc1137225bc5d749948` |
 | [src/lib/persona-coverage.ts](../src/lib/persona-coverage.ts) | 17049 | `7973baa5b0cfc7de5ba3d036b2fa048aa815249b53918eb72479d0d92f77ac68` |
 | [src/lib/personas.ts](../src/lib/personas.ts) | 14100 | `2a4731bc55cfc72b73d2af74ee64b0421eca7271b4babc38880213d9d76a2a09` |
 | [src/lib/phishing-resistant.ts](../src/lib/phishing-resistant.ts) | 4118 | `1afa391133f429a9aeb3e73ac5583afa7d86c2ae9fcf639b6c9203097b7be79b` |
@@ -103,7 +103,7 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [src/lib/baseline-gap.ts](../src/lib/baseline-gap.ts) | `GapKind`, `BaselineGapEntry`, `PersonaGapBucket`, `BaselineGapResult`, `analyzeBaselineGaps`, `filterEntries` |
 | [src/lib/condition-labels.ts](../src/lib/condition-labels.ts) | `summarizeGuestsOrExternalUsers`, `describeGuestsOrExternalUsers`, `describeAuthenticationFlows`, `describeTermsOfUse` |
 | [src/lib/deployment-plan.ts](../src/lib/deployment-plan.ts) | `DeploymentPlanPolicy`, `DeploymentPlanSummary`, `DeploymentPlan`, `buildDeploymentPlan`, `downloadDeploymentPlan`, `deploymentPlanToFileMap`, `downloadDeploymentBundle` |
-| [src/lib/graph-client.ts](../src/lib/graph-client.ts) | `ConditionalAccessPolicy`, `ConditionalAccessConditionSet`, `ConditionalAccessPolicyRuleControls`, `ConditionalAccessPolicyRule`, `ConditionalAccessPolicyPlan`, `ConditionalAccessPolicyPlanWithRules`, `NamedLocation`, `ServicePrincipal`, `DirectoryObject`, `AppliedCaPolicy`, `UnregisteredSignInApp`, `UnregisteredSignInAppsResult`, `SignInAppEvidence`, `isConfirmedCaBlock`, `PolicySignInMatch`, `PolicySignInMatches`, `PolicySignInLogResult`, `AuthenticationStrengthPolicy`, `LicenseRequirement`, `TenantLicenses`, `LicenseSource`, `TermsOfUseAgreement`, `TenantContext`, `ConditionalAccessSettings`, `fetchConditionalAccessPolicies`, `fetchNamedLocations`, `fetchConditionalAccessPolicyPlans`, `fetchConditionalAccessPolicyPlanRules`, `fetchConditionalAccessPolicyPlansWithRules`, `fetchServicePrincipals`, `fetchAuthenticationStrengthPolicies`, `ExternalAuthMethodConfig`, `EamTenantState`, `fetchEamTenantState`, `POLICY_SIGNIN_WINDOW_DAYS`, `SignInEventType`, `SIGNIN_EVENT_TYPE_LABELS`, `buildSignInLogQueryUrl`, `buildPolicySignInLogQueryUrl`, `buildSignInMatchLogQueryUrl`, `ENTRA_SIGNIN_LOGS_URL`, `ENTRA_SIGNIN_LOGS_PATH`, `fetchUnregisteredSignInApps`, `fetchPolicySignInMatches`, `fetchConditionalAccessSettings`, `collectPlanUserIds`, `resolveDirectoryObjects`, `inferLicensesFromSubscribedSkus`, `inferLicensesFromPolicies`, `isLicensed`, `loadTenantContext` |
+| [src/lib/graph-client.ts](../src/lib/graph-client.ts) | `ConditionalAccessPolicy`, `ConditionalAccessConditionSet`, `ConditionalAccessPolicyRuleControls`, `ConditionalAccessPolicyRule`, `ConditionalAccessPolicyPlan`, `ConditionalAccessPolicyPlanWithRules`, `NamedLocation`, `ServicePrincipal`, `DirectoryObject`, `targetsDeviceCodeFlow`, `AppliedCaPolicy`, `UnregisteredSignInApp`, `UnregisteredSignInAppsResult`, `SignInAppEvidence`, `isConfirmedCaBlock`, `PolicySignInMatch`, `PolicySignInMatches`, `PolicySignInLogResult`, `AuthenticationStrengthPolicy`, `LicenseRequirement`, `TenantLicenses`, `LicenseSource`, `TermsOfUseAgreement`, `TenantContext`, `ConditionalAccessSettings`, `fetchConditionalAccessPolicies`, `fetchNamedLocations`, `fetchConditionalAccessPolicyPlans`, `fetchConditionalAccessPolicyPlanRules`, `fetchConditionalAccessPolicyPlansWithRules`, `fetchServicePrincipals`, `fetchAuthenticationStrengthPolicies`, `ExternalAuthMethodConfig`, `EamTenantState`, `fetchEamTenantState`, `POLICY_SIGNIN_WINDOW_DAYS`, `SignInEventType`, `SIGNIN_EVENT_TYPE_LABELS`, `buildSignInLogQueryUrl`, `buildPolicySignInLogQueryUrl`, `buildSignInMatchLogQueryUrl`, `ENTRA_SIGNIN_LOGS_URL`, `ENTRA_SIGNIN_LOGS_PATH`, `fetchUnregisteredSignInApps`, `fetchPolicySignInMatches`, `fetchConditionalAccessSettings`, `collectPlanUserIds`, `resolveDirectoryObjects`, `inferLicensesFromSubscribedSkus`, `inferLicensesFromPolicies`, `isLicensed`, `loadTenantContext` |
 | [src/lib/location-analyzer.ts](../src/lib/location-analyzer.ts) | `LocationWarningLevel`, `LocationWarning`, `PolicyReference`, `LocationAnalysis`, `OrphanedLocationRef`, `LocationAnalysisResult`, `analyzeNamedLocations`, `getLocationType`, `getLocationSummary` |
 | [src/lib/msal-config.ts](../src/lib/msal-config.ts) | `msalConfig`, `graphScopes`, `scopesFor`, `loginRequest`, `graphTokenRequest`, `hasAuthResponseInUrl` |
 | [src/lib/offline-import.ts](../src/lib/offline-import.ts) | `OfflineExportPayload`, `isAnalysisResultsExport`, `buildTenantContextFromOfflineExport` |
@@ -417,12 +417,12 @@ These are live `DOCUMENTED_EXCLUSIONS` metadata. Detection bodies and core non-c
 
 ### device-code-teams-android
 
-- **Title:** Device Code Block: Breaks Teams Android remote sign-in
+- **Title:** Device code block: review Teams device sign-in
 - **Severity:** medium
 - **Applies when:** Policy blocks device code authentication flow
-- **Requirement:** Blocking device code flow prevents using microsoft.com/devicelogin to remotely sign in Teams Android devices. Teams Android device accounts should be excluded, or use an alternative sign-in method.
-- **Source:** https://learn.microsoft.com/microsoftteams/rooms/supported-ca-and-compliance-policies
-- **Remediation:** Exclude Teams device resource accounts from the device code flow blocking policy, or create the block policy with a device filter that excludes Teams Android devices.
+- **Requirement:** A device code block can affect Teams device resource accounts that need remote sign-in. Review observed sign-ins, policy scope, and any approved account exclusions.
+- **Source:** https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-teams-devices-device-code-flow
+- **Remediation:** If sign-in evidence confirms a need, consider a narrowly scoped, monitored user group of approved Teams device resource accounts. Test changes in report-only and review the phishing risk; device filters are not a substitute for user-account exclusions.
 
 ### signin-freq-teams-rooms
 
@@ -5197,7 +5197,7 @@ export function getFociFamily(appId: string): FociApp[] {
  * exclusion or misconfigured, the analyzer flags it as a potential impact.
  */
 
-import { isLicensed, type ConditionalAccessPolicy, type AuthenticationStrengthPolicy, type EamTenantState, type TenantContext } from "@/lib/graph-client";
+import { isLicensed, targetsDeviceCodeFlow, type ConditionalAccessPolicy, type AuthenticationStrengthPolicy, type EamTenantState, type TenantContext } from "@/lib/graph-client";
 import { targetsAccountRecovery } from "@/lib/user-actions";
 import { policyTargetsUsers, targetsAgentIdentities } from "@/lib/policy-scope";
 import { ALL_INTERNET_GSA_APP_ID } from "./first-party-apps";
@@ -6225,28 +6225,21 @@ export const DOCUMENTED_EXCLUSIONS: DocumentedExclusion[] = [
   // ═══════════════════════════════════════════════════════════════════════
   {
     id: "device-code-teams-android",
-    title: "Device Code Block: Breaks Teams Android remote sign-in",
+    title: "Device code block: review Teams device sign-in",
     appliesWhen: "Policy blocks device code authentication flow",
     requirement:
-      "Blocking device code flow prevents using microsoft.com/devicelogin to remotely sign in " +
-      "Teams Android devices. Teams Android device accounts should be excluded, or use an " +
-      "alternative sign-in method.",
+      "A device code block can affect Teams device resource accounts that need remote sign-in. " +
+      "Review observed sign-ins, policy scope, and any approved account exclusions.",
     detect: (policy) => {
       if (!isActivePolicy(policy)) return null;
       if (!hasBlockGrant(policy)) return null;
 
-      const authFlows = (policy.conditions as Record<string, unknown>)
-        .authenticationFlows as
-        | { transferMethods?: string }
-        | null
-        | undefined;
-      if (!authFlows?.transferMethods) return null;
+      if (!targetsDeviceCodeFlow(policy)) return null;
 
       return {
         detail:
-          "Policy blocks device code authentication flow for all users. " +
-          "This prevents remote sign-in (microsoft.com/devicelogin) for Teams Android devices, " +
-          "Teams phones, and Teams panels. These devices rely on device code flow for initial setup.",
+          `Policy is ${policy.state === "enabled" ? "enabled" : "report-only"} and blocks device code flow within its configured scope. ` +
+          "Teams device remote sign-in may be affected; existing exclusions, other conditions, and sign-in evidence must be reviewed.",
         impactedResources: [
           "Teams Rooms on Android",
           "Teams phones",
@@ -6257,10 +6250,10 @@ export const DOCUMENTED_EXCLUSIONS: DocumentedExclusion[] = [
     },
     severity: "medium",
     docUrl:
-      "https://learn.microsoft.com/microsoftteams/rooms/supported-ca-and-compliance-policies",
+      "https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-teams-devices-device-code-flow",
     remediation:
-      "Exclude Teams device resource accounts from the device code flow blocking policy, " +
-      "or create the block policy with a device filter that excludes Teams Android devices.",
+      "If sign-in evidence confirms a need, consider a narrowly scoped, monitored user group of approved Teams device resource accounts. " +
+      "Test changes in report-only and review the phishing risk; device filters are not a substitute for user-account exclusions.",
   },
 
   // ═══════════════════════════════════════════════════════════════════════
@@ -9933,6 +9926,7 @@ import {
   NamedLocation,
   ServicePrincipal,
   TenantContext,
+  targetsDeviceCodeFlow,
 } from "./graph-client";
 import { PolicyAppImpact } from "./policy-app-impact";
 import { CISAlignmentResult } from "@/data/cis-benchmarks";
@@ -10117,7 +10111,8 @@ export function analyzeAllPolicies(context: TenantContext): AnalysisResult {
       ...checkCredentialRegistrationConstraints(policy, context),
       ...checkGuestAuthenticationStrength(policy, context),
       ...checkProtectedActions(policy, context),
-      ...checkBreakGlassPerPolicy(policy, breakGlass, context)
+      ...checkBreakGlassPerPolicy(policy, breakGlass, context),
+      ...checkDeviceCodeTeamsExceptions(policy, context)
     );
 
     findings.push(...policyFindings);
@@ -11127,6 +11122,100 @@ function checkCABypassApps(
 
 const DEVICE_PLATFORMS_DOC_URL =
   "https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-conditions#device-platforms";
+
+const TEAMS_ROOMS_PLAN_RULE =
+  '(user.assignedPlans -any (assignedPlan.servicePlanId -eq "ecc74eae-eeb7-4ad5-9c88-e8b2bfca75b8" -and assignedPlan.capabilityStatus -eq "Enabled")) -or ' +
+  '(user.assignedPlans -any (assignedPlan.servicePlanId -eq "c8529366-cffd-4415-ab8f-be0144a33ab1" -and assignedPlan.capabilityStatus -eq "Enabled"))';
+
+function isExampleTeamsRoomsRule(rule: string): boolean {
+  const normalize = (value: string) => value.replace(/\s+/g, "").toLowerCase();
+  const terms = TEAMS_ROOMS_PLAN_RULE.split(" -or ");
+  return [terms.join(" -or "), terms.reverse().join(" -or ")]
+    .some((candidate) => normalize(candidate) === normalize(rule));
+}
+
+function checkDeviceCodeTeamsExceptions(policy: ConditionalAccessPolicy, context: TenantContext): Finding[] {
+  if (policy.state === "disabled" || !policyTargetsUsers(policy) ||
+      !policy.grantControls?.builtInControls.includes("block") || !targetsDeviceCodeFlow(policy)) return [];
+
+  const objects = new Map([...context.directoryObjects.values()].map((object) => [object.id.toLowerCase(), object]));
+  const groups = [
+    ...policy.conditions.users.includeGroups.map((id) => ({ id, scope: "included" })),
+    ...policy.conditions.users.excludeGroups.map((id) => ({ id, scope: "excluded" })),
+  ];
+  let recognizedExcludedGroup = false;
+  const groupDetails = groups.map(({ id, scope }) => {
+    const group = objects.get(id.toLowerCase());
+    const label = `${group?.displayName ?? id} (${id}, ${scope})`;
+    if (!group?.groupTypes) return `${label}: dynamic membership not collected`;
+    if (!group.groupTypes.some((type) => type.toLowerCase() === "dynamicmembership")) return `${label}: not dynamic`;
+    if (typeof group.membershipRule !== "string") return `${label}: dynamic rule not collected`;
+    const userRule = /\buser\./i.test(group.membershipRule);
+    const exampleRule = userRule && isExampleTeamsRoomsRule(group.membershipRule);
+    if (scope === "excluded" && exampleRule) recognizedExcludedGroup = true;
+    const processing = group.membershipRuleProcessingState ?? "unknown";
+    return `${label}: dynamic ${userRule ? "user" : "non-user or unrecognized"} rule, processing ${processing}` +
+      (exampleRule ? ", matches the Teams Rooms example" : ", Teams membership not verified");
+  });
+  const recommendation = recognizedExcludedGroup
+    ? "Validate the excluded group's actual membership, rule processing, sign-in need, and account permissions; a matching rule does not prove effective exclusions."
+    : "If sign-in evidence shows an exception is needed, an approved, monitored user group can be static or dynamic. " +
+      `An optional Teams Rooms dynamic USER-group starting rule is: ${TEAMS_ROOMS_PLAN_RULE}. ` +
+      "Validate assigned plans and every matched account; other Teams device accounts may not match. " +
+      "Control who can assign licenses and modify the group, check dynamic-group licensing, and test in report-only.";
+  const findings: Finding[] = [{
+    id: nextFindingId(),
+    policyId: policy.id,
+    policyName: policy.displayName,
+    severity: "info",
+    category: "Device Code and Teams",
+    title: "Device code: review Teams account targeting",
+    description:
+      `This device-code block is ${policy.state === "enabled" ? "enabled" : "report-only"}. ` +
+      (groupDetails.length ? `Policy groups: ${groupDetails.join("; ")}. ` : "No groups are explicitly included or excluded. ") +
+      "An included group is targeted, not exempted; exclusions take precedence. " +
+      "Group membership, Teams usage, other policy conditions and actual sign-in impact are not established by this check.",
+    recommendation,
+    documentationUrl: "https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-teams-devices-device-code-flow",
+    relatedIds: groups.map((group) => group.id),
+  }];
+
+  for (const platform of context.policies) {
+    const platforms = platform.conditions.platforms;
+    if (platform.id === policy.id || platform.state === "disabled" ||
+        !platform.grantControls?.builtInControls.includes("block") ||
+        !platforms?.includePlatforms.some((value) => value.toLowerCase() === "all") ||
+        platforms.excludePlatforms.some((value) => value.toLowerCase() === "unknown") ||
+        !policyTargetsUsers(platform) ||
+        platform.conditions.applications.includeApplications.length === 0) continue;
+    const platformGroups = new Set(platform.conditions.users.excludeGroups.map((id) => id.toLowerCase()));
+    const platformUsers = new Set(platform.conditions.users.excludeUsers.map((id) => id.toLowerCase()));
+    const missingGroups = policy.conditions.users.excludeGroups.filter((id) => !platformGroups.has(id.toLowerCase()));
+    const missingUsers = policy.conditions.users.excludeUsers.filter((id) => !platformUsers.has(id.toLowerCase()));
+    if (!missingGroups.length && !missingUsers.length) continue;
+    const platformList = platforms.excludePlatforms.length ? platforms.excludePlatforms.join(", ") : "none";
+    findings.push({
+      id: nextFindingId(),
+      policyId: policy.id,
+      policyName: policy.displayName,
+      severity: "info",
+      category: "Device Code and Teams",
+      title: "Device code exceptions: review unknown-platform policy",
+      description:
+        `The ${platform.state === "enabled" ? "enabled" : "report-only"} policy "${platform.displayName}" (${platform.id}) includes all platforms and excludes: ${platformList}. ` +
+        `It does not explicitly exclude these device-code policy groups: ${missingGroups.join(", ") || "none"}; users: ${missingUsers.join(", ") || "none"}. ` +
+        "An unknown platform is not Android or Linux even when the device runs one of them. Different groups can overlap; " +
+        "other exclusions and conditions may prevent impact, and these accounts are not necessarily Teams accounts. No blocked sign-in is proven.",
+      recommendation:
+        "Review actual device-code sign-ins and both policies' complete scope before changing exclusions. If an approved Teams account needs an exception, " +
+        "consider consistent, narrowly scoped account exclusions and compensating controls; the platform-policy exception applies beyond device-code flow. " +
+        "Test in report-only and monitor for device-code phishing.",
+      documentationUrl: DEVICE_PLATFORMS_DOC_URL,
+      relatedIds: [platform.id, ...missingGroups, ...missingUsers],
+    });
+  }
+  return findings;
+}
 
 /**
  * Whether a policy blocks access from unknown/unsupported device platforms -
@@ -14607,6 +14696,14 @@ export interface DirectoryObject {
   id: string;
   displayName: string;
   "@odata.type": string;
+  groupTypes?: string[];
+  membershipRule?: string | null;
+  membershipRuleProcessingState?: string | null;
+}
+
+export function targetsDeviceCodeFlow(policy: ConditionalAccessPolicy): boolean {
+  return policy.conditions.authenticationFlows?.transferMethods?.split(",")
+    .some((method) => method.trim().toLowerCase() === "devicecodeflow") ?? false;
 }
 
 /**
@@ -15993,6 +16090,35 @@ export async function resolveDirectoryObjects(
     });
   }
 
+  const deviceCodeGroupIds = new Set(
+    policies.filter((policy) =>
+      policy.state !== "disabled" && targetsDeviceCodeFlow(policy)
+    ).flatMap((policy) => [...policy.conditions.users.includeGroups, ...policy.conditions.users.excludeGroups])
+      .filter((id) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))
+  );
+  const groups = [...deviceCodeGroupIds];
+  for (let i = 0; i < groups.length; i += 20) {
+    await Promise.all(groups.slice(i, i + 20).map(async (id) => {
+      try {
+        const group = await client.api(`/groups/${id}`)
+          .select("id,displayName,groupTypes,membershipRule,membershipRuleProcessingState").get();
+        const existing = map.get(id);
+        map.set(id, {
+          id,
+          displayName: group.displayName ?? existing?.displayName ?? id,
+          "@odata.type": "#microsoft.graph.group",
+          groupTypes: Array.isArray(group.groupTypes) ? group.groupTypes : undefined,
+          membershipRule: typeof group.membershipRule === "string" || group.membershipRule === null
+            ? group.membershipRule : undefined,
+          membershipRuleProcessingState: typeof group.membershipRuleProcessingState === "string" || group.membershipRuleProcessingState === null
+            ? group.membershipRuleProcessingState : undefined,
+        });
+      } catch (error) {
+        console.warn(`Could not read dynamic membership metadata for device-code policy group ${id}; group verification is unavailable.`, error);
+      }
+    }));
+  }
+
   return map;
 }
 
@@ -17257,6 +17383,17 @@ function normalizeDirectoryObject(input: unknown): DirectoryObject | null {
         : typeof additional["@odata.type"] === "string"
           ? additional["@odata.type"]
         : "unknown",
+    groupTypes: Array.isArray(raw.groupTypes)
+      ? asStringArray(raw.groupTypes)
+      : Array.isArray(additional.groupTypes) ? asStringArray(additional.groupTypes) : undefined,
+    membershipRule: typeof raw.membershipRule === "string" || raw.membershipRule === null
+      ? raw.membershipRule
+      : typeof additional.membershipRule === "string" || additional.membershipRule === null
+        ? additional.membershipRule : undefined,
+    membershipRuleProcessingState: typeof raw.membershipRuleProcessingState === "string" || raw.membershipRuleProcessingState === null
+      ? raw.membershipRuleProcessingState
+      : typeof additional.membershipRuleProcessingState === "string" || additional.membershipRuleProcessingState === null
+        ? additional.membershipRuleProcessingState : undefined,
   };
 }
 

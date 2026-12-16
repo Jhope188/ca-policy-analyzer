@@ -331,6 +331,8 @@ Baseline Gap compares analyzed policies with the built-in templates or a loaded 
 
 Checks based on Microsoft Learn flag policies with potentially missing exclusions or deprecated controls. Findings are grouped by check type; expand a card to review the affected policies and guidance.
 
+Device-code block reviews inspect included and excluded user groups, including dynamic membership rules when available, and compare explicit account exclusions with unknown-platform blocking policies. Android or Linux exclusions do not exclude an unknown platform. Findings are informational: group membership, policy overlap, and actual blocked sign-ins are not proven. Older exports may lack group metadata; new live and offline scans collect it for referenced device-code policy groups using the existing `Directory.Read.All` permission. A Teams Rooms dynamic user-group rule is offered only as a starting point when an exception is needed; validate its membership, licensing and security before use.
+
 Identity verification checks cover unsupported client-app selections. Policies targeting `urn:user:accountrecovery` receive an onboarding and recovery review, including grant controls, GPS locations, and emergency-access exclusions. The review reports the global All resources recovery exclusion as enabled, disabled, report-only, or unverified when available from Microsoft Graph beta. This exclusion does not exempt policies targeting the user action itself. Review its tenant-wide impact before enabling it.
 
 The action identifier comes from a supplied Microsoft Graph beta template example; the Graph reference does not yet list it. The analyzer cannot verify profile eligibility, journey configuration or emergency-account membership, or prove effective coverage. Confirm these manually using [Microsoft's identity verification guidance](https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-require-identity-verification). Live settings collection requires the documented `Policy.Read.ConditionalAccess` permission; if unavailable, or if an older offline export omits the settings, the state is unverified. Beta APIs can change.
@@ -566,7 +568,7 @@ Examples of checks sourced from Microsoft Learn documentation:
 | Surface Hub - MFA | Medium | MFA/compliance policies without Surface Hub exclusion |
 | Teams Rooms - MFA | Medium | MFA/auth strength policies without Teams Rooms exclusion |
 | Teams Rooms - Sign-in frequency | Medium | Sign-in frequency causing periodic sign-outs |
-| Device code flow - Teams Android | Medium | Blocking device code breaks Teams Android remote sign-in |
+| Device code flow - Teams Android | Medium | Review potential remote sign-in impact and approved account exclusions |
 | Defender Mobile | Medium | Restrictive policies without Defender ATP exclusion |
 | Azure VM Sign-In - MFA | Medium | MFA/compliance policies without Azure VM Sign-In app exclusion |
 | CAE disabled | High | Policies explicitly disabling continuous access evaluation |

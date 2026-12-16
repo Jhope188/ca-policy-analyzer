@@ -103,6 +103,36 @@ assert.equal(analysis.analysis.findings.some((finding) => /break.?glass/i.test(f
 assert.equal(analysis.analysis.exclusionFindings.some((finding) => /break.?glass/i.test(finding.exclusion.title)), false);
 assert.equal(analysis.analysis.policyResults[0].findings.some((finding) => /Agent 365/.test(finding.title)), false);
 
+const deviceCodePolicy = {
+  ...agent,
+  id: "device-code",
+  conditions: {
+    ...agent.conditions,
+    agentIdRiskLevels: undefined,
+    users: { ...agent.conditions.users, excludeGroups: ["teams-group"] },
+    authenticationFlows: { transferMethods: "deviceCodeFlow" },
+  },
+};
+const platformBlockPolicy = {
+  ...deviceCodePolicy,
+  id: "unknown-platforms",
+  conditions: {
+    ...deviceCodePolicy.conditions,
+    users: { ...deviceCodePolicy.conditions.users, excludeGroups: [] },
+    authenticationFlows: undefined,
+    platforms: { includePlatforms: ["all"], excludePlatforms: ["android", "linux"] },
+  },
+};
+const deviceCodeAnalysis = analyzeExport({
+  ...payload,
+  policies: [deviceCodePolicy, platformBlockPolicy],
+  directoryObjects: [{ id: "teams-group", displayName: "Teams Accounts", groupTypes: ["DynamicMembership"], membershipRule: '(user.department -eq "Rooms")' }],
+});
+const deviceFindings = deviceCodeAnalysis.analysis.findings.filter((finding) => finding.category === "Device Code and Teams");
+assert.equal(deviceFindings.length, 2);
+assert.match(deviceFindings[0].description, /dynamic user rule/);
+assert.match(deviceFindings[1].description, /unknown platform/i);
+
 const adminPortalPolicy = {
   ...agent,
   id: "admin-portals",

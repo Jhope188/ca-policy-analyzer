@@ -1485,6 +1485,64 @@ const checks: Array<[string, () => void]> = [
     },
   ],
   [
+    "device-code Teams account review distinguishes policy scope and incomplete metadata",
+    () => {
+      const rule = '(user.assignedPlans -any (assignedPlan.servicePlanId -eq "ecc74eae-eeb7-4ad5-9c88-e8b2bfca75b8" -and assignedPlan.capabilityStatus -eq "Enabled")) -or (user.assignedPlans -any (assignedPlan.servicePlanId -eq "c8529366-cffd-4415-ab8f-be0144a33ab1" -and assignedPlan.capabilityStatus -eq "Enabled"))';
+      const device: ConditionalAccessPolicy = {
+        ...ctx.policies[0], id: "device-flow", displayName: "Device flow", state: "enabled",
+        conditions: {
+          ...ctx.policies[0].conditions,
+          users: { ...ctx.policies[0].conditions.users, includeUsers: ["All"], includeGroups: ["included"], excludeGroups: ["excluded"], excludeUsers: [] },
+          authenticationFlows: { transferMethods: "authenticationTransfer, deviceCodeFlow" },
+        },
+        grantControls: { operator: "OR", builtInControls: ["block"], customAuthenticationFactors: [], termsOfUse: [] },
+      };
+      const platform: ConditionalAccessPolicy = {
+        ...device, id: "platform-block", displayName: "Unsupported platforms", state: "enabledForReportingButNotEnforced",
+        conditions: {
+          ...device.conditions, authenticationFlows: undefined,
+          users: { ...device.conditions.users, includeGroups: [], excludeGroups: ["other"] },
+          applications: { ...device.conditions.applications, includeApplications: ["All"] },
+          platforms: { includePlatforms: ["all"], excludePlatforms: ["android", "linux"] },
+        },
+      };
+      const analyze = (policies: ConditionalAccessPolicy[], directoryObjects: unknown[]) =>
+        analyzeAllPolicies(buildTenantContextFromOfflineExport({
+          ...payload, conditionalAccessPolicies: policies, directoryObjects,
+        })).findings.filter((finding) => finding.category === "Device Code and Teams");
+      const objects = [
+        { id: "included", displayName: "Included group", groupTypes: ["DynamicMembership"], membershipRule: rule, membershipRuleProcessingState: "On" },
+        { id: "excluded", displayName: "Excluded group", groupTypes: ["DynamicMembership"], membershipRule: rule, membershipRuleProcessingState: "Paused" },
+      ];
+      const results = analyze([device, platform], objects);
+      assert.equal(results.length, 2);
+      assert.match(results[0].description, /Included group \(included, included\).*dynamic user/);
+      assert.match(results[0].description, /Excluded group \(excluded, excluded\).*processing Paused/);
+      assert.doesNotMatch(results[0].recommendation, /optional Teams Rooms dynamic USER-group/);
+      assert.match(results[1].description, /report-only.*android, linux.*excluded/);
+      assert.match(results[1].description, /No blocked sign-in is proven/);
+
+      const matching = { ...platform, conditions: { ...platform.conditions, users: { ...platform.conditions.users, excludeGroups: ["EXCLUDED"] } } };
+      assert.equal(analyze([device, matching], objects).length, 1);
+      const scoped = { ...platform, conditions: { ...platform.conditions, users: { ...platform.conditions.users, includeUsers: [], includeGroups: ["scope"] }, applications: { ...platform.conditions.applications, includeApplications: ["some-app"] } } };
+      assert.equal(analyze([device, scoped], objects).length, 2);
+      const unknown = analyze([device], [{ id: "excluded", displayName: "Unknown" }])[0];
+      assert.match(unknown.description, /dynamic membership not collected/);
+      assert.match(unknown.recommendation, /user\.assignedPlans/);
+      const unrelated = analyze([device], [{ id: "excluded", groupTypes: ["DynamicMembership"], membershipRule: '(user.department -eq "Sales")' }])[0];
+      assert.match(unrelated.description, /Teams membership not verified/);
+      assert.match(unrelated.recommendation, /optional Teams Rooms/);
+
+      const transferOnly = { ...device, conditions: { ...device.conditions, authenticationFlows: { transferMethods: "authenticationTransfer" } } };
+      assert.equal(analyze([transferOnly, platform], objects).length, 0);
+      assert.ok(!checkPolicyExclusions(transferOnly).some((finding) => finding.exclusion.id === "device-code-teams-android"));
+      assert.equal(analyze([{ ...device, state: "disabled" }, platform], objects).length, 0);
+      assert.equal(analyze([device, { ...platform, state: "disabled" }], objects).length, 1);
+      const reportDevice = analyze([{ ...device, state: "enabledForReportingButNotEnforced" }], objects)[0];
+      assert.match(reportDevice.description, /report-only/);
+    },
+  ],
+  [
     "no placeholder values leak into the UI",
     () => {
       assert.ok(!/NaN|>undefined<|>null</.test(blockHtml + findingsHtml));
