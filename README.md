@@ -112,8 +112,8 @@ The latest updates are summarized below. See [CHANGELOG.md](CHANGELOG.md) for th
   enabled block policy with a confirmed missing dynamic group is High; missing
   group metadata remains unverified. Static groups can also be valid exceptions,
   and a group name or rule alone does not establish Teams membership.
-- **Platform overlap:** compares device-code exceptions with active platform
-  enabled or report-only platform block policies and identifies Android, Linux
+- **Platform overlap:** compares device-code exceptions with enabled or
+  report-only platform block policies and identifies Android, Linux
   and unknown-platform scope.
   Review actual membership, sign-ins and complete policy scope before changing
   exclusions; an account exclusion from a platform policy applies beyond
