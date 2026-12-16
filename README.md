@@ -38,7 +38,8 @@ then select macOS or Windows. No manual package download or global installation:
 
 MCP **1.2.0** uses the **2.1.0** analyzer engine.
 The website uses engine **2.2.0**, which includes newer policy checks and guidance
-not yet available in the npm MCP.
+not yet available in the npm MCP. The MCP bundles its engine; it does not fetch
+the website's latest logic at runtime. The MCP update is pending publication.
 Node.js 22+ with npm/npx is required. The MCP runs locally; npm obtains the
 reviewed engine and knowledge package automatically. It does not send tenant
 exports to this website, sign into Graph or change policies. Your AI client's
@@ -102,6 +103,39 @@ This fixture intentionally includes edge cases that previously caused offline/li
 ## Recent Changes
 
 The latest updates are summarized below. See [CHANGELOG.md](CHANGELOG.md) for the full history.
+
+### v2.2.0 - Assistive Agents and Teams Device Code (December 16, 2026)
+
+- **Teams device code:** reviews excluded dynamic user groups, resolves group
+  names when available, and provides an optional Teams Rooms dynamic user-group
+  rule when the absence of an excluded dynamic user group is confirmed. An
+  enabled block policy with a confirmed missing dynamic group is High; missing
+  group metadata remains unverified. Static groups can also be valid exceptions,
+  and a group name or rule alone does not establish Teams membership.
+- **Platform overlap:** compares device-code exceptions with active platform
+  enabled or report-only platform block policies and identifies Android, Linux
+  and unknown-platform scope.
+  Review actual membership, sign-ins and complete policy scope before changing
+  exclusions; an account exclusion from a platform policy applies beyond
+  device-code flow.
+- **Assistive agents:** preserves beta agent-context selectors and adds
+  informational review based on [Microsoft's guidance](https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-assistive-agents).
+  An undocumented selector does not prove targeting or coverage; delegated
+  assistive agents are distinct from autonomous agent identities.
+- **CA History:** adds a sourced assistive-agent entry. The December 15, 2026
+  documentation commit is evidence of documentation, not a verified preview
+  launch or GA date.
+- **MCP release status:** these engine improvements and updated history-tool
+  wording are in the repository but **not yet published to npm**. The released
+  MCP 1.2.0 still bundles engine 2.1.0; use `get_engine_status` to verify the
+  versions in your client. The website can be tested independently before an
+  MCP update is published.
+
+### v2.1.1 - App Exclusion Accuracy (December 15, 2026)
+
+- Evaluates app exclusions against targeted resources. Redundant exclusions
+  are non-scoring Info; unresolved group or filter membership requires review.
+  This website fix is not included in MCP 1.2.0.
 
 ### v2.1.0 - Engine, MCP and Terms of Use (December 14, 2026)
 
