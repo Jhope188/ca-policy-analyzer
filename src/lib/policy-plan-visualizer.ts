@@ -181,6 +181,9 @@ export function summarizeConditionSet(
   if (conditions.agentIdRiskLevels) {
     conditionList.push(`Agent risk: ${conditions.agentIdRiskLevels}`);
   }
+  if (conditions.agentContext?.includeAgentContexts?.length || conditions.agentContext?.excludeAgentContexts?.length) {
+    conditionList.push(`Agent context: include ${conditions.agentContext.includeAgentContexts?.join(", ") || "none"}; exclude ${conditions.agentContext.excludeAgentContexts?.join(", ") || "none"} (preview values unverified)`);
+  }
   const authFlows = describeAuthenticationFlows(conditions.authenticationFlows);
   if (authFlows) conditionList.push(authFlows);
 

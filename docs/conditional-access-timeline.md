@@ -15,6 +15,13 @@ In particular, distinguish a preview/introduction year from GA and retirement.
 Existing approved-client enforcement continues despite its read-only transition.
 Agent licensing still requires the complete prerequisites checked by the engine.
 
+## Assistive-agent protections
+
+Microsoft's [assistive-agent guidance](https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-assistive-agents)
+describes the feature as preview. The [first documentation commit](https://github.com/MicrosoftDocs/entra-docs/commit/56bebdbe25897ea88e01248bc53086bd4af3085d)
+is dated December 15, 2026 UTC. This is a documentation date, **not** a verified preview launch or GA date.
+The history lookup records it separately from the supplied presentation.
+
 ## Shared engine lookup
 
 The catalogue lives in the engine's

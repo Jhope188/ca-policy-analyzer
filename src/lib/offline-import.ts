@@ -160,6 +160,7 @@ function normalizePolicy(input: unknown): ConditionalAccessPolicy | null {
   const locations = toRecord(conditions.locations);
   const clientApplications = toRecord(conditions.clientApplications);
   const authenticationFlows = toRecord(conditions.authenticationFlows);
+  const agentContext = toRecord(conditions.agentContext);
   const grantControls = toRecord(raw.grantControls);
   const sessionControls = toRecord(raw.sessionControls);
 
@@ -265,6 +266,13 @@ function normalizePolicy(input: unknown): ConditionalAccessPolicy | null {
       agentIdRiskLevels:
         typeof conditions.agentIdRiskLevels === "string"
           ? conditions.agentIdRiskLevels
+          : undefined,
+      agentContext:
+        Object.keys(agentContext).length > 0
+          ? {
+              includeAgentContexts: asStringArray(agentContext.includeAgentContexts),
+              excludeAgentContexts: asStringArray(agentContext.excludeAgentContexts),
+            }
           : undefined,
       authenticationFlows:
         Object.keys(authenticationFlows).length > 0

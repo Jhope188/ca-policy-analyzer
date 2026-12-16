@@ -25,7 +25,7 @@ import { AnalysisResult, Finding, Severity } from "./analyzer";
 import { PersonaCoverageResult } from "./persona-coverage";
 import { TenantContext, ConditionalAccessPolicy } from "./graph-client";
 import { policyUsesPhishingResistant } from "./phishing-resistant";
-import { policyTargetsUsers } from "./policy-scope";
+import { hasAgentContext, policyTargetsUsers } from "./policy-scope";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -275,7 +275,8 @@ function buildLeastPrivilege(
     f.category.toLowerCase().includes("break-glass") ||
     /break.?glass|emergency access/i.test(f.title)
   );
-  const hasUserPolicies = context.policies.some(policyTargetsUsers);
+  const hasUserPolicies = context.policies.some((policy) => policyTargetsUsers(policy) && !hasAgentContext(policy));
+  const hasAgentContextUsers = context.policies.some((policy) => policyTargetsUsers(policy) && hasAgentContext(policy));
   const bgScore = hasUserPolicies ? (bgEvidence ? 100 : 50) : -1;
 
   // Signal 5: FOCI / token-sharing exclusion findings. Inverse score.
@@ -329,7 +330,9 @@ function buildLeastPrivilege(
       score: bgScore,
       weight: 2,
       evidence: !hasUserPolicies
-        ? "Not applicable: no human-user-targeting policies; human break-glass exclusions do not apply to agent or workload identities."
+        ? hasAgentContextUsers
+          ? "Not evaluated: agent-context user-policy emergency access applicability is unverified."
+          : "Not applicable: no human-user-targeting policies; human break-glass exclusions do not apply to agent or workload identities."
         : bgEvidence
           ? "Break-glass account detected and annotated across policies."
           : "No break-glass account identified - verify emergency access design.",

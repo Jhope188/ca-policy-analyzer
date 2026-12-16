@@ -30,6 +30,7 @@
  */
 
 import { ConditionalAccessPolicy, TenantContext, LicenseRequirement, isLicensed } from "@/lib/graph-client";
+import { hasAgentContext } from "@/lib/policy-scope";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -166,7 +167,7 @@ export interface CISControlResult {
 
 function getEnabled(policies: ConditionalAccessPolicy[]) {
   return policies.filter(
-    (p) => p.state === "enabled" || p.state === "enabledForReportingButNotEnforced"
+    (p) => !hasAgentContext(p) && (p.state === "enabled" || p.state === "enabledForReportingButNotEnforced")
   );
 }
 

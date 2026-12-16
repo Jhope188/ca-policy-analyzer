@@ -67,6 +67,11 @@ export interface ConditionalAccessPolicy {
     };
     /** Agent identity risk levels (Preview) - separate from signInRiskLevels */
     agentIdRiskLevels?: string;
+    /** Beta agent-context selectors; Graph has not documented their values. */
+    agentContext?: {
+      includeAgentContexts: string[];
+      excludeAgentContexts: string[];
+    };
     insiderRiskLevels?: string;
     authenticationFlows?: {
       transferMethods?: string;
@@ -1753,6 +1758,7 @@ function normalizePolicy(p: any): ConditionalAccessPolicy {
       devices: (cond as Record<string, unknown>).devices as ConditionalAccessPolicy["conditions"]["devices"],
       clientApplications: (cond as Record<string, unknown>).clientApplications as ConditionalAccessPolicy["conditions"]["clientApplications"],
       agentIdRiskLevels: (cond as Record<string, unknown>).agentIdRiskLevels as string | undefined,
+      agentContext: (cond as Record<string, unknown>).agentContext as ConditionalAccessPolicy["conditions"]["agentContext"],
       insiderRiskLevels: (cond as Record<string, unknown>).insiderRiskLevels as string | undefined,
       authenticationFlows: (cond as Record<string, unknown>).authenticationFlows as ConditionalAccessPolicy["conditions"]["authenticationFlows"],
     },

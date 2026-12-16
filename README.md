@@ -37,7 +37,7 @@ then select macOS or Windows. No manual package download or global installation:
 ```
 
 MCP **1.2.0** uses the **2.1.0** analyzer engine.
-The website uses engine **2.1.1**, which includes a newer app-exclusion fix
+The website uses engine **2.2.0**, which includes newer policy checks and guidance
 not yet available in the npm MCP.
 Node.js 22+ with npm/npx is required. The MCP runs locally; npm obtains the
 reviewed engine and knowledge package automatically. It does not send tenant
@@ -331,7 +331,9 @@ Baseline Gap compares analyzed policies with the built-in templates or a loaded 
 
 Checks based on Microsoft Learn flag policies with potentially missing exclusions or deprecated controls. Findings are grouped by check type; expand a card to review the affected policies and guidance.
 
-Device-code block reviews inspect included and excluded user groups, including dynamic membership rules when available, and compare explicit account exclusions with unknown-platform blocking policies. Android or Linux exclusions do not exclude an unknown platform. Findings are informational: group membership, policy overlap, and actual blocked sign-ins are not proven. Older exports may lack group metadata; new live and offline scans collect it for referenced device-code policy groups using the existing `Directory.Read.All` permission. A Teams Rooms dynamic user-group rule is offered only as a starting point when an exception is needed; validate its membership, licensing and security before use.
+Device-code block reviews inspect included and excluded user groups and flag when no excluded dynamic user group is found. If group metadata is missing, the result is unverified instead. The analyzer compares account exclusions with platform-block policies, resolves group names, and reports whether Android, Linux and unknown platforms are in scope. Group names suggest possible Teams groups but do not prove membership; neither platform overlap nor an exclusion mismatch proves a blocked sign-in. Account exceptions must be justified and monitored; an approved static group can also be valid. Older exports may lack group metadata; new live and offline scans collect it using the existing `Directory.Read.All` permission.
+
+Assistive-agent reviews preserve beta agent-context selectors and report their values for user-scoped policies. The Graph reference does not yet document their meanings, so the analyzer cannot prove assistive-agent targeting or coverage from them; missing selectors in older exports do not prove the feature is absent. Agent-context policies do not count as general-user template, CIS, or persona coverage until their scope is understood. Confirm the setting in Entra and test supported sign-ins in report-only. Policy Plans, agent registration, local process association, authentication path, per-user licensing, and actual enforcement are not verified by this check.
 
 Identity verification checks cover unsupported client-app selections. Policies targeting `urn:user:accountrecovery` receive an onboarding and recovery review, including grant controls, GPS locations, and emergency-access exclusions. The review reports the global All resources recovery exclusion as enabled, disabled, report-only, or unverified when available from Microsoft Graph beta. This exclusion does not exempt policies targeting the user action itself. Review its tenant-wide impact before enabling it.
 

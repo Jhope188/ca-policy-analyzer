@@ -65,6 +65,9 @@ assert.equal(searchHistory("nonexistent feature").total, 0);
 assert.equal(searchHistory("", 2023, 1).entries.length, 1);
 assert.throws(() => searchHistory("", 2015), /History year/);
 assert.throws(() => searchHistory("", undefined, 0), /History result limit/);
+const assistiveHistory = searchHistory("assistive agent");
+assert.equal(assistiveHistory.entries[0].evidenceDate, "2026-12-15");
+assert.match(assistiveHistory.entries[0].dateMeaning ?? "", /not a verified feature release date/);
 assert.throws(() => analyzeExport({ policies: [] }));
 assert.throws(() => analyzeExport({ policyResults: [] }), /raw CA/);
 assert.throws(() => analyzeExport({ policies: [{ id: "bad", displayName: "Invalid", state: "unknown" }] }), /valid state/);
@@ -102,6 +105,19 @@ assert.equal(analysis.analysis.policyResults.length, 1);
 assert.equal(analysis.analysis.findings.some((finding) => /break.?glass/i.test(finding.title)), false);
 assert.equal(analysis.analysis.exclusionFindings.some((finding) => /break.?glass/i.test(finding.exclusion.title)), false);
 assert.equal(analysis.analysis.policyResults[0].findings.some((finding) => /Agent 365/.test(finding.title)), false);
+const assistiveAnalysis = analyzeExport({
+  ...payload,
+  policies: [{
+    ...agent,
+    id: "assistive-policy",
+    conditions: {
+      ...agent.conditions,
+      agentContext: { includeAgentContexts: ["allAgentAssistedFlows"], excludeAgentContexts: [] },
+    },
+  }],
+});
+assert.ok(assistiveAnalysis.analysis.findings.some((finding) =>
+  finding.title === "Assistive agents: Review agent-context policy" && finding.severity === "info"));
 
 const deviceCodePolicy = {
   ...agent,

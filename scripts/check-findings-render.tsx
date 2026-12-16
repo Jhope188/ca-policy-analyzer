@@ -1528,10 +1528,49 @@ const checks: Array<[string, () => void]> = [
       assert.equal(analyze([device, scoped], objects).length, 2);
       const unknown = analyze([device], [{ id: "excluded", displayName: "Unknown" }])[0];
       assert.match(unknown.description, /dynamic membership not collected/);
-      assert.match(unknown.recommendation, /user\.assignedPlans/);
+      assert.equal(unknown.severity, "info");
+      assert.match(unknown.recommendation, /Resolve the excluded groups/);
       const unrelated = analyze([device], [{ id: "excluded", groupTypes: ["DynamicMembership"], membershipRule: '(user.department -eq "Sales")' }])[0];
       assert.match(unrelated.description, /Teams membership not verified/);
-      assert.match(unrelated.recommendation, /optional Teams Rooms/);
+      assert.match(unrelated.recommendation, /Review the excluded dynamic user group/);
+      assert.doesNotMatch(unrelated.description, /Possible Teams account group/);
+
+      const noExcluded = { ...device, conditions: { ...device.conditions, users: { ...device.conditions.users, excludeGroups: [] } } };
+      const missing = analyze([noExcluded], objects)[0];
+      assert.equal(missing.severity, "high");
+      assert.match(missing.title, /no dynamic user group excluded/);
+      assert.match(missing.recommendation, /user\.assignedPlans/);
+      const missingReport = analyze([{ ...noExcluded, state: "enabledForReportingButNotEnforced" }], objects)[0];
+      assert.equal(missingReport.severity, "medium");
+      const staticGroups = analyze([device], [{ id: "excluded", displayName: "Static group", groupTypes: [] }])[0];
+      assert.equal(staticGroups.severity, "high");
+
+      const teamsObjects = [
+        { id: "excluded", displayName: "SG-Entra-DUG-CAP-TeamsRoomDevices", groupTypes: ["DynamicMembership"], membershipRule: '(user.department -eq "Rooms")', membershipRuleProcessingState: "On" },
+      ];
+      const linuxBlock = { ...platform, state: "enabled" as const, conditions: { ...platform.conditions, platforms: { includePlatforms: ["all"], excludePlatforms: ["android", "iOS", "windows", "macOS"] } } };
+      const [teamsReview, linuxReview] = analyze([device, linuxBlock], teamsObjects);
+      assert.equal(teamsReview.severity, "info");
+      assert.match(teamsReview.description, /Possible Teams account group.*SG-Entra-DUG-CAP-TeamsRoomDevices/);
+      assert.doesNotMatch(teamsReview.recommendation, /optional Teams Rooms dynamic USER-group/);
+      assert.equal(linuxReview.severity, "medium");
+      assert.match(linuxReview.description, /Android is outside.*Linux is included/);
+      assert.match(linuxReview.description, /Unknown platforms are also included/);
+      assert.match(linuxReview.recommendation, /SG-Entra-DUG-CAP-TeamsRoomDevices \(excluded\).*Unsupported platforms/);
+      assert.match(linuxReview.recommendation, /beyond device-code flow/);
+      const renderedReview = text(renderToString(React.createElement(IssueFix, {
+        description: linuxReview.description,
+        recommendation: linuxReview.recommendation,
+      })));
+      assert.match(renderedReview, /SG-Entra-DUG-CAP-TeamsRoomDevices/);
+      assert.match(renderedReview, /Linux is included/);
+      const linuxDirect = { ...linuxBlock, conditions: { ...linuxBlock.conditions, platforms: { includePlatforms: ["linux"], excludePlatforms: [] } } };
+      assert.match(analyze([device, linuxDirect], teamsObjects)[1].description, /Linux is included/);
+      const excludedBoth = { ...linuxBlock, conditions: { ...linuxBlock.conditions, users: { ...linuxBlock.conditions.users, excludeGroups: ["excluded"] } } };
+      assert.equal(analyze([device, excludedBoth], teamsObjects).length, 1);
+      const otherDynamic = analyze([device, linuxBlock], [{ id: "excluded", displayName: "Sales", groupTypes: ["DynamicMembership"], membershipRule: '(user.department -eq "Sales")' }]);
+      assert.equal(otherDynamic[1].severity, "info");
+      assert.doesNotMatch(otherDynamic[1].recommendation, /consider excluding the verified Teams account group/);
 
       const transferOnly = { ...device, conditions: { ...device.conditions, authenticationFlows: { transferMethods: "authenticationTransfer" } } };
       assert.equal(analyze([transferOnly, platform], objects).length, 0);

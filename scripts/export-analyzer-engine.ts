@@ -161,7 +161,7 @@ const parts = [
   "- Normalize supported offline inputs with `buildTenantContextFromOfflineExport`; use the complete `TenantContext` contract below.",
   "- `analyzeAllPolicies` returns policy findings, documented exclusions and tenant summary; it is not the entire dashboard pipeline.",
   "- Run CIS, template, persona, baseline, location and Zero Trust entry points separately as needed; preserve their distinct outputs.",
-  "- Query the shared history catalogue with `searchConditionalAccessHistory`; its recalled years and supplied status notes never affect policy grading.",
+  "- Query the shared history catalogue with `searchConditionalAccessHistory`; distinguish recalled years from sourced documentation dates, neither of which necessarily establishes a feature release date. History never affects policy grading.",
   "- `calculateCompositeScore` combines CIS (50), templates (25), and configuration quality (25). Info does not incur configuration deductions.",
   "- Preserve `kind: coverage`, documentation URLs, unknown/unavailable, incomplete scans, report-only and not-applicable results.",
   "- Critical missing-principal impact requires a recorded CA block; High is supported potential impact, not an enforced denial.",

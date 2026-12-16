@@ -21,6 +21,7 @@
 
 import { ConditionalAccessPolicy, TenantContext } from "./graph-client";
 import { policyUsesPhishingResistant } from "./phishing-resistant";
+import { hasAgentContext } from "./policy-scope";
 import {
   Persona,
   PersonaControl,
@@ -378,10 +379,10 @@ export function analyzePersonaCoverage(
     for (const control of meta.expectedControls) {
       const detector = CONTROL_DETECTORS[control];
       const enabledHits = assigned
-        .filter((p) => isEnabled(p) && detector(p, context))
+        .filter((p) => isEnabled(p) && !hasAgentContext(p) && detector(p, context))
         .map((p) => ({ id: p.id, displayName: p.displayName }));
       const reportOnlyHits = assigned
-        .filter((p) => isReportOnly(p) && detector(p, context))
+        .filter((p) => isReportOnly(p) && !hasAgentContext(p) && detector(p, context))
         .map((p) => ({ id: p.id, displayName: p.displayName }));
 
       let status: ControlStatus;

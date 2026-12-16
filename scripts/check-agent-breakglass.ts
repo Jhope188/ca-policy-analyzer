@@ -7,6 +7,10 @@ import { inferLicensesFromSubscribedSkus, isLicensed } from "../src/lib/graph-cl
 import { buildTenantContextFromOfflineExport } from "../src/lib/offline-import";
 import { analyzePersonaCoverage } from "../src/lib/persona-coverage";
 import { buildZeroTrustScorecard } from "../src/lib/zero-trust-scorecard";
+import { policyTargetsUsers, targetsAgentIdentities } from "../src/lib/policy-scope";
+import { searchConditionalAccessHistory } from "../src/data/conditional-access-history";
+import { CIS_CONTROLS } from "../src/data/cis-benchmarks";
+import { analyzeTemplates } from "../src/lib/template-matcher";
 import type {
   ConditionalAccessPolicy,
   TenantContext,
@@ -99,6 +103,60 @@ const userPolicy = policy("users", {
 });
 
 const checks: Array<[string, () => void]> = [
+  [
+    "agent-context user policies retain selectors without assuming coverage or workload scope",
+    () => {
+      const sourcePolicy = policy("assistive", {
+        agentIdRiskLevels: "high",
+        agentContext: { includeAgentContexts: ["allAgentAssistedFlows"], excludeAgentContexts: [] },
+      });
+      sourcePolicy.grantControls!.builtInControls = ["block"];
+      const imported = buildTenantContextFromOfflineExport({
+        policies: [sourcePolicy],
+        licenses: { hasEntraIdP1: true, hasEntraIdP2: true, hasIntunePlan1: false, hasWorkloadIdPremium: false, hasAgent365: true },
+      });
+      const p = imported.policies[0];
+      assert.deepEqual(p.conditions.agentContext, sourcePolicy.conditions.agentContext);
+      assert.equal(policyTargetsUsers(p), true);
+      assert.equal(targetsAgentIdentities(p), false);
+      const result = analyzeAllPolicies(imported);
+      const review = result.findings.find((finding) => finding.title === "Assistive agents: Review agent-context policy");
+      assert.equal(review?.severity, "info");
+      assert.match(review?.description ?? "", /enabled.*allAgentAssistedFlows.*high.*not proof/i);
+      assert.match(review?.recommendation ?? "", /WAM.*browser SSO/i);
+      assert.ok(!result.findings.some((finding) => finding.policyId === p.id && /break.glass|Agent 365 license requirement/i.test(finding.title)));
+      const mfaCoverage = result.findings.find((finding) => finding.category === "MFA Coverage");
+      assert.ok(mfaCoverage, "agent-context scope cannot prove broad user MFA coverage");
+      const mfaPolicy = { ...p, grantControls: { ...p.grantControls!, builtInControls: ["mfa"] } };
+      const mfaContext = { ...imported, policies: [mfaPolicy] };
+      const cisMfa = CIS_CONTROLS.find((control) => control.id === "5.2.2.2");
+      assert.equal(cisMfa?.check([mfaPolicy], mfaContext).status, "fail");
+      const coverage = analyzePersonaCoverage(mfaContext);
+      assert.ok(!coverage.rows.flatMap((persona) => persona.controls)
+        .some((control) => control.control === "require-mfa" && control.status === "present"));
+      assert.ok(!analyzeTemplates(mfaContext).matches.some((match) =>
+        match.matchingPolicies.some((candidate) => candidate.policy.id === p.id)));
+      const disabled = { ...p, state: "disabled" as const };
+      assert.ok(!analyzeAllPolicies({ ...imported, policies: [disabled] }).findings.some((finding) => finding.title === review?.title));
+      const report = { ...p, state: "enabledForReportingButNotEnforced" as const };
+      assert.match(analyzeAllPolicies({ ...imported, policies: [report] }).findings.find((finding) => finding.title === review?.title)?.description ?? "", /report-only/);
+      const explicitAgent = { ...p, conditions: { ...p.conditions, clientApplications: agentPolicy.conditions.clientApplications } };
+      assert.equal(targetsAgentIdentities(explicitAgent), true);
+      assert.equal(policyTargetsUsers(explicitAgent), false);
+      const noContext = { ...p, conditions: { ...p.conditions, agentContext: undefined } };
+      const missing = analyzeAllPolicies({ ...imported, policies: [noContext] }).findings;
+      assert.match(missing.find((finding) => finding.title === "Assistive-agent protection: coverage unverified")?.description ?? "", /does not prove.*absent/i);
+    },
+  ],
+  [
+    "assistive-agent history records documentation evidence rather than inventing a launch date",
+    () => {
+      const entry = searchConditionalAccessHistory("assistive agent").entries[0];
+      assert.equal(entry.evidenceDate, "2026-12-15");
+      assert.match(entry.dateMeaning ?? "", /not a verified feature release date/i);
+      assert.match(entry.sourceUrl ?? "", /learn\.microsoft\.com/);
+    },
+  ],
   [
     "all supported agent scopes skip break-glass recommendations and scorecard penalties",
     () => {

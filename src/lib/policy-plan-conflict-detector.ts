@@ -99,6 +99,7 @@ function effectiveRuleConditions(
     devices: own?.devices ?? shared?.devices,
     clientApplications: own?.clientApplications ?? shared?.clientApplications,
     agentIdRiskLevels: own?.agentIdRiskLevels ?? shared?.agentIdRiskLevels,
+    agentContext: own?.agentContext ?? shared?.agentContext,
     insiderRiskLevels: own?.insiderRiskLevels ?? shared?.insiderRiskLevels,
     authenticationFlows: own?.authenticationFlows ?? shared?.authenticationFlows,
   };

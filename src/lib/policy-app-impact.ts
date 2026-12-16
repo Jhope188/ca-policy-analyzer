@@ -137,6 +137,9 @@ function collectGates(
   if (c.agentIdRiskLevels) {
     gates.push(`Agent identity risk must be: ${c.agentIdRiskLevels}`);
   }
+  if (c.agentContext && (c.agentContext.includeAgentContexts.length || c.agentContext.excludeAgentContexts.length)) {
+    gates.push("Agent context condition is configured; applicability to this sign-in is unverified");
+  }
 
   return gates;
 }

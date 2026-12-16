@@ -11,7 +11,7 @@
 
 import { isLicensed, targetsDeviceCodeFlow, type ConditionalAccessPolicy, type AuthenticationStrengthPolicy, type EamTenantState, type TenantContext } from "@/lib/graph-client";
 import { targetsAccountRecovery } from "@/lib/user-actions";
-import { policyTargetsUsers, targetsAgentIdentities } from "@/lib/policy-scope";
+import { hasAgentContext, policyTargetsUsers, targetsAgentIdentities } from "@/lib/policy-scope";
 import { ALL_INTERNET_GSA_APP_ID } from "./first-party-apps";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -321,6 +321,31 @@ export const DOCUMENTED_EXCLUSIONS: DocumentedExclusion[] = [
     remediation: "Review agreement settings, effective scope and interactive acceptance with an approved pilot. " +
       "Keep service-account and per-device/B2B exclusions targeted and evidence-based. " +
       "Do not delete/recreate agreements automatically: deletion removes acceptance records. Refer to the ToU guide for operational limits.",
+  },
+  {
+    id: "assistive-agent-context-review",
+    title: "Assistive agents: Review agent-context policy",
+    appliesWhen: "An active user policy contains a beta agent-context selector",
+    requirement: "Assistive agents use a human user's delegated identity. Agent-context values and effective coverage require verification.",
+    detect: (policy) => {
+      if (!isActivePolicy(policy) || !hasAgentContext(policy) || !policyTargetsUsers(policy)) return null;
+      const agent = policy.conditions.agentContext;
+      const risk = policy.conditions.agentIdRiskLevels;
+      return {
+        detail:
+          `This ${policy.state === "enabled" ? "enabled" : "report-only"} user policy contains agent-context selectors ` +
+          `(include: ${agent?.includeAgentContexts?.join(", ") || "none"}; exclude: ${agent?.excludeAgentContexts?.join(", ") || "none"}). ` +
+          `Agent identity risk: ${risk || "not present in collected policy"}; block grant: ${hasBlockGrant(policy) ? "configured" : "not configured"}. ` +
+          "The beta schema does not document these selector values; this is not proof of assistive-agent targeting, licensing, or effective coverage.",
+      };
+    },
+    severity: "info",
+    docUrl: "https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-assistive-agents",
+    remediation:
+      "Confirm the assistive-agent setting and intended human users and resources in Entra. Microsoft's example blocks high agent risk; " +
+      "test in report-only, verify Agent 365/P1 and risk-based P2 prerequisites, and retain user policies. " +
+      "For local Windows agents, verify Agent ID, process association and WAM. Device-code and browser SSO lack agent context; " +
+      "blocking device code is separate and does not resolve browser SSO.",
   },
   {
     id: "agent365-license-missing",
@@ -896,7 +921,7 @@ export const DOCUMENTED_EXCLUSIONS: DocumentedExclusion[] = [
       "to prevent lockout due to policy misconfiguration. At least 2 break-glass accounts should be excluded.",
     detect: (policy) => {
       if (!isActivePolicy(policy)) return null;
-      if (!policyTargetsUsers(policy)) return null;
+      if (!policyTargetsUsers(policy) || hasAgentContext(policy)) return null;
       if (!targetsAllUsers(policy)) return null;
       // Only check for enforcement policies, not permissive ones
       if (

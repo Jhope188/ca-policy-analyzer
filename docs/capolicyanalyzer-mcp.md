@@ -108,7 +108,7 @@ from macOS; Windows instructions follow documented schemas and `cmd /c`.
 ## Publish and archive
 
 1. Update the shared engine, evidence-based tests, Microsoft sources and docs.
-2. Version application/engine and MCP independently: website engine 2.1.1;
+2. Version application/engine and MCP independently: website engine 2.2.0;
    published MCP 1.2.0 bundles engine 2.1.0.
    For the engine, use the middle component for new policy guidance/major policy
    changes and the final component for minor adjustments. MCP versions follow

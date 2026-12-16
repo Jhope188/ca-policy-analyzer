@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-16
+
+### Added
+- Add assistive-agent Conditional Access guidance and a sourced documentation-history entry, without assuming the documentation date is the feature release date.
+
+### Fixed
+- Improve Teams device-code exception findings with dynamic-group metadata and cross-policy Android, Linux and unknown-platform scope. Incomplete evidence remains unverified. This website release does not update MCP 1.2.0.
+
 ## [2.1.1] - 2026-12-15
 
 ### Fixed

@@ -15,7 +15,7 @@ Relative source links use this document's docs/ location. Embedded sources make 
 - Normalize supported offline inputs with `buildTenantContextFromOfflineExport`; use the complete `TenantContext` contract below.
 - `analyzeAllPolicies` returns policy findings, documented exclusions and tenant summary; it is not the entire dashboard pipeline.
 - Run CIS, template, persona, baseline, location and Zero Trust entry points separately as needed; preserve their distinct outputs.
-- Query the shared history catalogue with `searchConditionalAccessHistory`; its recalled years and supplied status notes never affect policy grading.
+- Query the shared history catalogue with `searchConditionalAccessHistory`; distinguish recalled years from sourced documentation dates, neither of which necessarily establishes a feature release date. History never affects policy grading.
 - `calculateCompositeScore` combines CIS (50), templates (25), and configuration quality (25). Info does not incur configuration deductions.
 - Preserve `kind: coverage`, documentation URLs, unknown/unavailable, incomplete scans, report-only and not-applicable results.
 - Critical missing-principal impact requires a recorded CA block; High is supported potential impact, not an enforced denial.
@@ -29,7 +29,7 @@ Relative source links use this document's docs/ location. Embedded sources make 
 
 ## Source manifest
 
-**34 transitive first-party modules**, **47 documented rules**, **23 CIS/supplementary controls**, **53 policy templates**.
+**34 transitive first-party modules**, **48 documented rules**, **23 CIS/supplementary controls**, **53 policy templates**.
 
 | Path | UTF-8 bytes | SHA-256 |
 | --- | ---: | --- |
@@ -39,43 +39,43 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [docs/conditional-access-terms-of-use-source.md](../docs/conditional-access-terms-of-use-source.md) | 12233 | `625ad0156ac8aa022b939341b48d487daf390ea976d5e9dba511496c0e4502f5` |
 | [docs/conditional-access-terms-of-use.md](../docs/conditional-access-terms-of-use.md) | 9482 | `f93088ef3b51c8a7d0cc9b14bc26f68b4afbce2172e3b08c731014e10b8e1acb` |
 | [docs/conditional-access-timeline-source.md](../docs/conditional-access-timeline-source.md) | 10136 | `09a8ebc6cc19185fbc63b1c6d4e65f67a5ebb79fe9c7c8601d3d800b096e6e70` |
-| [docs/conditional-access-timeline.md](../docs/conditional-access-timeline.md) | 2199 | `60e9fb6ab01e9842e31212daf048d519f656023afb6e6b39e07546b61ba9274c` |
-| [package.json](../package.json) | 1707 | `53794954d120a1a8c7d4f8a7db4a274ddda0d3a896de52e9445060469d951824` |
-| [scripts/export-analyzer-engine.ts](../scripts/export-analyzer-engine.ts) | 13393 | `9f5a41100e5a1561f7d55037d8e50e180002fe5d0da9a75d4b6ca663a27f4295` |
+| [docs/conditional-access-timeline.md](../docs/conditional-access-timeline.md) | 2705 | `3bfa319e28724b32981ef9e853bd998cc07aaaa48a119055f1e4d68e07e99517` |
+| [package.json](../package.json) | 1707 | `f36e8c34b0c8711b672e0a4f76b5a1c3d5787522e423ecf1b70710c47815f266` |
+| [scripts/export-analyzer-engine.ts](../scripts/export-analyzer-engine.ts) | 13483 | `4e5da2b4065ce12e16ed2e6747b260dbdea45ca7a8f475968576c03f8ef207b1` |
 | [src/data/app-descriptions.ts](../src/data/app-descriptions.ts) | 18820 | `1972052f41156b765b4c5a1d09f72f7ae990a2abdc1d823c3ca48d318c319db6` |
 | [src/data/ca-bypass-database.ts](../src/data/ca-bypass-database.ts) | 20419 | `b465a0d907a2edad5635915820dab96d669554246f56616662821ba14b75e5e0` |
-| [src/data/cis-benchmarks.ts](../src/data/cis-benchmarks.ts) | 91718 | `ad296a98a38f2e5bee94119e9262560c423449dd8853e628f0d8c87e9a6ab4af` |
+| [src/data/cis-benchmarks.ts](../src/data/cis-benchmarks.ts) | 91797 | `a5646eb720ba67ceb270c4473dc2845502f25b5274227a60c112a9597aebdd5f` |
 | [src/data/conditional-access-history.json](../src/data/conditional-access-history.json) | 3249 | `d6f1f13e22cdf42d1ad4cf2c05d94ba00bdfabe102a824411d954b39fcaa0d8f` |
-| [src/data/conditional-access-history.ts](../src/data/conditional-access-history.ts) | 1417 | `4605643a6db318de8314663a5c01df57f2268543b9da474b5d538ce8d246ba1d` |
+| [src/data/conditional-access-history.ts](../src/data/conditional-access-history.ts) | 2000 | `e3ef99802fb049d2e791a5908818d2c22c0cfc0ac8d58940697dd222902a9776` |
 | [src/data/first-party-apps.ts](../src/data/first-party-apps.ts) | 6919 | `dfdb060790aab0c54359df39b40e3c1a845150e0fb06fcfb1ebf79d4c6e330fb` |
 | [src/data/foci-families.ts](../src/data/foci-families.ts) | 12743 | `64c16ffd658351111bb0a8ad228d732e85aee02358a924d6f33f98686895d871` |
-| [src/data/known-exclusions.ts](../src/data/known-exclusions.ts) | 104792 | `b80fdaec6c8f038f629977fed6b8a0ad2cba4f0db0c7380c3b149f1f8c5ff224` |
+| [src/data/known-exclusions.ts](../src/data/known-exclusions.ts) | 106635 | `b45bcde7b81fa4b75126f3332764088f33591c9f5a7b3d3f673cd3cc87930cf2` |
 | [src/data/microsoft-managed-policies.ts](../src/data/microsoft-managed-policies.ts) | 2967 | `cae94ce7ff96455a9cb232f1695d9642045a3d5f54730ee0ad8af229a046b717` |
 | [src/data/policy-templates.ts](../src/data/policy-templates.ts) | 100509 | `8f3ddca54d599a72e6b845a1571ca9d0e103512c406dd2cf788b0397501c75b2` |
 | [src/lib/analysis-export.ts](../src/lib/analysis-export.ts) | 1310 | `2a64cadefb70428d0885db905c2354435e0c4923f85b7914551020cbd0239d81` |
-| [src/lib/analyzer.ts](../src/lib/analyzer.ts) | 187234 | `da9980d6577874539f89ebb8c4d43188e58df9b61b9f15574b60640771808086` |
+| [src/lib/analyzer.ts](../src/lib/analyzer.ts) | 192569 | `4aab6ddbd8f470a32a90ca69b1db30a14e0d203a0aeaddf7b88d673b10fc95b2` |
 | [src/lib/baseline-gap.ts](../src/lib/baseline-gap.ts) | 11179 | `72505885fbdb02496a6fcb82344bbfaa0285f9217051977eee7dcfde05f9c7f4` |
 | [src/lib/condition-labels.ts](../src/lib/condition-labels.ts) | 2865 | `00fc69f66b8077c31d76199eb1cb4c5415c14b9951ef51df7b0a1f938a625f9e` |
 | [src/lib/deployment-plan.ts](../src/lib/deployment-plan.ts) | 18147 | `fa9338ff0bd199c5dcb14e78d5f7ca285768d893d88d8a29e18ba38551d1ab48` |
-| [src/lib/graph-client.ts](../src/lib/graph-client.ts) | 76761 | `2c9a973b98a689eaa6531eabc26db7e48c484f9e475be6a3af28a3185923a5d8` |
+| [src/lib/graph-client.ts](../src/lib/graph-client.ts) | 77070 | `21d44dbfe8ee4f839345a3363e14e6724026e7d7c5ea335e753a35a5907307d0` |
 | [src/lib/location-analyzer.ts](../src/lib/location-analyzer.ts) | 19214 | `8b6535f050d45347a47dd25aa1a405ea5558185b44bbd14c7293165276ef1bc2` |
 | [src/lib/msal-config.ts](../src/lib/msal-config.ts) | 3712 | `4f5006e0ab419514d25b8ec124d3e54ad6cd71653098f7a8278bcb832a031b04` |
-| [src/lib/offline-import.ts](../src/lib/offline-import.ts) | 25610 | `3dc9e9003151a9f3b3b33f00f0347c9981d83aa22f49bcc1137225bc5d749948` |
-| [src/lib/persona-coverage.ts](../src/lib/persona-coverage.ts) | 17049 | `7973baa5b0cfc7de5ba3d036b2fa048aa815249b53918eb72479d0d92f77ac68` |
+| [src/lib/offline-import.ts](../src/lib/offline-import.ts) | 25956 | `cb51e2abf4dccfad92de5bdc08a97aac26b314bd75ae1fc61ded26fe05b34fdd` |
+| [src/lib/persona-coverage.ts](../src/lib/persona-coverage.ts) | 17145 | `a903c35c3cb5f64d3597838c9ac5b79bae22ca85f6af7ee6f523a565a16d0849` |
 | [src/lib/personas.ts](../src/lib/personas.ts) | 14100 | `2a4731bc55cfc72b73d2af74ee64b0421eca7271b4babc38880213d9d76a2a09` |
 | [src/lib/phishing-resistant.ts](../src/lib/phishing-resistant.ts) | 4118 | `1afa391133f429a9aeb3e73ac5583afa7d86c2ae9fcf639b6c9203097b7be79b` |
-| [src/lib/policy-app-impact.ts](../src/lib/policy-app-impact.ts) | 12846 | `0ab82ef782b2fee807fc8c429f77017342ccba5bb7aa229f297871cc4eacc132` |
-| [src/lib/policy-plan-conflict-detector.ts](../src/lib/policy-plan-conflict-detector.ts) | 18366 | `587b4ac7ea6af593277c16335c3308d36c283079c067c98f600a86ec58f44207` |
+| [src/lib/policy-app-impact.ts](../src/lib/policy-app-impact.ts) | 13070 | `fddfd7ae4baa8176406c71316a691bf001aedc1e6848087e1a2cd5fc1dfe0f77` |
+| [src/lib/policy-plan-conflict-detector.ts](../src/lib/policy-plan-conflict-detector.ts) | 18427 | `593a5ce2c3e91f86b0cf4bfefe72f727a7a349193b93ece19243cea5fc2a2c1d` |
 | [src/lib/policy-plan-migration-recommender.ts](../src/lib/policy-plan-migration-recommender.ts) | 55775 | `c33a16de93139771b5bfffda8395ba267e7d67845532495463b311c352b23189` |
 | [src/lib/policy-plan-naming.ts](../src/lib/policy-plan-naming.ts) | 3309 | `ea18efd0989ad91ceed502246ceca36ea542358cfdac3a74d4f3c1aaeffa77cb` |
-| [src/lib/policy-plan-visualizer.ts](../src/lib/policy-plan-visualizer.ts) | 12847 | `dfac7887c2dac347ae93b725d157c422aa79c345ee939e4807319b30d9fe4401` |
-| [src/lib/policy-scope.ts](../src/lib/policy-scope.ts) | 847 | `7a0b6bdca0f1d2328f6db67822a21f77911ad0f685cb7344d757bfe299cf6665` |
+| [src/lib/policy-plan-visualizer.ts](../src/lib/policy-plan-visualizer.ts) | 13198 | `8e31b8d9df388fe65382e50a70fa76b57b3a358402414418c4275ed6e8568bae` |
+| [src/lib/policy-scope.ts](../src/lib/policy-scope.ts) | 1115 | `0f33dc7dbae7632c4ef722105b99b22e668a935aa332e6c3ad4e49e227f7de50` |
 | [src/lib/role-names.ts](../src/lib/role-names.ts) | 5813 | `3eb5ce4ecc460e8d192d1a7eb771cbe22008a2b1af5598316361c20103248ab1` |
 | [src/lib/run-steps.ts](../src/lib/run-steps.ts) | 1839 | `1db8f0de63c32863036a8697cfc2e2682cf1390695d84ab625802aea01e1d160` |
 | [src/lib/signin-app-gap.ts](../src/lib/signin-app-gap.ts) | 24779 | `abd039ce2100a1832c2c346d8b527da0d8c168546072d9a6b2098cde82de537d` |
-| [src/lib/template-matcher.ts](../src/lib/template-matcher.ts) | 25288 | `0d557968a524e84d65c782e7b50efcf8e6879c7e93e891a6fd27a886e81887a1` |
+| [src/lib/template-matcher.ts](../src/lib/template-matcher.ts) | 25372 | `c4ec6376e8a9c113ef46fdcb2c2180bb62b240e8accb10e4cb7378dcded3e7b8` |
 | [src/lib/user-actions.ts](../src/lib/user-actions.ts) | 609 | `b86ab535eaeb7ba59fbb9fb0faf7f6f99ee8c8d1ca5d75b8306bcabca7c285dd` |
-| [src/lib/zero-trust-scorecard.ts](../src/lib/zero-trust-scorecard.ts) | 19463 | `9b6b24c787b5bb73823e9bb2b672df49b9bc358e4ee4179adb2be7839a4e306a` |
+| [src/lib/zero-trust-scorecard.ts](../src/lib/zero-trust-scorecard.ts) | 19783 | `c0c2d8881ba07f24e98047b05eb3e602e4604f6391d8777f02c5c99e535afb1b` |
 | [tsconfig.json](../tsconfig.json) | 670 | `5c51df4c59f4510d8c7dadf07a5c32132228826a3b331da5e286207b4df7ef9c` |
 
 ## External module imports
@@ -115,7 +115,7 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [src/lib/policy-plan-migration-recommender.ts](../src/lib/policy-plan-migration-recommender.ts) | `GroupingMode`, `MigrationStrategy`, `MigrationArchetypeId`, `MigrationArchetype`, `MIGRATION_ARCHETYPES`, `MigrationCandidatePolicy`, `DuplicatePolicyPair`, `RolloutPhase`, `PlanMigrationRecommendation`, `UngroupedPolicy`, `PolicyPlanMigrationReport`, `recommendPolicyPlanMigrations`, `DraftPlanGraphPayload`, `buildDraftPlanGraphPayload` |
 | [src/lib/policy-plan-naming.ts](../src/lib/policy-plan-naming.ts) | `PLAN_DOMAIN`, `detectTenantPrefix`, `toTierToken`, `buildPlanName` |
 | [src/lib/policy-plan-visualizer.ts](../src/lib/policy-plan-visualizer.ts) | `ConditionSetSummary`, `ControlsSummary`, `PlanVisualizerContext`, `summarizeConditionSet`, `buildUserConditionRows`, `summarizeControls`, `PLAN_RULE_STATE_LABEL` |
-| [src/lib/policy-scope.ts](../src/lib/policy-scope.ts) | `targetsAgentIdentities`, `policyTargetsUsers` |
+| [src/lib/policy-scope.ts](../src/lib/policy-scope.ts) | `hasAgentContext`, `targetsAgentIdentities`, `policyTargetsUsers` |
 | [src/lib/role-names.ts](../src/lib/role-names.ts) | `DirectoryObjectLike`, `GuidResolverMaps`, `ROLE_NAME_MAP`, `resolveRoleName`, `resolveRoleList`, `resolveGuid`, `resolveGuidList`, `resolveAppList`, `buildGuidNameMap` |
 | [src/lib/run-steps.ts](../src/lib/run-steps.ts) | `RUN_STEPS`, `liveStepList`, `offlineStepList` |
 | [src/lib/signin-app-gap.ts](../src/lib/signin-app-gap.ts) | `SIGNIN_APP_GAP_CATEGORY`, `SignInAppGapSummary`, `SignInAppGapResult`, `analyzeSignInAppGap`, `buildCreateServicePrincipalsScript` |
@@ -189,6 +189,15 @@ These are live `DOCUMENTED_EXCLUSIONS` metadata. Detection bodies and core non-c
 - **Requirement:** Acceptance requires an interactive sign-in. Report-only does not prompt, and agreement/session/cross-tenant settings affect acceptance.
 - **Source:** https://learn.microsoft.com/en-us/entra/identity/conditional-access/terms-of-use
 - **Remediation:** Review agreement settings, effective scope and interactive acceptance with an approved pilot. Keep service-account and per-device/B2B exclusions targeted and evidence-based. Do not delete/recreate agreements automatically: deletion removes acceptance records. Refer to the ToU guide for operational limits.
+
+### assistive-agent-context-review
+
+- **Title:** Assistive agents: Review agent-context policy
+- **Severity:** info
+- **Applies when:** An active user policy contains a beta agent-context selector
+- **Requirement:** Assistive agents use a human user's delegated identity. Agent-context values and effective coverage require verification.
+- **Source:** https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-assistive-agents
+- **Remediation:** Confirm the assistive-agent setting and intended human users and resources in Entra. Microsoft's example blocks high agent risk; test in report-only, verify Agent 365/P1 and risk-based P2 prerequisites, and retain user policies. For local Windows agents, verify Agent ID, process association and WAM. Device-code and browser SSO lack agent context; blocking device code is separate and does not resolve browser SSO.
 
 ### agent365-license-missing
 
@@ -1624,6 +1633,13 @@ In particular, distinguish a preview/introduction year from GA and retirement.
 Existing approved-client enforcement continues despite its read-only transition.
 Agent licensing still requires the complete prerequisites checked by the engine.
 
+## Assistive-agent protections
+
+Microsoft's [assistive-agent guidance](https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-assistive-agents)
+describes the feature as preview. The [first documentation commit](https://github.com/MicrosoftDocs/entra-docs/commit/56bebdbe25897ea88e01248bc53086bd4af3085d)
+is dated December 15, 2026 UTC. This is a documentation date, **not** a verified preview launch or GA date.
+The history lookup records it separately from the supplied presentation.
+
 ## Shared engine lookup
 
 The catalogue lives in the engine's
@@ -2706,6 +2722,7 @@ export const CA_IMMUNE_RESOURCE_MAP = new Map<string, CAImmuneResource>(
  */
 
 import { ConditionalAccessPolicy, TenantContext, LicenseRequirement, isLicensed } from "@/lib/graph-client";
+import { hasAgentContext } from "@/lib/policy-scope";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -2842,7 +2859,7 @@ export interface CISControlResult {
 
 function getEnabled(policies: ConditionalAccessPolicy[]) {
   return policies.filter(
-    (p) => p.state === "enabled" || p.state === "enabledForReportingButNotEnforced"
+    (p) => !hasAgentContext(p) && (p.state === "enabled" || p.state === "enabledForReportingButNotEnforced")
   );
 }
 
@@ -4628,9 +4645,22 @@ export interface ConditionalAccessHistoryEntry {
   year: number;
   feature: string;
   suppliedStatus: string;
+  sourceUrl?: string;
+  evidenceDate?: string;
+  dateMeaning?: string;
 }
 
-export const CONDITIONAL_ACCESS_HISTORY: readonly ConditionalAccessHistoryEntry[] = history;
+export const CONDITIONAL_ACCESS_HISTORY: readonly ConditionalAccessHistoryEntry[] = [
+  ...history,
+  {
+    year: 2026,
+    feature: "Assistive agent protections for Conditional Access",
+    suppliedStatus: "Preview documented by Microsoft; preview launch and GA dates unverified.",
+    sourceUrl: "https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-assistive-agents",
+    evidenceDate: "2026-12-15",
+    dateMeaning: "Microsoft documentation first committed on this date; not a verified feature release date.",
+  },
+];
 
 export function searchConditionalAccessHistory(query: string, year?: number, limit = 10) {
   if (year !== undefined && (!Number.isInteger(year) || year < 2016 || year > 2026)) {
@@ -4646,8 +4676,8 @@ export function searchConditionalAccessHistory(query: string, year?: number, lim
   return {
     total: matches.length,
     entries: matches.slice(0, limit),
-    source: "CA History: supplied presentation conversion, July 29, 2026. Original attribution is preserved in the source reference.",
-    evidenceBoundary: "Years are speaker recollection, not official release dates. Supplied status notes are separate research; current Microsoft guidance takes precedence. No policy grading is changed.",
+    source: "CA History: supplied presentation conversion, July 29, 2026, plus individually sourced entries where identified.",
+    evidenceBoundary: "Presentation years are speaker recollection, not official release dates. Individually sourced entries explain their evidence date; documentation dates are not launch dates. Current Microsoft guidance takes precedence. No policy grading is changed.",
   };
 }
 ```
@@ -5199,7 +5229,7 @@ export function getFociFamily(appId: string): FociApp[] {
 
 import { isLicensed, targetsDeviceCodeFlow, type ConditionalAccessPolicy, type AuthenticationStrengthPolicy, type EamTenantState, type TenantContext } from "@/lib/graph-client";
 import { targetsAccountRecovery } from "@/lib/user-actions";
-import { policyTargetsUsers, targetsAgentIdentities } from "@/lib/policy-scope";
+import { hasAgentContext, policyTargetsUsers, targetsAgentIdentities } from "@/lib/policy-scope";
 import { ALL_INTERNET_GSA_APP_ID } from "./first-party-apps";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -5509,6 +5539,31 @@ export const DOCUMENTED_EXCLUSIONS: DocumentedExclusion[] = [
     remediation: "Review agreement settings, effective scope and interactive acceptance with an approved pilot. " +
       "Keep service-account and per-device/B2B exclusions targeted and evidence-based. " +
       "Do not delete/recreate agreements automatically: deletion removes acceptance records. Refer to the ToU guide for operational limits.",
+  },
+  {
+    id: "assistive-agent-context-review",
+    title: "Assistive agents: Review agent-context policy",
+    appliesWhen: "An active user policy contains a beta agent-context selector",
+    requirement: "Assistive agents use a human user's delegated identity. Agent-context values and effective coverage require verification.",
+    detect: (policy) => {
+      if (!isActivePolicy(policy) || !hasAgentContext(policy) || !policyTargetsUsers(policy)) return null;
+      const agent = policy.conditions.agentContext;
+      const risk = policy.conditions.agentIdRiskLevels;
+      return {
+        detail:
+          `This ${policy.state === "enabled" ? "enabled" : "report-only"} user policy contains agent-context selectors ` +
+          `(include: ${agent?.includeAgentContexts?.join(", ") || "none"}; exclude: ${agent?.excludeAgentContexts?.join(", ") || "none"}). ` +
+          `Agent identity risk: ${risk || "not present in collected policy"}; block grant: ${hasBlockGrant(policy) ? "configured" : "not configured"}. ` +
+          "The beta schema does not document these selector values; this is not proof of assistive-agent targeting, licensing, or effective coverage.",
+      };
+    },
+    severity: "info",
+    docUrl: "https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-assistive-agents",
+    remediation:
+      "Confirm the assistive-agent setting and intended human users and resources in Entra. Microsoft's example blocks high agent risk; " +
+      "test in report-only, verify Agent 365/P1 and risk-based P2 prerequisites, and retain user policies. " +
+      "For local Windows agents, verify Agent ID, process association and WAM. Device-code and browser SSO lack agent context; " +
+      "blocking device code is separate and does not resolve browser SSO.",
   },
   {
     id: "agent365-license-missing",
@@ -6084,7 +6139,7 @@ export const DOCUMENTED_EXCLUSIONS: DocumentedExclusion[] = [
       "to prevent lockout due to policy misconfiguration. At least 2 break-glass accounts should be excluded.",
     detect: (policy) => {
       if (!isActivePolicy(policy)) return null;
-      if (!policyTargetsUsers(policy)) return null;
+      if (!policyTargetsUsers(policy) || hasAgentContext(policy)) return null;
       if (!targetsAllUsers(policy)) return null;
       // Only check for enforcement policies, not permissive ones
       if (
@@ -9948,7 +10003,7 @@ import { matchesManagedPolicyName } from "@/data/microsoft-managed-policies";
 import { policyUsesPhishingResistant } from "./phishing-resistant";
 import { describeUserAction, targetsAccountRecovery } from "./user-actions";
 import { describeAuthenticationFlows, describeTermsOfUse, summarizeGuestsOrExternalUsers } from "./condition-labels";
-import { policyTargetsUsers } from "./policy-scope";
+import { hasAgentContext, policyTargetsUsers } from "./policy-scope";
 
 // ─── Finding Types ───────────────────────────────────────────────────────────
 
@@ -10126,6 +10181,23 @@ export function analyzeAllPolicies(context: TenantContext): AnalysisResult {
 
   // Tenant-wide checks
   findings.push(...checkTenantWideGaps(context));
+  if ((context.licenses.hasAgent365 === true || context.policies.some((p) => Boolean(p.conditions.agentIdRiskLevels))) &&
+      !context.policies.some((p) => p.state !== "disabled" && hasAgentContext(p))) {
+    findings.push({
+      id: nextFindingId(),
+      policyId: "tenant-wide",
+      policyName: "Tenant-Wide Analysis",
+      severity: "info",
+      category: "Assistive Agents",
+      title: "Assistive-agent protection: coverage unverified",
+      description: "No active standalone policy with agent-context selectors was found in the collected data. " +
+        "Older exports or API responses may omit preview fields, and policy plans are not assessed by this check. " +
+        "This does not prove that assistive-agent protection is absent.",
+      recommendation: "Review the Entra assistive-agent setting and policy plans; consider Microsoft's high-risk block example in report-only. " +
+        "Verify licensing, agent identity, WAM for supported local Windows scenarios, and sign-in evidence before enforcement.",
+      documentationUrl: "https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-assistive-agents",
+    });
+  }
 
   // If tenant-level conditionalAccess settings were populated during graph
   // collection, surface a tenant-wide informational finding describing the
@@ -10190,7 +10262,8 @@ export function analyzeAllPolicies(context: TenantContext): AnalysisResult {
     // the documented-exclusion entry into the main list (it remains visible in
     // the exclusion-findings view).
     if (ef.exclusion.id === "all-resources-exclusion-change") continue;
-    if (ef.exclusion.severity === "critical" || ef.exclusion.severity === "high") {
+    if (ef.exclusion.severity === "critical" || ef.exclusion.severity === "high" ||
+        ef.exclusion.id === "assistive-agent-context-review") {
       const promoted: Finding = {
         id: nextFindingId(),
         policyId: ef.policyId,
@@ -10200,6 +10273,7 @@ export function analyzeAllPolicies(context: TenantContext): AnalysisResult {
         title: ef.exclusion.title,
         description: ef.result.detail,
         recommendation: ef.exclusion.remediation,
+        documentationUrl: ef.exclusion.docUrl,
         relatedIds: ef.result.impactedResources,
       };
       findings.push(promoted);
@@ -11143,7 +11217,29 @@ function checkDeviceCodeTeamsExceptions(policy: ConditionalAccessPolicy, context
     ...policy.conditions.users.includeGroups.map((id) => ({ id, scope: "included" })),
     ...policy.conditions.users.excludeGroups.map((id) => ({ id, scope: "excluded" })),
   ];
-  let recognizedExcludedGroup = false;
+  const describeGroup = (id: string) => {
+    const name = objects.get(id.toLowerCase())?.displayName;
+    return name && name.toLowerCase() !== id.toLowerCase() ? `${name} (${id})` : id;
+  };
+  const isDynamic = (id: string) =>
+    objects.get(id.toLowerCase())?.groupTypes?.some((type) => type.toLowerCase() === "dynamicmembership") ?? false;
+  const isDynamicUser = (id: string) =>
+    isDynamic(id) && /\buser\./i.test(objects.get(id.toLowerCase())?.membershipRule ?? "");
+  const possibleTeamsGroup = (id: string) => {
+    const group = objects.get(id.toLowerCase());
+    if (!isDynamicUser(id) || !group) return false;
+    return isExampleTeamsRoomsRule(group.membershipRule ?? "") ||
+      /teams.*(?:room|device|phone|panel)|(?:room|device|phone|panel).*teams/i.test(group.displayName);
+  };
+  const excludedGroups = policy.conditions.users.excludeGroups;
+  const dynamicUserGroups = excludedGroups.filter(isDynamicUser);
+  const candidateGroups = dynamicUserGroups.filter(possibleTeamsGroup);
+  const groupStatusUnknown = excludedGroups.some((id) => {
+    const group = objects.get(id.toLowerCase());
+    if (!group?.groupTypes) return true;
+    return isDynamic(id) && (typeof group.membershipRule !== "string" ||
+      !/\b(?:user|device)\./i.test(group.membershipRule));
+  });
   const groupDetails = groups.map(({ id, scope }) => {
     const group = objects.get(id.toLowerCase());
     const label = `${group?.displayName ?? id} (${id}, ${scope})`;
@@ -11152,14 +11248,18 @@ function checkDeviceCodeTeamsExceptions(policy: ConditionalAccessPolicy, context
     if (typeof group.membershipRule !== "string") return `${label}: dynamic rule not collected`;
     const userRule = /\buser\./i.test(group.membershipRule);
     const exampleRule = userRule && isExampleTeamsRoomsRule(group.membershipRule);
-    if (scope === "excluded" && exampleRule) recognizedExcludedGroup = true;
     const processing = group.membershipRuleProcessingState ?? "unknown";
     return `${label}: dynamic ${userRule ? "user" : "non-user or unrecognized"} rule, processing ${processing}` +
       (exampleRule ? ", matches the Teams Rooms example" : ", Teams membership not verified");
   });
-  const recommendation = recognizedExcludedGroup
-    ? "Validate the excluded group's actual membership, rule processing, sign-in need, and account permissions; a matching rule does not prove effective exclusions."
-    : "If sign-in evidence shows an exception is needed, an approved, monitored user group can be static or dynamic. " +
+  const missingDynamic = dynamicUserGroups.length === 0 && !groupStatusUnknown;
+  const recommendation = dynamicUserGroups.length > 0
+    ? `Review the excluded dynamic user group${dynamicUserGroups.length === 1 ? "" : "s"} ${dynamicUserGroups.map(describeGroup).join(", ")}. ` +
+      "Confirm which accounts need Teams device-code sign-in, their membership, rule processing and permissions; a name or dynamic rule alone does not prove membership."
+    : groupStatusUnknown
+      ? "Resolve the excluded groups' membership types and rules before deciding whether a dynamic user-group exception is missing. " +
+        "Confirm actual Teams account membership and the need for device-code sign-in."
+      : "If sign-in evidence shows an exception is needed, use an approved, monitored user group; a static group can also be valid. " +
       `An optional Teams Rooms dynamic USER-group starting rule is: ${TEAMS_ROOMS_PLAN_RULE}. ` +
       "Validate assigned plans and every matched account; other Teams device accounts may not match. " +
       "Control who can assign licenses and modify the group, check dynamic-group licensing, and test in report-only.";
@@ -11167,12 +11267,15 @@ function checkDeviceCodeTeamsExceptions(policy: ConditionalAccessPolicy, context
     id: nextFindingId(),
     policyId: policy.id,
     policyName: policy.displayName,
-    severity: "info",
+    severity: missingDynamic ? (policy.state === "enabled" ? "high" : "medium") : "info",
     category: "Device Code and Teams",
-    title: "Device code: review Teams account targeting",
+    title: missingDynamic ? "Device code: no dynamic user group excluded" : "Device code: review Teams account targeting",
     description:
       `This device-code block is ${policy.state === "enabled" ? "enabled" : "report-only"}. ` +
       (groupDetails.length ? `Policy groups: ${groupDetails.join("; ")}. ` : "No groups are explicitly included or excluded. ") +
+      (missingDynamic ? "No excluded group was identified as a dynamic user group. " :
+        groupStatusUnknown ? "Some excluded group metadata is unavailable; a missing dynamic group cannot be confirmed. " : "") +
+      (candidateGroups.length ? `Possible Teams account group${candidateGroups.length === 1 ? "" : "s"}: ${candidateGroups.map(describeGroup).join(", ")}; confirm membership. ` : "") +
       "An included group is targeted, not exempted; exclusions take precedence. " +
       "Group membership, Teams usage, other policy conditions and actual sign-in impact are not established by this check.",
     recommendation,
@@ -11182,10 +11285,13 @@ function checkDeviceCodeTeamsExceptions(policy: ConditionalAccessPolicy, context
 
   for (const platform of context.policies) {
     const platforms = platform.conditions.platforms;
+    const includePlatforms = new Set(platforms?.includePlatforms.map((value) => value.toLowerCase()) ?? []);
+    const excludePlatforms = new Set(platforms?.excludePlatforms.map((value) => value.toLowerCase()) ?? []);
+    const includes = (value: string) => (includePlatforms.has("all") || includePlatforms.has(value)) && !excludePlatforms.has(value);
+    const includesUnknown = includePlatforms.has("all") && !excludePlatforms.has("unknown");
     if (platform.id === policy.id || platform.state === "disabled" ||
         !platform.grantControls?.builtInControls.includes("block") ||
-        !platforms?.includePlatforms.some((value) => value.toLowerCase() === "all") ||
-        platforms.excludePlatforms.some((value) => value.toLowerCase() === "unknown") ||
+        !platforms || (!includes("linux") && !includes("android") && !includesUnknown) ||
         !policyTargetsUsers(platform) ||
         platform.conditions.applications.includeApplications.length === 0) continue;
     const platformGroups = new Set(platform.conditions.users.excludeGroups.map((id) => id.toLowerCase()));
@@ -11194,21 +11300,27 @@ function checkDeviceCodeTeamsExceptions(policy: ConditionalAccessPolicy, context
     const missingUsers = policy.conditions.users.excludeUsers.filter((id) => !platformUsers.has(id.toLowerCase()));
     if (!missingGroups.length && !missingUsers.length) continue;
     const platformList = platforms.excludePlatforms.length ? platforms.excludePlatforms.join(", ") : "none";
+    const missingCandidates = candidateGroups.filter((id) => !platformGroups.has(id.toLowerCase()));
     findings.push({
       id: nextFindingId(),
       policyId: policy.id,
       policyName: policy.displayName,
-      severity: "info",
+      severity: missingCandidates.length && platform.state === "enabled" ? "medium" : "info",
       category: "Device Code and Teams",
       title: "Device code exceptions: review unknown-platform policy",
       description:
-        `The ${platform.state === "enabled" ? "enabled" : "report-only"} policy "${platform.displayName}" (${platform.id}) includes all platforms and excludes: ${platformList}. ` +
-        `It does not explicitly exclude these device-code policy groups: ${missingGroups.join(", ") || "none"}; users: ${missingUsers.join(", ") || "none"}. ` +
-        "An unknown platform is not Android or Linux even when the device runs one of them. Different groups can overlap; " +
+        `The ${platform.state === "enabled" ? "enabled" : "report-only"} policy "${platform.displayName}" (${platform.id}) includes: ${platforms.includePlatforms.join(", ") || "none"}; excludes: ${platformList}. ` +
+        `Android is ${includes("android") ? "included in" : "outside"} and Linux is ${includes("linux") ? "included in" : "outside"} the platform condition. ` +
+        (includesUnknown ? "Unknown platforms are also included; excluding Android or Linux does not exclude unknown. " : "") +
+        `It does not explicitly exclude these device-code policy groups: ${missingGroups.map(describeGroup).join(", ") || "none"}; users: ${missingUsers.map(describeGroup).join(", ") || "none"}. ` +
+        "Different groups can overlap; " +
         "other exclusions and conditions may prevent impact, and these accounts are not necessarily Teams accounts. No blocked sign-in is proven.",
       recommendation:
         "Review actual device-code sign-ins and both policies' complete scope before changing exclusions. If an approved Teams account needs an exception, " +
-        "consider consistent, narrowly scoped account exclusions and compensating controls; the platform-policy exception applies beyond device-code flow. " +
+        (missingCandidates.length
+          ? `consider excluding the verified Teams account group ${missingCandidates.map(describeGroup).join(", ")} from "${platform.displayName}" with compensating controls. `
+          : "consider consistent, narrowly scoped account exclusions and compensating controls. ") +
+        "A platform-policy account exception applies beyond device-code flow. " +
         "Test in report-only and monitor for device-code phishing.",
       documentationUrl: DEVICE_PLATFORMS_DOC_URL,
       relatedIds: [platform.id, ...missingGroups, ...missingUsers],
@@ -12353,7 +12465,7 @@ function identifyBreakGlass(context: TenantContext): BreakGlassCandidate | null 
   const candidates = new Map<string, { count: number; policies: string[]; type: "user" | "group" }>();
 
   for (const p of enabled) {
-    if (!policyTargetsUsers(p)) continue;
+    if (!policyTargetsUsers(p) || hasAgentContext(p)) continue;
     if (!p.conditions.users.includeUsers.includes("All")) continue;
 
     for (const userId of p.conditions.users.excludeUsers) {
@@ -12419,7 +12531,7 @@ function checkBreakGlassPerPolicy(
   // Skip workload-identity-only policies (e.g. agent-identity policies using the
   // `includeUsers: ["None"]` sentinel) - break-glass is a human group and does
   // not apply to them.
-  if (!policyTargetsUsers(policy)) return [];
+  if (!policyTargetsUsers(policy) || hasAgentContext(policy)) return [];
 
   if (excluded) {
     return [
@@ -12566,7 +12678,7 @@ function checkTenantWideGaps(context: TenantContext): Finding[] {
     const users = p.conditions.users;
     const grant = p.grantControls;
     return (
-      policyTargetsUsers(p) &&
+      policyTargetsUsers(p) && !hasAgentContext(p) &&
       users.includeUsers.includes("All") &&
       (grant?.builtInControls.includes("mfa") ||
         grant?.authenticationStrength != null)
@@ -12651,7 +12763,11 @@ function checkTenantWideGaps(context: TenantContext): Finding[] {
   // Count break-glass coverage across ALL policies (not just critical ones)
   const allPolicies = context.policies;
   const totalPolicyCount = allPolicies.length;
-  const userTargetingPolicies = allPolicies.filter(policyTargetsUsers);
+  const userTargetingPolicies = allPolicies.filter((p) => policyTargetsUsers(p) && !hasAgentContext(p));
+  const agentContextPolicyCount = allPolicies.filter((p) => policyTargetsUsers(p) && hasAgentContext(p)).length;
+  const agentContextNote = agentContextPolicyCount
+    ? ` ${agentContextPolicyCount} user-scoped agent-context policy(ies) were not assessed for emergency-access applicability.`
+    : "";
 
   let policiesWithBreakGlass = 0;
   let policiesWithoutBreakGlass = 0;
@@ -12700,7 +12816,7 @@ function checkTenantWideGaps(context: TenantContext): Finding[] {
           `**${breakGlassLabel}:** ${bgDisplayName}\n\n` +
           `**Tenant overview:**\n` +
           `- **Total policies in tenant:** ${totalPolicyCount}\n` +
-          `- **Policies targeting users:** ${userTargetingPolicies.length}\n` +
+          `- **User policies assessed:** ${userTargetingPolicies.length}${agentContextNote}\n` +
           `- **With break-glass excluded:** ${policiesWithBreakGlass} ✓\n` +
           `- **Without break-glass excluded:** ${policiesWithoutBreakGlass} ⚠\n\n` +
           `The ${breakGlassLabel.toLowerCase()} **${bgDisplayName}** was detected by analyzing exclusion patterns across your policies. ` +
@@ -12733,16 +12849,16 @@ function checkTenantWideGaps(context: TenantContext): Finding[] {
         policyName: "Tenant-Wide Analysis",
         severity: "info",
         category: "Break-Glass",
-        title: `${breakGlassLabel} excluded from all ${userTargetingPolicies.length} user-targeting policies ✓ (${totalPolicyCount} total in tenant)`,
+        title: `${breakGlassLabel} excluded from all ${userTargetingPolicies.length} ${agentContextPolicyCount ? "assessed user" : "user-targeting"} policies ✓ (${totalPolicyCount} total in tenant)`,
         description:
           `**${breakGlassLabel}:** ${bgDisplayName}\n\n` +
           `**Tenant overview:**\n` +
           `- **Total policies in tenant:** ${totalPolicyCount}\n` +
-          `- **Policies targeting users:** ${userTargetingPolicies.length}\n` +
+          `- **User policies assessed:** ${userTargetingPolicies.length}${agentContextNote}\n` +
           `- **With break-glass excluded:** ${policiesWithBreakGlass} ✓\n` +
           `- **Without break-glass excluded:** 0\n\n` +
-          `The ${breakGlassLabel.toLowerCase()} **${bgDisplayName}** is correctly excluded from all user-targeting Conditional Access policies. ` +
-          `This ensures emergency access is preserved across your entire tenant.\n\n` +
+          `The ${breakGlassLabel.toLowerCase()} **${bgDisplayName}** is excluded from all assessed user-targeting Conditional Access policies. ` +
+          `Verify emergency access across all applicable policies and sign-in paths.\n\n` +
           `**Break-glass accounts** are cloud-only emergency access accounts with permanent Global Admin privileges that ` +
           `are excluded from all CA policies to prevent administrative lockout.`,
         recommendation:
@@ -12759,7 +12875,7 @@ function checkTenantWideGaps(context: TenantContext): Finding[] {
   } else if (userTargetingPolicies.length > 0) {
     // No break-glass candidate detected at all
     const criticalPolicies = enabled.filter(p => {
-      if (!policyTargetsUsers(p)) return false;
+      if (!policyTargetsUsers(p) || hasAgentContext(p)) return false;
       const targetsAllUsers = p.conditions.users.includeUsers.includes("All");
       if (!targetsAllUsers) return false;
       const grant = p.grantControls;
@@ -13483,6 +13599,9 @@ function buildVisualization(
   }
   const authFlows = describeAuthenticationFlows(policy.conditions.authenticationFlows);
   if (authFlows) conditions.push(authFlows);
+  if (hasAgentContext(policy)) {
+    conditions.push(`Agent context: include ${policy.conditions.agentContext?.includeAgentContexts?.join(", ") || "none"}; exclude ${policy.conditions.agentContext?.excludeAgentContexts?.join(", ") || "none"} (preview values unverified)`);
+  }
 
   // Grant controls
   const grantControls: string[] = [];
@@ -14597,6 +14716,11 @@ export interface ConditionalAccessPolicy {
     };
     /** Agent identity risk levels (Preview) - separate from signInRiskLevels */
     agentIdRiskLevels?: string;
+    /** Beta agent-context selectors; Graph has not documented their values. */
+    agentContext?: {
+      includeAgentContexts: string[];
+      excludeAgentContexts: string[];
+    };
     insiderRiskLevels?: string;
     authenticationFlows?: {
       transferMethods?: string;
@@ -16283,6 +16407,7 @@ function normalizePolicy(p: any): ConditionalAccessPolicy {
       devices: (cond as Record<string, unknown>).devices as ConditionalAccessPolicy["conditions"]["devices"],
       clientApplications: (cond as Record<string, unknown>).clientApplications as ConditionalAccessPolicy["conditions"]["clientApplications"],
       agentIdRiskLevels: (cond as Record<string, unknown>).agentIdRiskLevels as string | undefined,
+      agentContext: (cond as Record<string, unknown>).agentContext as ConditionalAccessPolicy["conditions"]["agentContext"],
       insiderRiskLevels: (cond as Record<string, unknown>).insiderRiskLevels as string | undefined,
       authenticationFlows: (cond as Record<string, unknown>).authenticationFlows as ConditionalAccessPolicy["conditions"]["authenticationFlows"],
     },
@@ -17158,6 +17283,7 @@ function normalizePolicy(input: unknown): ConditionalAccessPolicy | null {
   const locations = toRecord(conditions.locations);
   const clientApplications = toRecord(conditions.clientApplications);
   const authenticationFlows = toRecord(conditions.authenticationFlows);
+  const agentContext = toRecord(conditions.agentContext);
   const grantControls = toRecord(raw.grantControls);
   const sessionControls = toRecord(raw.sessionControls);
 
@@ -17263,6 +17389,13 @@ function normalizePolicy(input: unknown): ConditionalAccessPolicy | null {
       agentIdRiskLevels:
         typeof conditions.agentIdRiskLevels === "string"
           ? conditions.agentIdRiskLevels
+          : undefined,
+      agentContext:
+        Object.keys(agentContext).length > 0
+          ? {
+              includeAgentContexts: asStringArray(agentContext.includeAgentContexts),
+              excludeAgentContexts: asStringArray(agentContext.excludeAgentContexts),
+            }
           : undefined,
       authenticationFlows:
         Object.keys(authenticationFlows).length > 0
@@ -17674,6 +17807,7 @@ export function buildTenantContextFromOfflineExport(
 
 import { ConditionalAccessPolicy, TenantContext } from "./graph-client";
 import { policyUsesPhishingResistant } from "./phishing-resistant";
+import { hasAgentContext } from "./policy-scope";
 import {
   Persona,
   PersonaControl,
@@ -18031,10 +18165,10 @@ export function analyzePersonaCoverage(
     for (const control of meta.expectedControls) {
       const detector = CONTROL_DETECTORS[control];
       const enabledHits = assigned
-        .filter((p) => isEnabled(p) && detector(p, context))
+        .filter((p) => isEnabled(p) && !hasAgentContext(p) && detector(p, context))
         .map((p) => ({ id: p.id, displayName: p.displayName }));
       const reportOnlyHits = assigned
-        .filter((p) => isReportOnly(p) && detector(p, context))
+        .filter((p) => isReportOnly(p) && !hasAgentContext(p) && detector(p, context))
         .map((p) => ({ id: p.id, displayName: p.displayName }));
 
       let status: ControlStatus;
@@ -18771,6 +18905,9 @@ function collectGates(
   if (c.agentIdRiskLevels) {
     gates.push(`Agent identity risk must be: ${c.agentIdRiskLevels}`);
   }
+  if (c.agentContext && (c.agentContext.includeAgentContexts.length || c.agentContext.excludeAgentContexts.length)) {
+    gates.push("Agent context condition is configured; applicability to this sign-in is unverified");
+  }
 
   return gates;
 }
@@ -19086,6 +19223,7 @@ function effectiveRuleConditions(
     devices: own?.devices ?? shared?.devices,
     clientApplications: own?.clientApplications ?? shared?.clientApplications,
     agentIdRiskLevels: own?.agentIdRiskLevels ?? shared?.agentIdRiskLevels,
+    agentContext: own?.agentContext ?? shared?.agentContext,
     insiderRiskLevels: own?.insiderRiskLevels ?? shared?.insiderRiskLevels,
     authenticationFlows: own?.authenticationFlows ?? shared?.authenticationFlows,
   };
@@ -20869,6 +21007,9 @@ export function summarizeConditionSet(
   if (conditions.agentIdRiskLevels) {
     conditionList.push(`Agent risk: ${conditions.agentIdRiskLevels}`);
   }
+  if (conditions.agentContext?.includeAgentContexts?.length || conditions.agentContext?.excludeAgentContexts?.length) {
+    conditionList.push(`Agent context: include ${conditions.agentContext.includeAgentContexts?.join(", ") || "none"}; exclude ${conditions.agentContext.excludeAgentContexts?.join(", ") || "none"} (preview values unverified)`);
+  }
   const authFlows = describeAuthenticationFlows(conditions.authenticationFlows);
   if (authFlows) conditionList.push(authFlows);
 
@@ -20966,12 +21107,17 @@ export const PLAN_RULE_STATE_LABEL: Record<string, string> = {
 ```typescript
 import type { ConditionalAccessPolicy } from "./graph-client";
 
+export function hasAgentContext(policy: ConditionalAccessPolicy): boolean {
+  const context = policy.conditions.agentContext;
+  return Boolean(context && (context.includeAgentContexts?.length || context.excludeAgentContexts?.length));
+}
+
 export function targetsAgentIdentities(policy: ConditionalAccessPolicy): boolean {
   const conditions = policy.conditions;
   const clientApplications = conditions.clientApplications;
 
   return Boolean(
-    conditions.agentIdRiskLevels ||
+    (conditions.agentIdRiskLevels && !hasAgentContext(policy)) ||
       clientApplications?.includeAgentIdServicePrincipals?.length ||
       clientApplications?.agentIdServicePrincipalFilter
   );
@@ -21832,6 +21978,7 @@ import {
  ADMIN_ROLE_IDS,
 } from "@/data/policy-templates";
 import { ROLE_NAME_MAP } from "@/lib/role-names";
+import { hasAgentContext } from "@/lib/policy-scope";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -22256,10 +22403,10 @@ export function analyzeTemplates(
  context: TenantContext,
  customTemplates?: PolicyTemplate[]
 ): TemplateAnalysisResult {
- const activePolicies = context.policies.filter(
+ const allPolicies = context.policies.filter((p) => !hasAgentContext(p));
+ const activePolicies = allPolicies.filter(
  (p) => p.state !== "disabled"
  );
- const allPolicies = context.policies;
 
  const templates = customTemplates ?? POLICY_TEMPLATES;
 
@@ -22543,7 +22690,7 @@ import { AnalysisResult, Finding, Severity } from "./analyzer";
 import { PersonaCoverageResult } from "./persona-coverage";
 import { TenantContext, ConditionalAccessPolicy } from "./graph-client";
 import { policyUsesPhishingResistant } from "./phishing-resistant";
-import { policyTargetsUsers } from "./policy-scope";
+import { hasAgentContext, policyTargetsUsers } from "./policy-scope";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -22793,7 +22940,8 @@ function buildLeastPrivilege(
     f.category.toLowerCase().includes("break-glass") ||
     /break.?glass|emergency access/i.test(f.title)
   );
-  const hasUserPolicies = context.policies.some(policyTargetsUsers);
+  const hasUserPolicies = context.policies.some((policy) => policyTargetsUsers(policy) && !hasAgentContext(policy));
+  const hasAgentContextUsers = context.policies.some((policy) => policyTargetsUsers(policy) && hasAgentContext(policy));
   const bgScore = hasUserPolicies ? (bgEvidence ? 100 : 50) : -1;
 
   // Signal 5: FOCI / token-sharing exclusion findings. Inverse score.
@@ -22847,7 +22995,9 @@ function buildLeastPrivilege(
       score: bgScore,
       weight: 2,
       evidence: !hasUserPolicies
-        ? "Not applicable: no human-user-targeting policies; human break-glass exclusions do not apply to agent or workload identities."
+        ? hasAgentContextUsers
+          ? "Not evaluated: agent-context user-policy emergency access applicability is unverified."
+          : "Not applicable: no human-user-targeting policies; human break-glass exclusions do not apply to agent or workload identities."
         : bgEvidence
           ? "Break-glass account detected and annotated across policies."
           : "No break-glass account identified - verify emergency access design.",
@@ -23014,7 +23164,7 @@ export function buildZeroTrustScorecard(
 ```json
 {
   "name": "ca-policy-analyzer",
-  "version": "2.1.1",
+  "version": "2.2.0",
   "private": true,
   "workspaces": [
     "packages/mcp"
@@ -23263,7 +23413,7 @@ const parts = [
   "- Normalize supported offline inputs with `buildTenantContextFromOfflineExport`; use the complete `TenantContext` contract below.",
   "- `analyzeAllPolicies` returns policy findings, documented exclusions and tenant summary; it is not the entire dashboard pipeline.",
   "- Run CIS, template, persona, baseline, location and Zero Trust entry points separately as needed; preserve their distinct outputs.",
-  "- Query the shared history catalogue with `searchConditionalAccessHistory`; its recalled years and supplied status notes never affect policy grading.",
+  "- Query the shared history catalogue with `searchConditionalAccessHistory`; distinguish recalled years from sourced documentation dates, neither of which necessarily establishes a feature release date. History never affects policy grading.",
   "- `calculateCompositeScore` combines CIS (50), templates (25), and configuration quality (25). Info does not incur configuration deductions.",
   "- Preserve `kind: coverage`, documentation URLs, unknown/unavailable, incomplete scans, report-only and not-applicable results.",
   "- Critical missing-principal impact requires a recorded CA block; High is supported potential impact, not an enforced denial.",

@@ -36,7 +36,7 @@ import { matchesManagedPolicyName } from "@/data/microsoft-managed-policies";
 import { policyUsesPhishingResistant } from "./phishing-resistant";
 import { describeUserAction, targetsAccountRecovery } from "./user-actions";
 import { describeAuthenticationFlows, describeTermsOfUse, summarizeGuestsOrExternalUsers } from "./condition-labels";
-import { policyTargetsUsers } from "./policy-scope";
+import { hasAgentContext, policyTargetsUsers } from "./policy-scope";
 
 // ─── Finding Types ───────────────────────────────────────────────────────────
 
@@ -214,6 +214,23 @@ export function analyzeAllPolicies(context: TenantContext): AnalysisResult {
 
   // Tenant-wide checks
   findings.push(...checkTenantWideGaps(context));
+  if ((context.licenses.hasAgent365 === true || context.policies.some((p) => Boolean(p.conditions.agentIdRiskLevels))) &&
+      !context.policies.some((p) => p.state !== "disabled" && hasAgentContext(p))) {
+    findings.push({
+      id: nextFindingId(),
+      policyId: "tenant-wide",
+      policyName: "Tenant-Wide Analysis",
+      severity: "info",
+      category: "Assistive Agents",
+      title: "Assistive-agent protection: coverage unverified",
+      description: "No active standalone policy with agent-context selectors was found in the collected data. " +
+        "Older exports or API responses may omit preview fields, and policy plans are not assessed by this check. " +
+        "This does not prove that assistive-agent protection is absent.",
+      recommendation: "Review the Entra assistive-agent setting and policy plans; consider Microsoft's high-risk block example in report-only. " +
+        "Verify licensing, agent identity, WAM for supported local Windows scenarios, and sign-in evidence before enforcement.",
+      documentationUrl: "https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-assistive-agents",
+    });
+  }
 
   // If tenant-level conditionalAccess settings were populated during graph
   // collection, surface a tenant-wide informational finding describing the
@@ -278,7 +295,8 @@ export function analyzeAllPolicies(context: TenantContext): AnalysisResult {
     // the documented-exclusion entry into the main list (it remains visible in
     // the exclusion-findings view).
     if (ef.exclusion.id === "all-resources-exclusion-change") continue;
-    if (ef.exclusion.severity === "critical" || ef.exclusion.severity === "high") {
+    if (ef.exclusion.severity === "critical" || ef.exclusion.severity === "high" ||
+        ef.exclusion.id === "assistive-agent-context-review") {
       const promoted: Finding = {
         id: nextFindingId(),
         policyId: ef.policyId,
@@ -288,6 +306,7 @@ export function analyzeAllPolicies(context: TenantContext): AnalysisResult {
         title: ef.exclusion.title,
         description: ef.result.detail,
         recommendation: ef.exclusion.remediation,
+        documentationUrl: ef.exclusion.docUrl,
         relatedIds: ef.result.impactedResources,
       };
       findings.push(promoted);
@@ -1231,7 +1250,29 @@ function checkDeviceCodeTeamsExceptions(policy: ConditionalAccessPolicy, context
     ...policy.conditions.users.includeGroups.map((id) => ({ id, scope: "included" })),
     ...policy.conditions.users.excludeGroups.map((id) => ({ id, scope: "excluded" })),
   ];
-  let recognizedExcludedGroup = false;
+  const describeGroup = (id: string) => {
+    const name = objects.get(id.toLowerCase())?.displayName;
+    return name && name.toLowerCase() !== id.toLowerCase() ? `${name} (${id})` : id;
+  };
+  const isDynamic = (id: string) =>
+    objects.get(id.toLowerCase())?.groupTypes?.some((type) => type.toLowerCase() === "dynamicmembership") ?? false;
+  const isDynamicUser = (id: string) =>
+    isDynamic(id) && /\buser\./i.test(objects.get(id.toLowerCase())?.membershipRule ?? "");
+  const possibleTeamsGroup = (id: string) => {
+    const group = objects.get(id.toLowerCase());
+    if (!isDynamicUser(id) || !group) return false;
+    return isExampleTeamsRoomsRule(group.membershipRule ?? "") ||
+      /teams.*(?:room|device|phone|panel)|(?:room|device|phone|panel).*teams/i.test(group.displayName);
+  };
+  const excludedGroups = policy.conditions.users.excludeGroups;
+  const dynamicUserGroups = excludedGroups.filter(isDynamicUser);
+  const candidateGroups = dynamicUserGroups.filter(possibleTeamsGroup);
+  const groupStatusUnknown = excludedGroups.some((id) => {
+    const group = objects.get(id.toLowerCase());
+    if (!group?.groupTypes) return true;
+    return isDynamic(id) && (typeof group.membershipRule !== "string" ||
+      !/\b(?:user|device)\./i.test(group.membershipRule));
+  });
   const groupDetails = groups.map(({ id, scope }) => {
     const group = objects.get(id.toLowerCase());
     const label = `${group?.displayName ?? id} (${id}, ${scope})`;
@@ -1240,14 +1281,18 @@ function checkDeviceCodeTeamsExceptions(policy: ConditionalAccessPolicy, context
     if (typeof group.membershipRule !== "string") return `${label}: dynamic rule not collected`;
     const userRule = /\buser\./i.test(group.membershipRule);
     const exampleRule = userRule && isExampleTeamsRoomsRule(group.membershipRule);
-    if (scope === "excluded" && exampleRule) recognizedExcludedGroup = true;
     const processing = group.membershipRuleProcessingState ?? "unknown";
     return `${label}: dynamic ${userRule ? "user" : "non-user or unrecognized"} rule, processing ${processing}` +
       (exampleRule ? ", matches the Teams Rooms example" : ", Teams membership not verified");
   });
-  const recommendation = recognizedExcludedGroup
-    ? "Validate the excluded group's actual membership, rule processing, sign-in need, and account permissions; a matching rule does not prove effective exclusions."
-    : "If sign-in evidence shows an exception is needed, an approved, monitored user group can be static or dynamic. " +
+  const missingDynamic = dynamicUserGroups.length === 0 && !groupStatusUnknown;
+  const recommendation = dynamicUserGroups.length > 0
+    ? `Review the excluded dynamic user group${dynamicUserGroups.length === 1 ? "" : "s"} ${dynamicUserGroups.map(describeGroup).join(", ")}. ` +
+      "Confirm which accounts need Teams device-code sign-in, their membership, rule processing and permissions; a name or dynamic rule alone does not prove membership."
+    : groupStatusUnknown
+      ? "Resolve the excluded groups' membership types and rules before deciding whether a dynamic user-group exception is missing. " +
+        "Confirm actual Teams account membership and the need for device-code sign-in."
+      : "If sign-in evidence shows an exception is needed, use an approved, monitored user group; a static group can also be valid. " +
       `An optional Teams Rooms dynamic USER-group starting rule is: ${TEAMS_ROOMS_PLAN_RULE}. ` +
       "Validate assigned plans and every matched account; other Teams device accounts may not match. " +
       "Control who can assign licenses and modify the group, check dynamic-group licensing, and test in report-only.";
@@ -1255,12 +1300,15 @@ function checkDeviceCodeTeamsExceptions(policy: ConditionalAccessPolicy, context
     id: nextFindingId(),
     policyId: policy.id,
     policyName: policy.displayName,
-    severity: "info",
+    severity: missingDynamic ? (policy.state === "enabled" ? "high" : "medium") : "info",
     category: "Device Code and Teams",
-    title: "Device code: review Teams account targeting",
+    title: missingDynamic ? "Device code: no dynamic user group excluded" : "Device code: review Teams account targeting",
     description:
       `This device-code block is ${policy.state === "enabled" ? "enabled" : "report-only"}. ` +
       (groupDetails.length ? `Policy groups: ${groupDetails.join("; ")}. ` : "No groups are explicitly included or excluded. ") +
+      (missingDynamic ? "No excluded group was identified as a dynamic user group. " :
+        groupStatusUnknown ? "Some excluded group metadata is unavailable; a missing dynamic group cannot be confirmed. " : "") +
+      (candidateGroups.length ? `Possible Teams account group${candidateGroups.length === 1 ? "" : "s"}: ${candidateGroups.map(describeGroup).join(", ")}; confirm membership. ` : "") +
       "An included group is targeted, not exempted; exclusions take precedence. " +
       "Group membership, Teams usage, other policy conditions and actual sign-in impact are not established by this check.",
     recommendation,
@@ -1270,10 +1318,13 @@ function checkDeviceCodeTeamsExceptions(policy: ConditionalAccessPolicy, context
 
   for (const platform of context.policies) {
     const platforms = platform.conditions.platforms;
+    const includePlatforms = new Set(platforms?.includePlatforms.map((value) => value.toLowerCase()) ?? []);
+    const excludePlatforms = new Set(platforms?.excludePlatforms.map((value) => value.toLowerCase()) ?? []);
+    const includes = (value: string) => (includePlatforms.has("all") || includePlatforms.has(value)) && !excludePlatforms.has(value);
+    const includesUnknown = includePlatforms.has("all") && !excludePlatforms.has("unknown");
     if (platform.id === policy.id || platform.state === "disabled" ||
         !platform.grantControls?.builtInControls.includes("block") ||
-        !platforms?.includePlatforms.some((value) => value.toLowerCase() === "all") ||
-        platforms.excludePlatforms.some((value) => value.toLowerCase() === "unknown") ||
+        !platforms || (!includes("linux") && !includes("android") && !includesUnknown) ||
         !policyTargetsUsers(platform) ||
         platform.conditions.applications.includeApplications.length === 0) continue;
     const platformGroups = new Set(platform.conditions.users.excludeGroups.map((id) => id.toLowerCase()));
@@ -1282,21 +1333,27 @@ function checkDeviceCodeTeamsExceptions(policy: ConditionalAccessPolicy, context
     const missingUsers = policy.conditions.users.excludeUsers.filter((id) => !platformUsers.has(id.toLowerCase()));
     if (!missingGroups.length && !missingUsers.length) continue;
     const platformList = platforms.excludePlatforms.length ? platforms.excludePlatforms.join(", ") : "none";
+    const missingCandidates = candidateGroups.filter((id) => !platformGroups.has(id.toLowerCase()));
     findings.push({
       id: nextFindingId(),
       policyId: policy.id,
       policyName: policy.displayName,
-      severity: "info",
+      severity: missingCandidates.length && platform.state === "enabled" ? "medium" : "info",
       category: "Device Code and Teams",
       title: "Device code exceptions: review unknown-platform policy",
       description:
-        `The ${platform.state === "enabled" ? "enabled" : "report-only"} policy "${platform.displayName}" (${platform.id}) includes all platforms and excludes: ${platformList}. ` +
-        `It does not explicitly exclude these device-code policy groups: ${missingGroups.join(", ") || "none"}; users: ${missingUsers.join(", ") || "none"}. ` +
-        "An unknown platform is not Android or Linux even when the device runs one of them. Different groups can overlap; " +
+        `The ${platform.state === "enabled" ? "enabled" : "report-only"} policy "${platform.displayName}" (${platform.id}) includes: ${platforms.includePlatforms.join(", ") || "none"}; excludes: ${platformList}. ` +
+        `Android is ${includes("android") ? "included in" : "outside"} and Linux is ${includes("linux") ? "included in" : "outside"} the platform condition. ` +
+        (includesUnknown ? "Unknown platforms are also included; excluding Android or Linux does not exclude unknown. " : "") +
+        `It does not explicitly exclude these device-code policy groups: ${missingGroups.map(describeGroup).join(", ") || "none"}; users: ${missingUsers.map(describeGroup).join(", ") || "none"}. ` +
+        "Different groups can overlap; " +
         "other exclusions and conditions may prevent impact, and these accounts are not necessarily Teams accounts. No blocked sign-in is proven.",
       recommendation:
         "Review actual device-code sign-ins and both policies' complete scope before changing exclusions. If an approved Teams account needs an exception, " +
-        "consider consistent, narrowly scoped account exclusions and compensating controls; the platform-policy exception applies beyond device-code flow. " +
+        (missingCandidates.length
+          ? `consider excluding the verified Teams account group ${missingCandidates.map(describeGroup).join(", ")} from "${platform.displayName}" with compensating controls. `
+          : "consider consistent, narrowly scoped account exclusions and compensating controls. ") +
+        "A platform-policy account exception applies beyond device-code flow. " +
         "Test in report-only and monitor for device-code phishing.",
       documentationUrl: DEVICE_PLATFORMS_DOC_URL,
       relatedIds: [platform.id, ...missingGroups, ...missingUsers],
@@ -2441,7 +2498,7 @@ function identifyBreakGlass(context: TenantContext): BreakGlassCandidate | null 
   const candidates = new Map<string, { count: number; policies: string[]; type: "user" | "group" }>();
 
   for (const p of enabled) {
-    if (!policyTargetsUsers(p)) continue;
+    if (!policyTargetsUsers(p) || hasAgentContext(p)) continue;
     if (!p.conditions.users.includeUsers.includes("All")) continue;
 
     for (const userId of p.conditions.users.excludeUsers) {
@@ -2507,7 +2564,7 @@ function checkBreakGlassPerPolicy(
   // Skip workload-identity-only policies (e.g. agent-identity policies using the
   // `includeUsers: ["None"]` sentinel) - break-glass is a human group and does
   // not apply to them.
-  if (!policyTargetsUsers(policy)) return [];
+  if (!policyTargetsUsers(policy) || hasAgentContext(policy)) return [];
 
   if (excluded) {
     return [
@@ -2654,7 +2711,7 @@ function checkTenantWideGaps(context: TenantContext): Finding[] {
     const users = p.conditions.users;
     const grant = p.grantControls;
     return (
-      policyTargetsUsers(p) &&
+      policyTargetsUsers(p) && !hasAgentContext(p) &&
       users.includeUsers.includes("All") &&
       (grant?.builtInControls.includes("mfa") ||
         grant?.authenticationStrength != null)
@@ -2739,7 +2796,11 @@ function checkTenantWideGaps(context: TenantContext): Finding[] {
   // Count break-glass coverage across ALL policies (not just critical ones)
   const allPolicies = context.policies;
   const totalPolicyCount = allPolicies.length;
-  const userTargetingPolicies = allPolicies.filter(policyTargetsUsers);
+  const userTargetingPolicies = allPolicies.filter((p) => policyTargetsUsers(p) && !hasAgentContext(p));
+  const agentContextPolicyCount = allPolicies.filter((p) => policyTargetsUsers(p) && hasAgentContext(p)).length;
+  const agentContextNote = agentContextPolicyCount
+    ? ` ${agentContextPolicyCount} user-scoped agent-context policy(ies) were not assessed for emergency-access applicability.`
+    : "";
 
   let policiesWithBreakGlass = 0;
   let policiesWithoutBreakGlass = 0;
@@ -2788,7 +2849,7 @@ function checkTenantWideGaps(context: TenantContext): Finding[] {
           `**${breakGlassLabel}:** ${bgDisplayName}\n\n` +
           `**Tenant overview:**\n` +
           `- **Total policies in tenant:** ${totalPolicyCount}\n` +
-          `- **Policies targeting users:** ${userTargetingPolicies.length}\n` +
+          `- **User policies assessed:** ${userTargetingPolicies.length}${agentContextNote}\n` +
           `- **With break-glass excluded:** ${policiesWithBreakGlass} ✓\n` +
           `- **Without break-glass excluded:** ${policiesWithoutBreakGlass} ⚠\n\n` +
           `The ${breakGlassLabel.toLowerCase()} **${bgDisplayName}** was detected by analyzing exclusion patterns across your policies. ` +
@@ -2821,16 +2882,16 @@ function checkTenantWideGaps(context: TenantContext): Finding[] {
         policyName: "Tenant-Wide Analysis",
         severity: "info",
         category: "Break-Glass",
-        title: `${breakGlassLabel} excluded from all ${userTargetingPolicies.length} user-targeting policies ✓ (${totalPolicyCount} total in tenant)`,
+        title: `${breakGlassLabel} excluded from all ${userTargetingPolicies.length} ${agentContextPolicyCount ? "assessed user" : "user-targeting"} policies ✓ (${totalPolicyCount} total in tenant)`,
         description:
           `**${breakGlassLabel}:** ${bgDisplayName}\n\n` +
           `**Tenant overview:**\n` +
           `- **Total policies in tenant:** ${totalPolicyCount}\n` +
-          `- **Policies targeting users:** ${userTargetingPolicies.length}\n` +
+          `- **User policies assessed:** ${userTargetingPolicies.length}${agentContextNote}\n` +
           `- **With break-glass excluded:** ${policiesWithBreakGlass} ✓\n` +
           `- **Without break-glass excluded:** 0\n\n` +
-          `The ${breakGlassLabel.toLowerCase()} **${bgDisplayName}** is correctly excluded from all user-targeting Conditional Access policies. ` +
-          `This ensures emergency access is preserved across your entire tenant.\n\n` +
+          `The ${breakGlassLabel.toLowerCase()} **${bgDisplayName}** is excluded from all assessed user-targeting Conditional Access policies. ` +
+          `Verify emergency access across all applicable policies and sign-in paths.\n\n` +
           `**Break-glass accounts** are cloud-only emergency access accounts with permanent Global Admin privileges that ` +
           `are excluded from all CA policies to prevent administrative lockout.`,
         recommendation:
@@ -2847,7 +2908,7 @@ function checkTenantWideGaps(context: TenantContext): Finding[] {
   } else if (userTargetingPolicies.length > 0) {
     // No break-glass candidate detected at all
     const criticalPolicies = enabled.filter(p => {
-      if (!policyTargetsUsers(p)) return false;
+      if (!policyTargetsUsers(p) || hasAgentContext(p)) return false;
       const targetsAllUsers = p.conditions.users.includeUsers.includes("All");
       if (!targetsAllUsers) return false;
       const grant = p.grantControls;
@@ -3571,6 +3632,9 @@ function buildVisualization(
   }
   const authFlows = describeAuthenticationFlows(policy.conditions.authenticationFlows);
   if (authFlows) conditions.push(authFlows);
+  if (hasAgentContext(policy)) {
+    conditions.push(`Agent context: include ${policy.conditions.agentContext?.includeAgentContexts?.join(", ") || "none"}; exclude ${policy.conditions.agentContext?.excludeAgentContexts?.join(", ") || "none"} (preview values unverified)`);
+  }
 
   // Grant controls
   const grantControls: string[] = [];

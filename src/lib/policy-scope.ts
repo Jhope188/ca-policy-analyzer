@@ -1,11 +1,16 @@
 import type { ConditionalAccessPolicy } from "./graph-client";
 
+export function hasAgentContext(policy: ConditionalAccessPolicy): boolean {
+  const context = policy.conditions.agentContext;
+  return Boolean(context && (context.includeAgentContexts?.length || context.excludeAgentContexts?.length));
+}
+
 export function targetsAgentIdentities(policy: ConditionalAccessPolicy): boolean {
   const conditions = policy.conditions;
   const clientApplications = conditions.clientApplications;
 
   return Boolean(
-    conditions.agentIdRiskLevels ||
+    (conditions.agentIdRiskLevels && !hasAgentContext(policy)) ||
       clientApplications?.includeAgentIdServicePrincipals?.length ||
       clientApplications?.agentIdServicePrincipalFilter
   );
