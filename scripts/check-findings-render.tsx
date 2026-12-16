@@ -194,6 +194,24 @@ function termsFindings(policy: ConditionalAccessPolicy, agreements?: unknown[]) 
 
 const checks: Array<[string, () => void]> = [
   [
+    "finding details preserve quoted names, abbreviations, uncertainty and numbered guidance",
+    () => {
+      const description = 'The policy "Prod. Teams" includes Linux. Unknown platforms may be affected, e.g. Android. No blocked sign-in is proven.';
+      const recommendation = "Review version 2.2.0 and e.g. Teams Rooms. Instead: 1) Review the policy, 2) Test in report-only. Do not assume a block.";
+      const html = renderToString(React.createElement(IssueFix, { description, recommendation }));
+      const rendered = text(html);
+      assert.match(rendered, /The policy "Prod\. Teams" includes Linux\./);
+      assert.match(rendered, /Unknown platforms may be affected, e\.g\. Android\./);
+      assert.match(rendered, /No blocked sign-in is proven\./);
+      assert.match(rendered, /Review version 2\.2\.0 and e\.g\. Teams Rooms\./);
+      assert.match(html, /<li>1\) Review the policy,<\/li>/);
+      assert.match(html, /<li>2\) Test in report-only\.<\/li>/);
+      assert.match(rendered, /Do not assume a block\./);
+      assert.match(rendered, /What we found/);
+      assert.match(rendered, /Recommended next steps/);
+    },
+  ],
+  [
     "app exclusions only count targeted resources, including documented Admin Portals members",
     () => {
       const directory = "00000002-0000-0000-c000-000000000000";

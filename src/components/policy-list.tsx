@@ -86,7 +86,7 @@ function FindingRow({ finding }: { finding: Finding }) {
 
       {open && (
         <div className="border-t border-gray-800/50 p-3 space-y-3">
-          <IssueFix description={finding.description} recommendation={finding.recommendation} />
+          <IssueFix description={finding.description} recommendation={finding.recommendation} isCoverage={finding.kind === "coverage"} />
 
           {/* Excluded app details with per-app descriptions */}
           {hasDetails && (

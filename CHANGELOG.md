@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Present finding evidence and recommendations in scannable lists in the Findings and Policies views. The policy configuration layout and analyzer engine are unchanged.
+
 ## [MCP 1.3.0] - 2026-12-16
 
 - Bundle engine 2.2.0, including assistive-agent guidance, Teams device-code and platform-exception reviews, and app-exclusion accuracy improvements.

@@ -103,6 +103,12 @@ This fixture intentionally includes edge cases that previously caused offline/li
 
 The latest updates are summarized below. See [CHANGELOG.md](CHANGELOG.md) for the full history.
 
+### Findings readability update (December 16, 2026)
+
+- Finding dropdowns in the Policies and Findings views now separate the summary,
+  evidence and recommendations into scannable sections. This is a website-only
+  UI update; the analyzer engine and MCP package are unchanged.
+
 ### v2.2.0 - Assistive Agents and Teams Device Code (December 16, 2026)
 
 - **Teams device code:** reviews excluded dynamic user groups, resolves group
