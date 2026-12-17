@@ -1419,7 +1419,7 @@ export const CIS_CONTROLS: CISControl[] = [
           trusted.length > 0
             ? `Found ${trusted.length} trusted IP-range named location(s): ${trusted.map((l) => l.displayName).join(", ")}.`
             : "No trusted IP-range named location is defined in the tenant.",
-        matchingPolicies: trusted.map((l) => l.displayName),
+        matchingPolicies: [],
         remediation:
           "Define at least one trusted IP-range named location: Protection → Conditional Access → Named locations → " +
           "IP ranges location. Add your corporate egress CIDR ranges and check 'Mark as trusted location'.",

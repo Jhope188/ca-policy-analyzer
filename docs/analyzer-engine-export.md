@@ -35,25 +35,25 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | --- | ---: | --- |
 | [docs/conditional-access-five-year-audit.md](../docs/conditional-access-five-year-audit.md) | 10507 | `3e94632aeb98ccf88d558de7d2646560ee64b74f9a239da4cacdba1c4a93987d` |
 | [docs/conditional-access-history-source.md](../docs/conditional-access-history-source.md) | 51155 | `1165b99cacdab5c9de2307fd7e1a7f592b852cb7ddd5f8320e73165382421f83` |
-| [docs/conditional-access-learn-coverage.md](../docs/conditional-access-learn-coverage.md) | 42076 | `1a18d9554d49b7919af056bea089002e3f68eec7ae6adc34112ab17a1e1233ea` |
+| [docs/conditional-access-learn-coverage.md](../docs/conditional-access-learn-coverage.md) | 44074 | `054517d20dec97377a3ada8f14b180563604702e6fb0fe41ca64fb8b31825437` |
 | [docs/conditional-access-terms-of-use-source.md](../docs/conditional-access-terms-of-use-source.md) | 12233 | `625ad0156ac8aa022b939341b48d487daf390ea976d5e9dba511496c0e4502f5` |
 | [docs/conditional-access-terms-of-use.md](../docs/conditional-access-terms-of-use.md) | 9482 | `f93088ef3b51c8a7d0cc9b14bc26f68b4afbce2172e3b08c731014e10b8e1acb` |
 | [docs/conditional-access-timeline-source.md](../docs/conditional-access-timeline-source.md) | 10136 | `09a8ebc6cc19185fbc63b1c6d4e65f67a5ebb79fe9c7c8601d3d800b096e6e70` |
 | [docs/conditional-access-timeline.md](../docs/conditional-access-timeline.md) | 2705 | `3bfa319e28724b32981ef9e853bd998cc07aaaa48a119055f1e4d68e07e99517` |
-| [package.json](../package.json) | 1707 | `f36e8c34b0c8711b672e0a4f76b5a1c3d5787522e423ecf1b70710c47815f266` |
+| [package.json](../package.json) | 1707 | `68432f4bcf2e6eccc538a6a141b65716f8c2dab3aab0880ab9b2cc7f2a079116` |
 | [scripts/export-analyzer-engine.ts](../scripts/export-analyzer-engine.ts) | 13483 | `4e5da2b4065ce12e16ed2e6747b260dbdea45ca7a8f475968576c03f8ef207b1` |
 | [src/data/app-descriptions.ts](../src/data/app-descriptions.ts) | 18820 | `1972052f41156b765b4c5a1d09f72f7ae990a2abdc1d823c3ca48d318c319db6` |
 | [src/data/ca-bypass-database.ts](../src/data/ca-bypass-database.ts) | 20419 | `b465a0d907a2edad5635915820dab96d669554246f56616662821ba14b75e5e0` |
-| [src/data/cis-benchmarks.ts](../src/data/cis-benchmarks.ts) | 91797 | `a5646eb720ba67ceb270c4473dc2845502f25b5274227a60c112a9597aebdd5f` |
+| [src/data/cis-benchmarks.ts](../src/data/cis-benchmarks.ts) | 91766 | `4eac8c9c999aeadaa1510937ea18871620cf7705b2ef71e322267583b480e09a` |
 | [src/data/conditional-access-history.json](../src/data/conditional-access-history.json) | 3249 | `d6f1f13e22cdf42d1ad4cf2c05d94ba00bdfabe102a824411d954b39fcaa0d8f` |
 | [src/data/conditional-access-history.ts](../src/data/conditional-access-history.ts) | 2000 | `e3ef99802fb049d2e791a5908818d2c22c0cfc0ac8d58940697dd222902a9776` |
 | [src/data/first-party-apps.ts](../src/data/first-party-apps.ts) | 6919 | `dfdb060790aab0c54359df39b40e3c1a845150e0fb06fcfb1ebf79d4c6e330fb` |
-| [src/data/foci-families.ts](../src/data/foci-families.ts) | 12743 | `64c16ffd658351111bb0a8ad228d732e85aee02358a924d6f33f98686895d871` |
+| [src/data/foci-families.ts](../src/data/foci-families.ts) | 13378 | `ba5ab58d3765984cc39dea9a4e43f524d3ee2079807d3f31ea8cf1023784cdd7` |
 | [src/data/known-exclusions.ts](../src/data/known-exclusions.ts) | 106635 | `b45bcde7b81fa4b75126f3332764088f33591c9f5a7b3d3f673cd3cc87930cf2` |
 | [src/data/microsoft-managed-policies.ts](../src/data/microsoft-managed-policies.ts) | 2967 | `cae94ce7ff96455a9cb232f1695d9642045a3d5f54730ee0ad8af229a046b717` |
 | [src/data/policy-templates.ts](../src/data/policy-templates.ts) | 100509 | `8f3ddca54d599a72e6b845a1571ca9d0e103512c406dd2cf788b0397501c75b2` |
 | [src/lib/analysis-export.ts](../src/lib/analysis-export.ts) | 1310 | `2a64cadefb70428d0885db905c2354435e0c4923f85b7914551020cbd0239d81` |
-| [src/lib/analyzer.ts](../src/lib/analyzer.ts) | 192569 | `4aab6ddbd8f470a32a90ca69b1db30a14e0d203a0aeaddf7b88d673b10fc95b2` |
+| [src/lib/analyzer.ts](../src/lib/analyzer.ts) | 196049 | `a9995ddb01b776338aaa75aa87a3dcdaa241edfa16d730f6b6d371272038b89e` |
 | [src/lib/baseline-gap.ts](../src/lib/baseline-gap.ts) | 11179 | `72505885fbdb02496a6fcb82344bbfaa0285f9217051977eee7dcfde05f9c7f4` |
 | [src/lib/condition-labels.ts](../src/lib/condition-labels.ts) | 2865 | `00fc69f66b8077c31d76199eb1cb4c5415c14b9951ef51df7b0a1f938a625f9e` |
 | [src/lib/deployment-plan.ts](../src/lib/deployment-plan.ts) | 18147 | `fa9338ff0bd199c5dcb14e78d5f7ca285768d893d88d8a29e18ba38551d1ab48` |
@@ -72,10 +72,10 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [src/lib/policy-scope.ts](../src/lib/policy-scope.ts) | 1115 | `0f33dc7dbae7632c4ef722105b99b22e668a935aa332e6c3ad4e49e227f7de50` |
 | [src/lib/role-names.ts](../src/lib/role-names.ts) | 5813 | `3eb5ce4ecc460e8d192d1a7eb771cbe22008a2b1af5598316361c20103248ab1` |
 | [src/lib/run-steps.ts](../src/lib/run-steps.ts) | 1839 | `1db8f0de63c32863036a8697cfc2e2682cf1390695d84ab625802aea01e1d160` |
-| [src/lib/signin-app-gap.ts](../src/lib/signin-app-gap.ts) | 24779 | `abd039ce2100a1832c2c346d8b527da0d8c168546072d9a6b2098cde82de537d` |
+| [src/lib/signin-app-gap.ts](../src/lib/signin-app-gap.ts) | 26376 | `3d1affc93de093d05bf9bc3c6e2000d2749d90f42548397c0262ce7209e6fff1` |
 | [src/lib/template-matcher.ts](../src/lib/template-matcher.ts) | 25372 | `c4ec6376e8a9c113ef46fdcb2c2180bb62b240e8accb10e4cb7378dcded3e7b8` |
 | [src/lib/user-actions.ts](../src/lib/user-actions.ts) | 609 | `b86ab535eaeb7ba59fbb9fb0faf7f6f99ee8c8d1ca5d75b8306bcabca7c285dd` |
-| [src/lib/zero-trust-scorecard.ts](../src/lib/zero-trust-scorecard.ts) | 19783 | `c0c2d8881ba07f24e98047b05eb3e602e4604f6391d8777f02c5c99e535afb1b` |
+| [src/lib/zero-trust-scorecard.ts](../src/lib/zero-trust-scorecard.ts) | 19368 | `d5dbd2467ef2d94dfb49554161840930af9669578cbbcb0f9a02c60e8700ec0b` |
 | [tsconfig.json](../tsconfig.json) | 670 | `5c51df4c59f4510d8c7dadf07a5c32132228826a3b331da5e286207b4df7ef9c` |
 
 ## External module imports
@@ -802,8 +802,35 @@ candidates; it was not a comprehensive audit of every resource or bypass:
   labels and FOCI assumptions against current sources before changing findings
   or severity; a catalog match alone does not establish a successful bypass.
 
-These observations have not yet been incorporated into analyzer logic or the
-published MCP package.
+The prepared engine reconciles those FOCI IDs, treats an actual resource
+exclusion as a Medium review rather than asserting a family-wide bypass, and
+does not score FOCI token-sharing as verified from policy configuration. Other
+static bypass labels and counts remain historical research requiring review.
+
+## Nested app authentication / BroCI
+
+[Microsoft's nested-app authentication guidance](https://learn.microsoft.com/en-us/microsoftteams/platform/concepts/authentication/nested-authentication)
+describes supported brokered sign-in. [NetSPI's 2026 research](https://www.netspi.com/blog/technical-blog/cloud-pentesting/bypassing-microsoft-entra-conditional-access-policies-via-nested-app-authentication/)
+identified a Microsoft Graph bypass involving three nested clients, and reports
+that Microsoft fixed it and subsequent retests were blocked. The prepared engine
+provides a non-scoring Info finding if one of those client IDs appears in the
+unregistered sign-in-app scan. This is a historical research cross-reference,
+not evidence of nested authentication, a current bypass or an affected tenant.
+The scan does not cover registered clients or all nested-app activity; a missing
+match is not proof of absence. Review the actual sign-in and policy outcomes.
+
+## User-risk remediation and guests
+
+Microsoft states that [Require risk remediation is not supported for external
+and guest users](https://learn.microsoft.com/en-us/entra/id-protection/concept-identity-protection-policies#require-risk-remediation-control).
+The engine reviews explicitly included guest types and All users, accounting
+for guest exclusions that cover the included types across all external tenants.
+Group membership and actual affected sign-ins are not inferred. A partial or
+tenant-specific exclusion may leave other guests in scope. Guest exclusions from
+these particular user-risk remediation policies are not treated as ordinary
+guest-exclusion gaps, but other guest protections still need separate review.
+This limitation is specific to the control, not a claim that all risk policies
+are unsupported for guests.
 
 ## Analyzer changes from this review
 
@@ -4162,7 +4189,7 @@ export const CIS_CONTROLS: CISControl[] = [
           trusted.length > 0
             ? `Found ${trusted.length} trusted IP-range named location(s): ${trusted.map((l) => l.displayName).join(", ")}.`
             : "No trusted IP-range named location is defined in the tenant.",
-        matchingPolicies: trusted.map((l) => l.displayName),
+        matchingPolicies: [],
         remediation:
           "Define at least one trusted IP-range named location: Protection → Conditional Access → Named locations → " +
           "IP ranges location. Add your corporate egress CIDR ranges and check 'Mark as trusted location'.",
@@ -4853,8 +4880,8 @@ export function getFirstPartyAppName(appId: string): string | undefined {
  * Source: Secureworks research (https://github.com/secureworks/family-of-client-ids-research)
  *         EntraScopes.com (Fabian Bader & Dirk-jan Mollema)
  *
- * FOCI apps share refresh tokens. If one FOCI app is excluded from CA,
- * an attacker can use any other FOCI member to obtain tokens for the excluded resource.
+ * FOCI is a client token-sharing mechanism. Catalog membership does not prove
+ * token redemption, effective policy scope, or a Conditional Access bypass.
  */
 
 export interface FociApp {
@@ -4862,13 +4889,14 @@ export interface FociApp {
   displayName: string;
   isFoci: boolean;
   isPublicClient: boolean;
-  caBypassCount: number; // Number of known CA bypasses
+  caBypassCount?: number; // Historical research count; absent means not assessed.
   description: string;
 }
 
 /**
- * Known FOCI family members - these apps share refresh tokens via the FOCI mechanism.
- * Excluding any ONE of these from CA effectively weakens protection for ALL of them.
+ * Known FOCI family members, reconciled with EntraScopes on December 16, 2026.
+ * Client and resource IDs may overlap, but policy resource exclusions do not
+ * establish that every family client or resource is excluded.
  */
 export const FOCI_APPS: FociApp[] = [
   {
@@ -4877,7 +4905,7 @@ export const FOCI_APPS: FociApp[] = [
     isFoci: true,
     isPublicClient: true,
     caBypassCount: 1,
-    description: "Teams client - can access 191 resources with 351 scopes. Known bypass for Device Management Service resource.",
+    description: "Teams client. Historical research includes a Device Management Service finding; verify current applicability.",
   },
   {
     appId: "d3590ed6-52b3-4102-aeff-aad2292ab01c",
@@ -4885,7 +4913,7 @@ export const FOCI_APPS: FociApp[] = [
     isFoci: true,
     isPublicClient: true,
     caBypassCount: 1,
-    description: "Office hub app - access to 376 resources with 602 scopes. Largest resource footprint of any FOCI member.",
+    description: "Office hub app with a broad published resource footprint.",
   },
   {
     appId: "27922004-5251-4030-b22d-91ecd9a37ea4",
@@ -5024,12 +5052,32 @@ export const FOCI_APPS: FociApp[] = [
     description: "Edge browser (alternate ID) - 20 resources, 30 scopes.",
   },
   {
-    appId: "872cd9fa-d31f-45e0-9eab-6e460a02d1f1",
-    displayName: "Visual Studio - Legacy",
+    appId: "57336123-6e14-4acc-8dcf-287b6088aa28",
+    displayName: "Microsoft Whiteboard Client",
     isFoci: true,
     isPublicClient: true,
-    caBypassCount: 1,
-    description: "Visual Studio - 113 resources, 119 scopes. IDE with broad Azure access.",
+    description: "Whiteboard client; bypass applicability has not been assessed.",
+  },
+  {
+    appId: "598ab7bb-a59c-4d31-ba84-ded22c220dbd",
+    displayName: "Designer App",
+    isFoci: true,
+    isPublicClient: false,
+    description: "Designer confidential client; bypass applicability has not been assessed.",
+  },
+  {
+    appId: "82864fa0-ed49-4711-8395-a0e6003dca1f",
+    displayName: "Microsoft Edge MSAv2",
+    isFoci: true,
+    isPublicClient: true,
+    description: "Edge MSAv2 client; bypass applicability has not been assessed.",
+  },
+  {
+    appId: "ecd6b820-32c2-49b6-98a6-444530e5a77a",
+    displayName: "Microsoft Edge",
+    isFoci: true,
+    isPublicClient: true,
+    description: "Edge client; bypass applicability has not been assessed.",
   },
   {
     appId: "cf36b471-5b44-428c-9ce7-313bf84528de",
@@ -5244,7 +5292,7 @@ export const FOCI_APP_MAP = new Map<string, FociApp>(
  * Check if an app ID belongs to the FOCI family
  */
 export function isFociApp(appId: string): boolean {
-  return FOCI_APP_MAP.has(appId.toLowerCase());
+  return FOCI_APP_MAP.get(appId.toLowerCase())?.isFoci === true;
 }
 
 /**
@@ -5255,12 +5303,11 @@ export function getFociApp(appId: string): FociApp | undefined {
 }
 
 /**
- * Get all FOCI family members that share refresh tokens with a given app
+ * Get other catalogued family members, not a guarantee of token redemption.
  */
 export function getFociFamily(appId: string): FociApp[] {
   if (!isFociApp(appId)) return [];
-  // All FOCI apps share the same family - tokens are interchangeable
-  return FOCI_APPS.filter((a) => a.appId.toLowerCase() !== appId.toLowerCase());
+  return FOCI_APPS.filter((a) => a.isFoci && a.appId.toLowerCase() !== appId.toLowerCase());
 }
 ```
 
@@ -10037,7 +10084,7 @@ import {
 import { PolicyAppImpact } from "./policy-app-impact";
 import { CISAlignmentResult } from "@/data/cis-benchmarks";
 import { TemplateAnalysisResult } from "./template-matcher";
-import { isFociApp, getFociApp, getFociFamily } from "@/data/foci-families";
+import { isFociApp, getFociApp } from "@/data/foci-families";
 import {
   CA_IMMUNE_RESOURCE_MAP,
   DEVICE_REGISTRATION_RESOURCE,
@@ -10054,7 +10101,7 @@ import { matchesManagedPolicyName } from "@/data/microsoft-managed-policies";
 import { policyUsesPhishingResistant } from "./phishing-resistant";
 import { describeUserAction, targetsAccountRecovery } from "./user-actions";
 import { describeAuthenticationFlows, describeTermsOfUse, summarizeGuestsOrExternalUsers } from "./condition-labels";
-import { hasAgentContext, policyTargetsUsers } from "./policy-scope";
+import { hasAgentContext, policyTargetsUsers, targetsAgentIdentities } from "./policy-scope";
 
 // ─── Finding Types ───────────────────────────────────────────────────────────
 
@@ -10196,7 +10243,7 @@ export function analyzeAllPolicies(context: TenantContext): AnalysisResult {
 
     // Run all checks
     policyFindings.push(
-      ...checkFociExclusions(policy, context),
+      ...checkFociExclusions(policy),
       ...checkResourceExclusion(policy, context),
       ...checkCAImmuneResources(policy),
       ...checkGrantControlOperator(policy),
@@ -10214,6 +10261,7 @@ export function analyzeAllPolicies(context: TenantContext): AnalysisResult {
       ...checkMicrosoftManagedPolicy(policy),
       ...checkPrivilegedRoleExclusions(policy, context),
       ...checkGuestExternalUserExclusions(policy, context),
+      ...checkGuestRiskRemediation(policy),
       ...checkCredentialRegistrationConstraints(policy, context),
       ...checkGuestAuthenticationStrength(policy, context),
       ...checkProtectedActions(policy, context),
@@ -10342,34 +10390,30 @@ export function analyzeAllPolicies(context: TenantContext): AnalysisResult {
 
 // ─── Check: FOCI Family Exclusions ───────────────────────────────────────────
 
-function checkFociExclusions(
-  policy: ConditionalAccessPolicy,
-  context: TenantContext
-): Finding[] {
+function checkFociExclusions(policy: ConditionalAccessPolicy): Finding[] {
   const findings: Finding[] = [];
+  if (policy.state === "disabled") return findings;
   const excluded = policy.conditions.applications.excludeApplications;
 
   for (const appId of excluded) {
     if (isFociApp(appId) && applicationExclusionScope(policy, appId) === "targeted") {
       const app = getFociApp(appId)!;
-      const family = getFociFamily(appId);
-      const familyNames = family.map((f) => f.displayName).slice(0, 8);
-
       findings.push({
         id: nextFindingId(),
         policyId: policy.id,
         policyName: policy.displayName,
-        severity: "critical",
+        severity: "medium",
         category: "FOCI Token Sharing",
-        title: `Excluded FOCI app "${app.displayName}" shares tokens with ${family.length} other apps`,
+        title: `Excluded resource "${app.displayName}" matches a FOCI client`,
         description:
-          `"${app.displayName}" (${appId}) is excluded from this policy and belongs to the FOCI (Family of Client IDs) family. ` +
-          `FOCI apps share refresh tokens, meaning any FOCI app can obtain an access token for any other FOCI family member. ` +
-          `Excluding one effectively excludes ALL: ${familyNames.join(", ")}${family.length > 8 ? "…" : ""}.`,
+          `This policy targets and excludes resource "${app.displayName}" (${appId}); its ID also appears in the ` +
+          "FOCI client research catalog. Conditional Access evaluates the requested resource, not simply the client ID. " +
+          "A FOCI catalog match does not establish that other family resources are excluded or that a bypass occurred. " +
+          "Other policies may still apply.",
         recommendation:
-          "Remove the exclusion or accept that ALL 45+ FOCI family apps are effectively excluded. " +
-          "Consider targeting specific apps in a separate policy instead of excluding from a broad policy.",
-        relatedIds: family.map((f) => f.appId),
+          "Review the business need for this resource exclusion, the requested resources and other applicable policies. " +
+          "Use sign-in evidence and test changes in report-only before modifying an exclusion.",
+        relatedIds: [appId],
       });
     }
   }
@@ -10692,6 +10736,7 @@ function checkServicePrincipalExclusions(
   policy: ConditionalAccessPolicy,
   context: TenantContext
 ): Finding[] {
+  if (policy.state === "disabled") return [];
   const excluded = policy.conditions.applications.excludeApplications;
   const groups: Record<"targeted" | "not-targeted" | "unknown", ExcludedAppDetail[]> = {
     targeted: [], "not-targeted": [], unknown: [],
@@ -11685,11 +11730,66 @@ const GUEST_TYPE_LABELS: Record<string, string> = {
   serviceProvider: "Service provider users",
 };
 
+function isUserRiskRemediationPolicy(policy: ConditionalAccessPolicy): boolean {
+  return policy.conditions.userRiskLevels.length > 0 &&
+    Boolean(policy.grantControls?.builtInControls.includes("riskRemediation")) &&
+    !policy.grantControls?.builtInControls.includes("block");
+}
+
+function guestTypeSelection(value: unknown): { types: string[]; allTenants: boolean } {
+  if (!value || typeof value !== "object") return { types: [], allTenants: false };
+  const selection = value as { guestOrExternalUserTypes?: unknown; externalTenants?: unknown };
+  const types = typeof selection.guestOrExternalUserTypes === "string"
+    ? selection.guestOrExternalUserTypes.split(",").map((type) => type.trim().toLowerCase())
+      .filter((type) => type && type !== "none")
+    : [];
+  const tenants = selection.externalTenants;
+  const allTenants = Boolean(tenants && typeof tenants === "object" &&
+    (("membershipKind" in tenants && tenants.membershipKind === "all") ||
+      ("@odata.type" in tenants && typeof tenants["@odata.type"] === "string" &&
+        tenants["@odata.type"].toLowerCase().includes("allexternaltenants"))));
+  return { types, allTenants };
+}
+
+function checkGuestRiskRemediation(policy: ConditionalAccessPolicy): Finding[] {
+  if (policy.state === "disabled" || !isUserRiskRemediationPolicy(policy) ||
+      hasAgentContext(policy) || targetsAgentIdentities(policy)) return [];
+  const users = policy.conditions.users;
+  if (users.excludeUsers.some((id) => id.toLowerCase() === "guestsorexternalusers")) return [];
+  const allTypes = Object.keys(GUEST_TYPE_LABELS).map((type) => type.toLowerCase());
+  const broad = users.includeUsers.some((id) => ["all", "guestsorexternalusers"].includes(id.toLowerCase()));
+  const selected = guestTypeSelection(users.includeGuestsOrExternalUsers).types;
+  const included = broad ? allTypes : selected;
+  if (!included.length) return [];
+  const excluded = guestTypeSelection(users.excludeGuestsOrExternalUsers);
+  if (excluded.allTenants && included.every((type) => excluded.types.includes(type))) return [];
+
+  return [{
+    id: nextFindingId(),
+    policyId: policy.id,
+    policyName: policy.displayName,
+    severity: policy.state === "enabled" ? "medium" : "info",
+    category: "Risk Remediation",
+    title: "Guest or external users may be in risk remediation scope",
+    description:
+      "This user-risk policy includes guest or external user types and configures Require risk remediation. " +
+      "Microsoft states that this control is not supported for external and guest users because their sessions cannot be revoked. " +
+      "The policy configuration does not establish actual membership, a matching risky sign-in, or a blocked user. " +
+      (policy.state === "enabled" ? "The policy is enabled." : "The policy is report-only and does not enforce the control."),
+    recommendation:
+      "Review the included and excluded user types, external tenant scope, and sign-in evidence. " +
+      "Use an appropriate separate risk response for affected external identities and coordinate remediation with their home organization. " +
+      "Test any changes in report-only; do not remove guest protections without reviewing the alternatives.",
+    documentationUrl: "https://learn.microsoft.com/en-us/entra/id-protection/concept-identity-protection-policies#require-risk-remediation-control",
+  }];
+}
+
 function checkGuestExternalUserExclusions(
   policy: ConditionalAccessPolicy,
   context: TenantContext
 ): Finding[] {
   const findings: Finding[] = [];
+  if (isUserRiskRemediationPolicy(policy)) return findings;
 
   const users = policy.conditions.users;
   const targetsAllUsers = users.includeUsers.includes("All");
@@ -13017,6 +13117,7 @@ function checkTenantWideGaps(context: TenantContext): Finding[] {
 
   // Check for guest/external user coverage gaps at the tenant level
   const guestExcludingPolicies = enabled.filter((p) => {
+    if (isUserRiskRemediationPolicy(p)) return false;
     const users = p.conditions.users;
     if (!users.includeUsers.includes("All")) return false;
     const excludesGuestsSimple = users.excludeUsers.includes("GuestsOrExternalUsers");
@@ -21441,7 +21542,7 @@ import {
 import { TemplateAnalysisResult } from "./template-matcher";
 import { APP_DESCRIPTION_MAP } from "@/data/app-descriptions";
 import { CA_BYPASS_APPS, WELL_KNOWN_APP_MAP } from "@/data/ca-bypass-database";
-import { getFociApp, getFociFamily } from "@/data/foci-families";
+import { getFociApp } from "@/data/foci-families";
 import { getFirstPartyAppName } from "@/data/first-party-apps";
 
 export const SIGNIN_APP_GAP_CATEGORY = "Missing Service Principals";
@@ -21469,6 +21570,15 @@ export interface SignInAppGapResult {
 const CA_BYPASS_APP_MAP = new Map(
   CA_BYPASS_APPS.map((a) => [a.appId.toLowerCase(), a])
 );
+
+// NetSPI's three historically affected nested clients, not a complete BroCI catalog.
+const HISTORICAL_BROCI_CLIENTS = new Set([
+  "74658136-14ec-4630-ad9b-26e160ff0fc6",
+  "f52f5287-0be2-4052-83e8-e69620aa67cc",
+  "5926fc8e-304e-4f59-8bed-58ca97cc39a4",
+]);
+const BROCI_RESEARCH_URL =
+  "https://www.netspi.com/blog/technical-blog/cloud-pentesting/bypassing-microsoft-entra-conditional-access-policies-via-nested-app-authentication/";
 
 const SEVERITY_RANK: Record<Severity, number> = {
   critical: 0,
@@ -21512,10 +21622,9 @@ function buildBypassNote(appId: string): string | undefined {
 
   const foci = getFociApp(id);
   if (foci) {
-    const family = getFociFamily(id);
     return (
-      `FOCI family member (${foci.description}). Its refresh tokens are interchangeable with ` +
-      `${family.length} other apps, so a token issued here can be redeemed elsewhere in the family.`
+      `FOCI client catalog match (${foci.description}). Family membership alone does not establish ` +
+      "token redemption, a Conditional Access bypass, or the effective scope of any policy."
     );
   }
 
@@ -21794,7 +21903,7 @@ export function analyzeSignInAppGap(
       policyName: "Tenant-Wide Analysis",
       severity: highestSeverity(bypassApps),
       category: SIGNIN_APP_GAP_CATEGORY,
-      title: `${bypassApps.length} of the unregistered service principal(s) are documented Conditional Access bypass apps`,
+      title: `${bypassApps.length} unregistered app(s) match FOCI or historical bypass research`,
       description:
         `${bypassApps.map((a) => a.displayName).join(", ")} - these are in the known CA-bypass or ` +
         "FOCI token-sharing databases and have no service principal in this tenant. A catalog match " +
@@ -21804,6 +21913,28 @@ export function analyzeSignInAppGap(
         "Review the actual resource requests, recorded CA decisions and business use. Do not register " +
         "an app solely because it appears in a bypass catalog.",
       relatedIds: bypassApps.map((a) => a.appId),
+    });
+  }
+
+  const brociApps = apps.filter((app) => HISTORICAL_BROCI_CLIENTS.has(app.appId.toLowerCase()));
+  if (brociApps.length > 0) {
+    findings.push({
+      id: nextGapFindingId(),
+      policyId: "tenant-wide",
+      policyName: "Tenant-Wide Analysis",
+      severity: "info",
+      category: "Nested App Authentication",
+      title: `${brociApps.length} unregistered sign-in app(s) match historical BroCI research`,
+      description:
+        `${brociApps.map((app) => app.displayName).join(", ")} match nested clients in NetSPI's 2026 research. ` +
+        "NetSPI reported that Microsoft fixed the specific Microsoft Graph bypass and its retests were blocked. " +
+        "An app ID match does not establish that nested authentication was used, a bypass occurred, or the tenant is vulnerable. " +
+        "This scan covers only unregistered sign-in apps and these three historical clients, not all BroCI usage.",
+      recommendation:
+        "Review the recorded sign-in, requested resource and Conditional Access result in context. " +
+        "Do not block or register an app solely because of this historical catalog match.",
+      documentationUrl: BROCI_RESEARCH_URL,
+      relatedIds: brociApps.map((app) => app.appId),
     });
   }
 
@@ -22995,16 +23126,6 @@ function buildLeastPrivilege(
   const hasAgentContextUsers = context.policies.some((policy) => policyTargetsUsers(policy) && hasAgentContext(policy));
   const bgScore = hasUserPolicies ? (bgEvidence ? 100 : 50) : -1;
 
-  // Signal 5: FOCI / token-sharing exclusion findings. Inverse score.
-  const fociCount = countFindings(
-    result.findings.filter((f) =>
-      f.category.toLowerCase().includes("foci") ||
-      /token.?sharing|shared refresh/i.test(f.title)
-    ),
-    ["critical", "high"]
-  );
-  const fociScore = fociCount === 0 ? 100 : Math.max(0, 100 - fociCount * 25);
-
   const signals: ScorecardSignal[] = [
     {
       id: "lp-segmentation",
@@ -23057,14 +23178,11 @@ function buildLeastPrivilege(
     {
       id: "lp-foci",
       label: "FOCI token-sharing",
-      description: "App exclusions don't break trust boundaries via the Family of Client IDs.",
-      score: fociScore,
+      description: "Policy configuration alone cannot verify FOCI token use or a bypass.",
+      score: -1,
       weight: 2,
-      evidence:
-        fociCount === 0
-          ? "No FOCI / token-sharing critical/high findings."
-          : `${fociCount} FOCI finding${fociCount === 1 ? "" : "s"}.`,
-      status: statusFromScore(fociScore),
+      evidence: "Not scored: review resource exclusions, sign-in evidence and applicable policies; catalog matches do not establish token redemption.",
+      status: "n/a",
     },
   ];
   // Avoid `total` being unused in the signal calc above
@@ -23215,7 +23333,7 @@ export function buildZeroTrustScorecard(
 ```json
 {
   "name": "ca-policy-analyzer",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "private": true,
   "workspaces": [
     "packages/mcp"

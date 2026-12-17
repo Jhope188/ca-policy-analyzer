@@ -36,7 +36,7 @@ then select macOS or Windows. No manual package download or global installation:
 }
 ```
 
-MCP **1.3.0** and the website both use analyzer engine **2.2.0**.
+MCP **1.3.1** and the website both use analyzer engine **2.2.1**.
 The MCP bundles its engine; it does not fetch the website's latest logic at
 runtime. Restart your MCP client after updating and verify `get_engine_status`.
 Node.js 22+ with npm/npx is required. The MCP runs locally; npm obtains the
@@ -108,6 +108,22 @@ The latest updates are summarized below. See [CHANGELOG.md](CHANGELOG.md) for th
 - Finding dropdowns in the Policies and Findings views now separate the summary,
   evidence and recommendations into scannable sections. This is a website-only
   UI update; the analyzer engine and MCP package are unchanged.
+
+### v2.2.1 / MCP 1.3.1 - FOCI and BroCI review
+
+- Targeted resource exclusions that match FOCI client IDs receive a Medium
+  review rather than a Critical claim that the entire family bypasses the policy.
+  The FOCI scorecard signal is unscored because policy data cannot verify token
+  use. Four catalog IDs were added and one conflicting classification removed.
+- A non-scoring BroCI note covers three historically researched clients only
+  when found in the unregistered sign-in-app scan. Microsoft fixed the specific
+  research bypass; a match does not prove nested authentication or exploitation.
+  Registered apps and other BroCI clients are outside this check's coverage.
+- **CIS 5.2.2.14:** trusted IP named locations now count as location evidence,
+  not report-only policy names. CIS remains at 7.0.0.
+- Disabled policies no longer produce app-exclusion findings. User-risk policies
+  with Require risk remediation review possible guest scope; guest exclusions
+  for that control do not independently imply a protection gap.
 
 ### v2.2.0 - Assistive Agents and Teams Device Code (December 16, 2026)
 
@@ -243,8 +259,8 @@ The screenshot shows the previous MCP 1.2.0 and engine 2.1.0 versions.
    VS Code, or follow the displayed Claude Code/Cline steps. Approve tool trust
    and calls. npm downloads the package automatically on first launch.
 4. Ask: **"Call get_engine_status and report the package version, engine version,
-   knowledge version, source hashes and limitations."** Expect MCP **1.3.0**,
-   engine **2.2.0** and knowledge **1.3.0**.
+   knowledge version, source hashes and limitations."** Expect MCP **1.3.1**,
+   engine **2.2.1** and knowledge **1.3.1**.
 5. Ask: **"Explain agent-policy emergency-access rules and cite Microsoft Learn."**
 6. To troubleshoot, explicitly provide a **raw CA/offline export**, then ask:
    **"Analyze this export. Separate recorded denials, potential/report-only
@@ -272,14 +288,14 @@ and registrations remain explicitly unknown rather than confirmed failures.
 Use Node.js 22+ and the client/OS configuration from the
 [live MCP setup page](https://policyanalyzer.conditionalaccess.tech/mcp/).
 For a repeatable test, replace the package argument with
-`capolicyanalyzer-mcp@1.3.0` on both devices, restart each server and approve trust.
+`capolicyanalyzer-mcp@1.3.1` on both devices, restart each server and approve trust.
 No repository clone or manual package installation is required.
 
 Ask the assistant to **call the tools**, not answer from general model knowledge:
 
 | Check | Expected result |
 | --- | --- |
-| `get_engine_status` | MCP/knowledge 1.3.0, engine 2.2.0; identical `sourceHashes` on both devices |
+| `get_engine_status` | MCP/knowledge 1.3.1, engine 2.2.1; identical `sourceHashes` on both devices |
 | `search_history`, query `Report Only`, year `2019` | Report-only mode, with a speaker-recollection caveat |
 | `search_history`, empty query, year `2023` | Four engine-catalogue entries |
 | `search_rules`, query `terms-of-use`, limit `50` | The implemented ToU checks with Microsoft Learn sources |
@@ -421,7 +437,7 @@ Policy Analyzer connects to your Entra ID tenant via Microsoft Graph and:
 
 1. **Reads all Conditional Access policies** including users, apps, conditions, and grant/session controls
 2. **Checks for best-practice violations** using research from [Fabian Bader](https://cloudbrothers.info/en/conditional-access-bypasses/) and [EntraScopes.com](https://entrascopes.com)
-3. **Detects FOCI risks** - if a policy excludes one FOCI app, ALL 45+ family members can share tokens
+3. **Reviews FOCI catalog matches** - distinguishes an excluded resource from client token sharing; does not infer a family-wide bypass
 4. **Flags known CA bypasses** including CA-immune resources, Device Registration Service bypass, resource exclusion scope leaks, and more
 5. **Generates a Security Posture Score** (0-100) with severity-ranked findings and actionable recommendations
 6. **Visualizes each policy** showing the flow: Users → Conditions → Apps → Grant Controls
@@ -529,7 +545,8 @@ Re-export the presentation to apply this fix to an older deck.
 | Category | What It Detects |
 |---|---|
 | **MFA Coverage** | No enabled MFA-for-all-users policy. **Report-only aware** - if a report-only policy already covers MFA for All Users, the finding is downgraded from *critical* to *medium* and rewritten as "MFA for All Users exists but is Report-only" with guidance to promote after 7–14 days of telemetry |
-| **FOCI Token Sharing** | Excluded apps that belong to the Family of Client IDs - tokens interchangeable across 45+ Microsoft apps |
+| **FOCI Token Sharing** | Reviews targeted resource exclusions whose IDs also match FOCI clients; no family-wide bypass is inferred |
+| **Nested App Authentication** | Informational historical-research match for three clients in the unregistered sign-in-app scan; not a comprehensive BroCI detector |
 | **Resource Exclusion Bypass** | Excluding ANY app from "All cloud apps" leaks Azure AD Graph & MS Graph basic scopes |
 | **CA-Immune Resources** | 6 Microsoft resources completely excluded from CA enforcement (always notApplied) |
 | **Device Registration Bypass** | Device Registration Service (`01cb2876-7ebd-4aa4-9cc9-d28bd4d359a9`) ignores location and device compliance - only MFA is actually enforced (Bader/Mollema, TROOPERS25 VULN-153600) |
@@ -632,26 +649,10 @@ per-agent assignment or effective enforcement. See
 
 ### Example: Finding - FOCI Token Sharing Risk
 
-When the analyzer detects a policy that excludes a FOCI app, it produces a finding like this:
-
-```
-┌──────────────────────────────────────────────────────────────┐
-│ 🔴 Critical  F-0003  FOCI Token Sharing                     │
-│                                                              │
-│ FOCI app excluded: Microsoft Teams (1fec8e78-bce4-...)       │
-│                                                              │
-│ Policy: "Block all except core apps"                         │
-│                                                              │
-│ This policy excludes Microsoft Teams, which belongs to FOCI  │
-│ family "Microsoft Office". Excluding one FOCI member means   │
-│ all 45+ apps in the family can share refresh tokens to       │
-│ bypass this policy entirely.                                 │
-│                                                              │
-│ 💡 Recommendation: Instead of excluding FOCI apps from a     │
-│    block/MFA policy, create a dedicated allow policy for     │
-│    the specific app.                                         │
-└──────────────────────────────────────────────────────────────┘
-```
+When a policy targets and excludes a resource whose ID matches a FOCI client,
+the analyzer reports a Medium review. It does not claim that every family
+resource is excluded or that a bypass occurred. Review the exclusion's purpose,
+other applicable policies and recorded sign-in evidence before changing it.
 
 ### Example: CIS Control - Pass vs Fail
 
@@ -740,9 +741,9 @@ The **JSON** button downloads policy results, findings, the tenant summary, and 
       "id": "F-0001",
       "policyId": "aaaa-bbbb-...",
       "policyName": "Block all except core apps",
-      "severity": "critical",
+      "severity": "medium",
       "category": "FOCI Token Sharing",
-      "title": "FOCI app excluded - entire family can bypass this policy",
+      "title": "Excluded resource matches a FOCI client",
       "description": "...",
       "recommendation": "..."
     }
@@ -894,7 +895,7 @@ src/
 ├── app/            # Next.js App Router and analysis sections
 ├── components/     # Auth provider, header, dashboard, policy list, findings,
 │                   #   templates view, CIS view, exclusions view, UI primitives
-├── data/           # FOCI database (45 apps), CA bypass database (13 apps),
+├── data/           # FOCI research catalog, CA bypass database (13 apps),
 │                   #   Entra sync attack vectors (8), CIS v7.0 benchmarks (17 controls),
 │                   #   policy templates and MS Learn exclusion checks
 └── lib/            # MSAL config, Graph client, analyzer engine (13 checks),

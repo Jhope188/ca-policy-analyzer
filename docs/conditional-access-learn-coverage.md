@@ -52,8 +52,35 @@ candidates; it was not a comprehensive audit of every resource or bypass:
   labels and FOCI assumptions against current sources before changing findings
   or severity; a catalog match alone does not establish a successful bypass.
 
-These observations have not yet been incorporated into analyzer logic or the
-published MCP package.
+The prepared engine reconciles those FOCI IDs, treats an actual resource
+exclusion as a Medium review rather than asserting a family-wide bypass, and
+does not score FOCI token-sharing as verified from policy configuration. Other
+static bypass labels and counts remain historical research requiring review.
+
+## Nested app authentication / BroCI
+
+[Microsoft's nested-app authentication guidance](https://learn.microsoft.com/en-us/microsoftteams/platform/concepts/authentication/nested-authentication)
+describes supported brokered sign-in. [NetSPI's 2026 research](https://www.netspi.com/blog/technical-blog/cloud-pentesting/bypassing-microsoft-entra-conditional-access-policies-via-nested-app-authentication/)
+identified a Microsoft Graph bypass involving three nested clients, and reports
+that Microsoft fixed it and subsequent retests were blocked. The prepared engine
+provides a non-scoring Info finding if one of those client IDs appears in the
+unregistered sign-in-app scan. This is a historical research cross-reference,
+not evidence of nested authentication, a current bypass or an affected tenant.
+The scan does not cover registered clients or all nested-app activity; a missing
+match is not proof of absence. Review the actual sign-in and policy outcomes.
+
+## User-risk remediation and guests
+
+Microsoft states that [Require risk remediation is not supported for external
+and guest users](https://learn.microsoft.com/en-us/entra/id-protection/concept-identity-protection-policies#require-risk-remediation-control).
+The engine reviews explicitly included guest types and All users, accounting
+for guest exclusions that cover the included types across all external tenants.
+Group membership and actual affected sign-ins are not inferred. A partial or
+tenant-specific exclusion may leave other guests in scope. Guest exclusions from
+these particular user-risk remediation policies are not treated as ordinary
+guest-exclusion gaps, but other guest protections still need separate review.
+This limitation is specific to the control, not a claim that all risk policies
+are unsupported for guests.
 
 ## Analyzer changes from this review
 

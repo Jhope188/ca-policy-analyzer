@@ -30,6 +30,20 @@ const context = buildTenantContextFromOfflineExport({
   ],
 });
 const result = runCISAlignment(context);
+const trustedLocation = {
+  id: "trusted-ip", displayName: "Corporate IPs", "@odata.type": "#microsoft.graph.ipNamedLocation",
+  isTrusted: true, ipRanges: [{ cidrAddress: "192.0.2.0/24" }],
+};
+const locationResult = (namedLocations: typeof context.namedLocations) =>
+  runCISAlignment({ ...context, namedLocations }).controls
+    .find((entry) => entry.control.id === "5.2.2.14")!.result;
+const trustedResult = locationResult([trustedLocation]);
+assert.equal(trustedResult.status, "pass");
+assert.deepEqual(trustedResult.matchingPolicies, []);
+assert.match(trustedResult.detail, /Corporate IPs/);
+assert.doesNotMatch(`${trustedResult.detail} ${trustedResult.remediation ?? ""}`, /report.only|switch to enabled/i);
+assert.equal(locationResult([]).status, "fail");
+assert.equal(locationResult([{ ...trustedLocation, isTrusted: false }]).status, "fail");
 const supplementary = result.controls.filter((c) => c.control.supplementary);
 assert.ok(supplementary.length > 0, "fixture needs supplementary controls");
 

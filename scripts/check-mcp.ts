@@ -168,6 +168,47 @@ const appExclusion = adminPortalResult.analysis.findings.find((finding) =>
 assert.equal(appExclusion?.severity, "info");
 assert.match(appExclusion.title, /outside.*target scope/);
 
+const fociId = "57336123-6e14-4acc-8dcf-287b6088aa28";
+const fociPolicy = {
+  ...adminPortalPolicy,
+  conditions: {
+    ...adminPortalPolicy.conditions,
+    applications: { ...adminPortalPolicy.conditions.applications, includeApplications: ["All"], excludeApplications: [fociId] },
+  },
+};
+const fociResult = analyzeExport({ ...payload, policies: [fociPolicy] }).analysis.findings
+  .find((finding) => finding.category === "FOCI Token Sharing");
+assert.equal(fociResult?.severity, "medium");
+assert.match(fociResult.description, /does not establish that other family resources are excluded/);
+const brociResult = analyzeExport({
+  ...payload,
+  signInApps: [{ appId: "74658136-14ec-4630-ad9b-26e160ff0fc6", signInCount: 1 }],
+}).analysis.findings.find((finding) => finding.category === "Nested App Authentication");
+assert.equal(brociResult?.severity, "info");
+assert.match(brociResult.description, /fixed the specific Microsoft Graph bypass/);
+
+const trustedLocations = [{
+  id: "trusted-ip", displayName: "Corporate IPs", "@odata.type": "#microsoft.graph.ipNamedLocation",
+  isTrusted: true, ipRanges: [{ cidrAddress: "192.0.2.0/24" }],
+}];
+const cisLocation = (locations: typeof trustedLocations) => analyzeExport({
+  ...payload, namedLocations: locations,
+}).analysis.cisResult?.controls.find((entry) => entry.control.id === "5.2.2.14")?.result;
+assert.equal(cisLocation(trustedLocations)?.status, "pass");
+assert.equal(cisLocation([])?.status, "fail");
+assert.doesNotMatch(cisLocation(trustedLocations)?.detail ?? "", /report.only/i);
+
+const guestRiskPolicy = {
+  ...agent,
+  id: "guest-risk-remediation",
+  conditions: {
+    ...agent.conditions, agentIdRiskLevels: undefined, userRiskLevels: ["high"],
+  },
+  grantControls: { operator: "AND", builtInControls: ["riskRemediation"] },
+};
+assert.equal(analyzeExport({ ...payload, policies: [guestRiskPolicy] }).analysis.findings
+  .some((finding) => finding.category === "Risk Remediation"), true);
+
 const termsPayload = {
   ...payload,
   policies: [{ ...agent, conditions: { ...agent.conditions, agentIdRiskLevels: undefined },
@@ -267,6 +308,35 @@ async function main() {
       name: "analyze_export", arguments: { exportData: payload },
     })));
     assert.equal(result.analysis.findings.some((finding) => /break.?glass/i.test(finding.title)), false);
+    const installedFociBroci = z.object({ analysis: z.object({ findings: z.array(z.object({
+      category: z.string(), severity: z.string(), description: z.string(),
+    })) }) }).parse(readJson(await client.callTool({
+      name: "analyze_export", arguments: { exportData: {
+        ...payload, policies: [fociPolicy],
+        signInApps: [{ appId: "74658136-14ec-4630-ad9b-26e160ff0fc6", signInCount: 1 }],
+      } },
+    })));
+    assert.equal(installedFociBroci.analysis.findings.find((finding) =>
+      finding.category === "FOCI Token Sharing")?.severity, "medium");
+    const installedBroci = installedFociBroci.analysis.findings.find((finding) =>
+      finding.category === "Nested App Authentication");
+    assert.equal(installedBroci?.severity, "info");
+    assert.match(installedBroci.description, /does not establish that nested authentication was used/);
+    const installedCisRisk = z.object({ analysis: z.object({
+      findings: z.array(z.object({ category: z.string() })),
+      cisResult: z.object({ controls: z.array(z.object({
+        control: z.object({ id: z.string() }), result: z.object({ status: z.string(), detail: z.string() }),
+      })) }),
+    }) }).parse(readJson(await client.callTool({
+      name: "analyze_export", arguments: { exportData: {
+        ...payload, policies: [guestRiskPolicy], namedLocations: trustedLocations,
+      } },
+    })));
+    const installedLocation = installedCisRisk.analysis.cisResult.controls
+      .find((entry) => entry.control.id === "5.2.2.14")?.result;
+    assert.equal(installedLocation?.status, "pass");
+    assert.doesNotMatch(installedLocation.detail, /report.only/i);
+    assert.equal(installedCisRisk.analysis.findings.some((f) => f.category === "Risk Remediation"), true);
     const termsResult = z.object({ analysis: z.object({ exclusionFindings: z.array(z.object({
       exclusion: z.object({ id: z.string(), severity: z.string() }),
     })) }) }).parse(readJson(await client.callTool({

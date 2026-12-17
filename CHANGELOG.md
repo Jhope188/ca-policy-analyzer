@@ -10,6 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Present finding evidence and recommendations in scannable lists in the Findings and Policies views. The policy configuration layout and analyzer engine are unchanged.
 
+## [2.2.1 / MCP 1.3.1] - 2026-12-16
+
+### Changed
+- Reconcile FOCI client IDs; replace unsupported family-wide bypass claims with resource-exclusion reviews; and leave the FOCI scorecard signal unscored when token use is unverified.
+- Add a non-scoring BroCI historical-research finding for three clients in the unregistered sign-in-app scan. The documented Graph bypass was fixed; a catalog match does not prove active exploitation or complete coverage.
+- Fix CIS 5.2.2.14 trusted-location scoring, skip disabled-policy app exclusions, and review guest scope for user-risk remediation while keeping CIS at 7.0.0.
+
 ## [MCP 1.3.0] - 2026-12-16
 
 - Bundle engine 2.2.0, including assistive-agent guidance, Teams device-code and platform-exception reviews, and app-exclusion accuracy improvements.

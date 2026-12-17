@@ -3,8 +3,8 @@
  * Source: Secureworks research (https://github.com/secureworks/family-of-client-ids-research)
  *         EntraScopes.com (Fabian Bader & Dirk-jan Mollema)
  *
- * FOCI apps share refresh tokens. If one FOCI app is excluded from CA,
- * an attacker can use any other FOCI member to obtain tokens for the excluded resource.
+ * FOCI is a client token-sharing mechanism. Catalog membership does not prove
+ * token redemption, effective policy scope, or a Conditional Access bypass.
  */
 
 export interface FociApp {
@@ -12,13 +12,14 @@ export interface FociApp {
   displayName: string;
   isFoci: boolean;
   isPublicClient: boolean;
-  caBypassCount: number; // Number of known CA bypasses
+  caBypassCount?: number; // Historical research count; absent means not assessed.
   description: string;
 }
 
 /**
- * Known FOCI family members - these apps share refresh tokens via the FOCI mechanism.
- * Excluding any ONE of these from CA effectively weakens protection for ALL of them.
+ * Known FOCI family members, reconciled with EntraScopes on December 16, 2026.
+ * Client and resource IDs may overlap, but policy resource exclusions do not
+ * establish that every family client or resource is excluded.
  */
 export const FOCI_APPS: FociApp[] = [
   {
@@ -27,7 +28,7 @@ export const FOCI_APPS: FociApp[] = [
     isFoci: true,
     isPublicClient: true,
     caBypassCount: 1,
-    description: "Teams client - can access 191 resources with 351 scopes. Known bypass for Device Management Service resource.",
+    description: "Teams client. Historical research includes a Device Management Service finding; verify current applicability.",
   },
   {
     appId: "d3590ed6-52b3-4102-aeff-aad2292ab01c",
@@ -35,7 +36,7 @@ export const FOCI_APPS: FociApp[] = [
     isFoci: true,
     isPublicClient: true,
     caBypassCount: 1,
-    description: "Office hub app - access to 376 resources with 602 scopes. Largest resource footprint of any FOCI member.",
+    description: "Office hub app with a broad published resource footprint.",
   },
   {
     appId: "27922004-5251-4030-b22d-91ecd9a37ea4",
@@ -174,12 +175,32 @@ export const FOCI_APPS: FociApp[] = [
     description: "Edge browser (alternate ID) - 20 resources, 30 scopes.",
   },
   {
-    appId: "872cd9fa-d31f-45e0-9eab-6e460a02d1f1",
-    displayName: "Visual Studio - Legacy",
+    appId: "57336123-6e14-4acc-8dcf-287b6088aa28",
+    displayName: "Microsoft Whiteboard Client",
     isFoci: true,
     isPublicClient: true,
-    caBypassCount: 1,
-    description: "Visual Studio - 113 resources, 119 scopes. IDE with broad Azure access.",
+    description: "Whiteboard client; bypass applicability has not been assessed.",
+  },
+  {
+    appId: "598ab7bb-a59c-4d31-ba84-ded22c220dbd",
+    displayName: "Designer App",
+    isFoci: true,
+    isPublicClient: false,
+    description: "Designer confidential client; bypass applicability has not been assessed.",
+  },
+  {
+    appId: "82864fa0-ed49-4711-8395-a0e6003dca1f",
+    displayName: "Microsoft Edge MSAv2",
+    isFoci: true,
+    isPublicClient: true,
+    description: "Edge MSAv2 client; bypass applicability has not been assessed.",
+  },
+  {
+    appId: "ecd6b820-32c2-49b6-98a6-444530e5a77a",
+    displayName: "Microsoft Edge",
+    isFoci: true,
+    isPublicClient: true,
+    description: "Edge client; bypass applicability has not been assessed.",
   },
   {
     appId: "cf36b471-5b44-428c-9ce7-313bf84528de",
@@ -394,7 +415,7 @@ export const FOCI_APP_MAP = new Map<string, FociApp>(
  * Check if an app ID belongs to the FOCI family
  */
 export function isFociApp(appId: string): boolean {
-  return FOCI_APP_MAP.has(appId.toLowerCase());
+  return FOCI_APP_MAP.get(appId.toLowerCase())?.isFoci === true;
 }
 
 /**
@@ -405,10 +426,9 @@ export function getFociApp(appId: string): FociApp | undefined {
 }
 
 /**
- * Get all FOCI family members that share refresh tokens with a given app
+ * Get other catalogued family members, not a guarantee of token redemption.
  */
 export function getFociFamily(appId: string): FociApp[] {
   if (!isFociApp(appId)) return [];
-  // All FOCI apps share the same family - tokens are interchangeable
-  return FOCI_APPS.filter((a) => a.appId.toLowerCase() !== appId.toLowerCase());
+  return FOCI_APPS.filter((a) => a.isFoci && a.appId.toLowerCase() !== appId.toLowerCase());
 }

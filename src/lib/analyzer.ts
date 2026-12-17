@@ -19,7 +19,7 @@ import {
 import { PolicyAppImpact } from "./policy-app-impact";
 import { CISAlignmentResult } from "@/data/cis-benchmarks";
 import { TemplateAnalysisResult } from "./template-matcher";
-import { isFociApp, getFociApp, getFociFamily } from "@/data/foci-families";
+import { isFociApp, getFociApp } from "@/data/foci-families";
 import {
   CA_IMMUNE_RESOURCE_MAP,
   DEVICE_REGISTRATION_RESOURCE,
@@ -36,7 +36,7 @@ import { matchesManagedPolicyName } from "@/data/microsoft-managed-policies";
 import { policyUsesPhishingResistant } from "./phishing-resistant";
 import { describeUserAction, targetsAccountRecovery } from "./user-actions";
 import { describeAuthenticationFlows, describeTermsOfUse, summarizeGuestsOrExternalUsers } from "./condition-labels";
-import { hasAgentContext, policyTargetsUsers } from "./policy-scope";
+import { hasAgentContext, policyTargetsUsers, targetsAgentIdentities } from "./policy-scope";
 
 // ─── Finding Types ───────────────────────────────────────────────────────────
 
@@ -178,7 +178,7 @@ export function analyzeAllPolicies(context: TenantContext): AnalysisResult {
 
     // Run all checks
     policyFindings.push(
-      ...checkFociExclusions(policy, context),
+      ...checkFociExclusions(policy),
       ...checkResourceExclusion(policy, context),
       ...checkCAImmuneResources(policy),
       ...checkGrantControlOperator(policy),
@@ -196,6 +196,7 @@ export function analyzeAllPolicies(context: TenantContext): AnalysisResult {
       ...checkMicrosoftManagedPolicy(policy),
       ...checkPrivilegedRoleExclusions(policy, context),
       ...checkGuestExternalUserExclusions(policy, context),
+      ...checkGuestRiskRemediation(policy),
       ...checkCredentialRegistrationConstraints(policy, context),
       ...checkGuestAuthenticationStrength(policy, context),
       ...checkProtectedActions(policy, context),
@@ -324,34 +325,30 @@ export function analyzeAllPolicies(context: TenantContext): AnalysisResult {
 
 // ─── Check: FOCI Family Exclusions ───────────────────────────────────────────
 
-function checkFociExclusions(
-  policy: ConditionalAccessPolicy,
-  context: TenantContext
-): Finding[] {
+function checkFociExclusions(policy: ConditionalAccessPolicy): Finding[] {
   const findings: Finding[] = [];
+  if (policy.state === "disabled") return findings;
   const excluded = policy.conditions.applications.excludeApplications;
 
   for (const appId of excluded) {
     if (isFociApp(appId) && applicationExclusionScope(policy, appId) === "targeted") {
       const app = getFociApp(appId)!;
-      const family = getFociFamily(appId);
-      const familyNames = family.map((f) => f.displayName).slice(0, 8);
-
       findings.push({
         id: nextFindingId(),
         policyId: policy.id,
         policyName: policy.displayName,
-        severity: "critical",
+        severity: "medium",
         category: "FOCI Token Sharing",
-        title: `Excluded FOCI app "${app.displayName}" shares tokens with ${family.length} other apps`,
+        title: `Excluded resource "${app.displayName}" matches a FOCI client`,
         description:
-          `"${app.displayName}" (${appId}) is excluded from this policy and belongs to the FOCI (Family of Client IDs) family. ` +
-          `FOCI apps share refresh tokens, meaning any FOCI app can obtain an access token for any other FOCI family member. ` +
-          `Excluding one effectively excludes ALL: ${familyNames.join(", ")}${family.length > 8 ? "…" : ""}.`,
+          `This policy targets and excludes resource "${app.displayName}" (${appId}); its ID also appears in the ` +
+          "FOCI client research catalog. Conditional Access evaluates the requested resource, not simply the client ID. " +
+          "A FOCI catalog match does not establish that other family resources are excluded or that a bypass occurred. " +
+          "Other policies may still apply.",
         recommendation:
-          "Remove the exclusion or accept that ALL 45+ FOCI family apps are effectively excluded. " +
-          "Consider targeting specific apps in a separate policy instead of excluding from a broad policy.",
-        relatedIds: family.map((f) => f.appId),
+          "Review the business need for this resource exclusion, the requested resources and other applicable policies. " +
+          "Use sign-in evidence and test changes in report-only before modifying an exclusion.",
+        relatedIds: [appId],
       });
     }
   }
@@ -674,6 +671,7 @@ function checkServicePrincipalExclusions(
   policy: ConditionalAccessPolicy,
   context: TenantContext
 ): Finding[] {
+  if (policy.state === "disabled") return [];
   const excluded = policy.conditions.applications.excludeApplications;
   const groups: Record<"targeted" | "not-targeted" | "unknown", ExcludedAppDetail[]> = {
     targeted: [], "not-targeted": [], unknown: [],
@@ -1667,11 +1665,66 @@ const GUEST_TYPE_LABELS: Record<string, string> = {
   serviceProvider: "Service provider users",
 };
 
+function isUserRiskRemediationPolicy(policy: ConditionalAccessPolicy): boolean {
+  return policy.conditions.userRiskLevels.length > 0 &&
+    Boolean(policy.grantControls?.builtInControls.includes("riskRemediation")) &&
+    !policy.grantControls?.builtInControls.includes("block");
+}
+
+function guestTypeSelection(value: unknown): { types: string[]; allTenants: boolean } {
+  if (!value || typeof value !== "object") return { types: [], allTenants: false };
+  const selection = value as { guestOrExternalUserTypes?: unknown; externalTenants?: unknown };
+  const types = typeof selection.guestOrExternalUserTypes === "string"
+    ? selection.guestOrExternalUserTypes.split(",").map((type) => type.trim().toLowerCase())
+      .filter((type) => type && type !== "none")
+    : [];
+  const tenants = selection.externalTenants;
+  const allTenants = Boolean(tenants && typeof tenants === "object" &&
+    (("membershipKind" in tenants && tenants.membershipKind === "all") ||
+      ("@odata.type" in tenants && typeof tenants["@odata.type"] === "string" &&
+        tenants["@odata.type"].toLowerCase().includes("allexternaltenants"))));
+  return { types, allTenants };
+}
+
+function checkGuestRiskRemediation(policy: ConditionalAccessPolicy): Finding[] {
+  if (policy.state === "disabled" || !isUserRiskRemediationPolicy(policy) ||
+      hasAgentContext(policy) || targetsAgentIdentities(policy)) return [];
+  const users = policy.conditions.users;
+  if (users.excludeUsers.some((id) => id.toLowerCase() === "guestsorexternalusers")) return [];
+  const allTypes = Object.keys(GUEST_TYPE_LABELS).map((type) => type.toLowerCase());
+  const broad = users.includeUsers.some((id) => ["all", "guestsorexternalusers"].includes(id.toLowerCase()));
+  const selected = guestTypeSelection(users.includeGuestsOrExternalUsers).types;
+  const included = broad ? allTypes : selected;
+  if (!included.length) return [];
+  const excluded = guestTypeSelection(users.excludeGuestsOrExternalUsers);
+  if (excluded.allTenants && included.every((type) => excluded.types.includes(type))) return [];
+
+  return [{
+    id: nextFindingId(),
+    policyId: policy.id,
+    policyName: policy.displayName,
+    severity: policy.state === "enabled" ? "medium" : "info",
+    category: "Risk Remediation",
+    title: "Guest or external users may be in risk remediation scope",
+    description:
+      "This user-risk policy includes guest or external user types and configures Require risk remediation. " +
+      "Microsoft states that this control is not supported for external and guest users because their sessions cannot be revoked. " +
+      "The policy configuration does not establish actual membership, a matching risky sign-in, or a blocked user. " +
+      (policy.state === "enabled" ? "The policy is enabled." : "The policy is report-only and does not enforce the control."),
+    recommendation:
+      "Review the included and excluded user types, external tenant scope, and sign-in evidence. " +
+      "Use an appropriate separate risk response for affected external identities and coordinate remediation with their home organization. " +
+      "Test any changes in report-only; do not remove guest protections without reviewing the alternatives.",
+    documentationUrl: "https://learn.microsoft.com/en-us/entra/id-protection/concept-identity-protection-policies#require-risk-remediation-control",
+  }];
+}
+
 function checkGuestExternalUserExclusions(
   policy: ConditionalAccessPolicy,
   context: TenantContext
 ): Finding[] {
   const findings: Finding[] = [];
+  if (isUserRiskRemediationPolicy(policy)) return findings;
 
   const users = policy.conditions.users;
   const targetsAllUsers = users.includeUsers.includes("All");
@@ -2999,6 +3052,7 @@ function checkTenantWideGaps(context: TenantContext): Finding[] {
 
   // Check for guest/external user coverage gaps at the tenant level
   const guestExcludingPolicies = enabled.filter((p) => {
+    if (isUserRiskRemediationPolicy(p)) return false;
     const users = p.conditions.users;
     if (!users.includeUsers.includes("All")) return false;
     const excludesGuestsSimple = users.excludeUsers.includes("GuestsOrExternalUsers");

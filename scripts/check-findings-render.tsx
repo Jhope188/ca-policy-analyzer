@@ -39,6 +39,9 @@ import type { AuthenticationStrengthPolicy, ConditionalAccessPolicy, PolicySignI
 import { checkPolicyExclusions } from "../src/data/known-exclusions";
 import { ALL_INTERNET_GSA_APP_ID } from "../src/data/first-party-apps";
 import { CIS_CONTROLS } from "../src/data/cis-benchmarks";
+import { isFociApp } from "../src/data/foci-families";
+import { analyzePersonaCoverage } from "../src/lib/persona-coverage";
+import { buildZeroTrustScorecard } from "../src/lib/zero-trust-scorecard";
 
 /** renderToString splits adjacent nodes with `<!-- -->` and escapes quotes. */
 function text(html: string): string {
@@ -248,6 +251,8 @@ const checks: Array<[string, () => void]> = [
       assert.equal(mixed.find((f) => f.relatedIds?.includes(portal.toUpperCase()))?.severity, "high");
       assert.equal(analyzeApps([directory.toUpperCase()], [directory])
         .findings.find((f) => f.category === "App Exclusion")?.severity, "high");
+      assert.equal(analyzeApps([portal], [directory])
+        .findings.find((f) => f.category === "App Exclusion")?.severity, "info");
       assert.equal(analyzeApps(["All"], [directory])
         .findings.find((f) => f.category === "App Exclusion")?.severity, "high");
       assert.equal(analyzeApps([portal], ["MicrosoftAdminPortals"])
@@ -258,8 +263,132 @@ const checks: Array<[string, () => void]> = [
       const unrelatedFoci = analyzeApps(["MicrosoftAdminPortals"], [foci]);
       assert.equal(unrelatedFoci.findings.some((f) => f.category === "FOCI Token Sharing"), false);
       assert.equal(unrelatedFoci.findings.find((f) => f.category === "App Exclusion")?.severity, "info");
-      assert.equal(analyzeApps([foci], [foci])
-        .findings.find((f) => f.category === "FOCI Token Sharing")?.severity, "critical");
+      const fociFinding = analyzeApps([foci], [foci.toUpperCase()])
+        .findings.find((f) => f.category === "FOCI Token Sharing");
+      assert.equal(fociFinding?.severity, "medium");
+      assert.match(fociFinding.description, /does not establish that other family resources are excluded/);
+      assert.deepEqual(fociFinding.relatedIds, [foci.toUpperCase()]);
+      const scorecard = buildZeroTrustScorecard(ctx, analyzeAllPolicies(ctx), analyzePersonaCoverage(ctx));
+      const fociSignal = scorecard.pillars.flatMap((pillar) => pillar.signals)
+        .find((signal) => signal.id === "lp-foci");
+      assert.equal(fociSignal?.status, "n/a");
+      assert.match(fociSignal.evidence, /Not scored/);
+
+      for (const id of [
+        "57336123-6e14-4acc-8dcf-287b6088aa28",
+        "598ab7bb-a59c-4d31-ba84-ded22c220dbd",
+        "82864fa0-ed49-4711-8395-a0e6003dca1f",
+        "ecd6b820-32c2-49b6-98a6-444530e5a77a",
+      ]) {
+        assert.equal(isFociApp(id.toUpperCase()), true);
+        assert.equal(analyzeApps(["All"], [id]).findings
+          .find((f) => f.category === "FOCI Token Sharing")?.severity, "medium");
+      }
+      const legacy = "872cd9fa-d31f-45e0-9eab-6e460a02d1f1";
+      assert.equal(isFociApp(legacy), false);
+      assert.equal(analyzeApps(["All"], [legacy]).findings
+        .some((f) => f.category === "FOCI Token Sharing"), false);
+      for (const id of [directory, foci]) {
+        const disabled = { ...base, state: "disabled" as const, conditions: {
+          ...base.conditions, applications: { ...base.conditions.applications, includeApplications: ["All"], excludeApplications: [id] },
+        } };
+        const disabledFindings = analyzeAllPolicies(buildTenantContextFromOfflineExport({
+          ...payload, conditionalAccessPolicies: [disabled],
+        })).policyResults[0].findings;
+        assert.equal(disabledFindings.some((f) =>
+          f.category === "App Exclusion" || f.category === "FOCI Token Sharing"), false);
+      }
+    },
+  ],
+  [
+    "user risk remediation respects external-user scope and does not flag expected guest exclusions",
+    () => {
+      const users = termsPolicy.conditions.users;
+      const riskPolicy: ConditionalAccessPolicy = {
+        ...termsPolicy, id: "risk-remediation",
+        conditions: { ...termsPolicy.conditions, userRiskLevels: ["high"] },
+        grantControls: { operator: "AND", builtInControls: ["riskRemediation"], customAuthenticationFactors: [], termsOfUse: [] },
+      };
+      const analyzeRisk = (policy: ConditionalAccessPolicy) =>
+        analyzeAllPolicies(buildTenantContextFromOfflineExport({ ...payload, conditionalAccessPolicies: [policy] }));
+      const all = analyzeRisk(riskPolicy);
+      const included = all.findings.find((finding) => finding.category === "Risk Remediation");
+      assert.equal(included?.severity, "medium");
+      assert.match(included.description, /not supported for external and guest users/);
+      assert.match(included.description, /does not establish actual membership/);
+      const reportOnly = analyzeRisk({ ...riskPolicy, state: "enabledForReportingButNotEnforced" });
+      assert.equal(reportOnly.findings.find((f) => f.category === "Risk Remediation")?.severity, "info");
+      assert.equal(analyzeRisk({ ...riskPolicy, state: "disabled" }).findings.some((f) =>
+        f.category === "Risk Remediation"), false);
+
+      const excluded = {
+        ...riskPolicy, conditions: { ...riskPolicy.conditions, users: { ...users, excludeUsers: ["GuestsOrExternalUsers"] } },
+      };
+      const excludedResult = analyzeRisk(excluded);
+      assert.equal(excludedResult.findings.some((f) =>
+        ["Risk Remediation", "Guest/External User Exclusion", "Guest/External User Coverage"].includes(f.category)), false);
+      const partial = { ...riskPolicy, conditions: { ...riskPolicy.conditions, users: {
+        ...users, excludeGuestsOrExternalUsers: {
+          guestOrExternalUserTypes: "b2bCollaborationGuest", externalTenants: { membershipKind: "all" },
+        },
+      } } };
+      const partialResult = analyzeRisk(partial);
+      assert.equal(partialResult.findings.some((f) => f.category === "Risk Remediation"), true);
+      assert.equal(partialResult.findings.some((f) =>
+        f.category === "Guest/External User Exclusion" || f.category === "Guest/External User Coverage"), false);
+
+      const guestOnly = { ...riskPolicy, conditions: { ...riskPolicy.conditions, users: {
+        ...users, includeUsers: [], includeGuestsOrExternalUsers: {
+          guestOrExternalUserTypes: "b2bCollaborationGuest", externalTenants: { membershipKind: "all" },
+        }, excludeGuestsOrExternalUsers: {
+          guestOrExternalUserTypes: "b2bCollaborationGuest", externalTenants: { membershipKind: "all" },
+        },
+      } } };
+      assert.equal(analyzeRisk(guestOnly).findings.some((f) => f.category === "Risk Remediation"), false);
+      const someTenants = { ...guestOnly, conditions: { ...guestOnly.conditions, users: {
+        ...guestOnly.conditions.users, excludeGuestsOrExternalUsers: {
+          guestOrExternalUserTypes: "b2bCollaborationGuest", externalTenants: { membershipKind: "enumerated" },
+        },
+      } } };
+      assert.equal(analyzeRisk(someTenants).findings.some((f) => f.category === "Risk Remediation"), true);
+      const groupsOnly = { ...riskPolicy, conditions: { ...riskPolicy.conditions, users: {
+        ...users, includeUsers: [], includeGroups: ["unknown-membership"],
+      } } };
+      assert.equal(analyzeRisk(groupsOnly).findings.some((f) => f.category === "Risk Remediation"), false);
+      const mfaPolicy = { ...excluded, conditions: { ...excluded.conditions, userRiskLevels: [] },
+        grantControls: { ...riskPolicy.grantControls!, builtInControls: ["mfa"] } };
+      assert.equal(analyzeRisk(mfaPolicy).findings.some((f) => f.category === "Guest/External User Exclusion"), true);
+    },
+  ],
+  [
+    "historical BroCI matches are informational and limited to observed unregistered clients",
+    () => {
+      for (const id of [
+        "74658136-14ec-4630-ad9b-26e160ff0fc6",
+        "f52f5287-0be2-4052-83e8-e69620aa67cc",
+        "5926fc8e-304e-4f59-8bed-58ca97cc39a4",
+      ]) {
+        const result = analyzeAppEvidence({ appId: id.toUpperCase() });
+        const finding = result.findings.find((f) => f.category === "Nested App Authentication");
+        assert.equal(finding?.severity, "info");
+        assert.match(finding.description, /fixed the specific Microsoft Graph bypass/);
+        assert.match(finding.description, /does not establish that nested authentication was used/);
+        assert.match(finding.description, /only unregistered sign-in apps/);
+        assert.equal(withExtraFindings(ctx, analyzeAllPolicies(ctx), [finding]).overallScore,
+          analyzeAllPolicies(ctx).overallScore);
+      }
+      assert.equal(analyzeAppEvidence({}).findings.some((f) =>
+        f.category === "Nested App Authentication"), false);
+      const registered = "74658136-14ec-4630-ad9b-26e160ff0fc6";
+      const registeredContext = buildTenantContextFromOfflineExport({
+        ...payload,
+        servicePrincipals: [{ id: "sp-1", appId: registered, displayName: "ADIbizaUX" }],
+        signInApps: [{ appId: registered, signInCount: 1 }],
+      });
+      assert.equal(analyzeSignInAppGap(registeredContext).findings.some((f) =>
+        f.category === "Nested App Authentication"), false);
+      const missingScan = analyzeSignInAppGap({ ...ctx, unregisteredSignInApps: undefined });
+      assert.equal(missingScan.findings.some((f) => f.category === "Nested App Authentication"), false);
     },
   ],
   [
@@ -1193,7 +1322,7 @@ const checks: Array<[string, () => void]> = [
       const withApps = gap.findings.filter((f) => f.discoveredApps?.length);
       assert.equal(withApps.length, 1);
       assert.equal(gap.findings.length, 3);
-      const bypass = gap.findings.find((f) => f.title.includes("bypass apps"));
+      const bypass = gap.findings.find((f) => f.title.includes("historical bypass research"));
       assert.ok(bypass?.description.includes("Microsoft Azure CLI"));
       const phantom = gap.findings.find((f) => f.title.includes("does not exist"));
       assert.ok(

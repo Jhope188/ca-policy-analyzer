@@ -11,7 +11,7 @@ import {
 import { TemplateAnalysisResult } from "./template-matcher";
 import { APP_DESCRIPTION_MAP } from "@/data/app-descriptions";
 import { CA_BYPASS_APPS, WELL_KNOWN_APP_MAP } from "@/data/ca-bypass-database";
-import { getFociApp, getFociFamily } from "@/data/foci-families";
+import { getFociApp } from "@/data/foci-families";
 import { getFirstPartyAppName } from "@/data/first-party-apps";
 
 export const SIGNIN_APP_GAP_CATEGORY = "Missing Service Principals";
@@ -39,6 +39,15 @@ export interface SignInAppGapResult {
 const CA_BYPASS_APP_MAP = new Map(
   CA_BYPASS_APPS.map((a) => [a.appId.toLowerCase(), a])
 );
+
+// NetSPI's three historically affected nested clients, not a complete BroCI catalog.
+const HISTORICAL_BROCI_CLIENTS = new Set([
+  "74658136-14ec-4630-ad9b-26e160ff0fc6",
+  "f52f5287-0be2-4052-83e8-e69620aa67cc",
+  "5926fc8e-304e-4f59-8bed-58ca97cc39a4",
+]);
+const BROCI_RESEARCH_URL =
+  "https://www.netspi.com/blog/technical-blog/cloud-pentesting/bypassing-microsoft-entra-conditional-access-policies-via-nested-app-authentication/";
 
 const SEVERITY_RANK: Record<Severity, number> = {
   critical: 0,
@@ -82,10 +91,9 @@ function buildBypassNote(appId: string): string | undefined {
 
   const foci = getFociApp(id);
   if (foci) {
-    const family = getFociFamily(id);
     return (
-      `FOCI family member (${foci.description}). Its refresh tokens are interchangeable with ` +
-      `${family.length} other apps, so a token issued here can be redeemed elsewhere in the family.`
+      `FOCI client catalog match (${foci.description}). Family membership alone does not establish ` +
+      "token redemption, a Conditional Access bypass, or the effective scope of any policy."
     );
   }
 
@@ -364,7 +372,7 @@ export function analyzeSignInAppGap(
       policyName: "Tenant-Wide Analysis",
       severity: highestSeverity(bypassApps),
       category: SIGNIN_APP_GAP_CATEGORY,
-      title: `${bypassApps.length} of the unregistered service principal(s) are documented Conditional Access bypass apps`,
+      title: `${bypassApps.length} unregistered app(s) match FOCI or historical bypass research`,
       description:
         `${bypassApps.map((a) => a.displayName).join(", ")} - these are in the known CA-bypass or ` +
         "FOCI token-sharing databases and have no service principal in this tenant. A catalog match " +
@@ -374,6 +382,28 @@ export function analyzeSignInAppGap(
         "Review the actual resource requests, recorded CA decisions and business use. Do not register " +
         "an app solely because it appears in a bypass catalog.",
       relatedIds: bypassApps.map((a) => a.appId),
+    });
+  }
+
+  const brociApps = apps.filter((app) => HISTORICAL_BROCI_CLIENTS.has(app.appId.toLowerCase()));
+  if (brociApps.length > 0) {
+    findings.push({
+      id: nextGapFindingId(),
+      policyId: "tenant-wide",
+      policyName: "Tenant-Wide Analysis",
+      severity: "info",
+      category: "Nested App Authentication",
+      title: `${brociApps.length} unregistered sign-in app(s) match historical BroCI research`,
+      description:
+        `${brociApps.map((app) => app.displayName).join(", ")} match nested clients in NetSPI's 2026 research. ` +
+        "NetSPI reported that Microsoft fixed the specific Microsoft Graph bypass and its retests were blocked. " +
+        "An app ID match does not establish that nested authentication was used, a bypass occurred, or the tenant is vulnerable. " +
+        "This scan covers only unregistered sign-in apps and these three historical clients, not all BroCI usage.",
+      recommendation:
+        "Review the recorded sign-in, requested resource and Conditional Access result in context. " +
+        "Do not block or register an app solely because of this historical catalog match.",
+      documentationUrl: BROCI_RESEARCH_URL,
+      relatedIds: brociApps.map((app) => app.appId),
     });
   }
 

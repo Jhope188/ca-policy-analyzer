@@ -3,9 +3,13 @@
 Local stdio MCP for Conditional Access troubleshooting and policy drafts using
 the actual Policy Analyzer engine. Requires Node.js 22+.
 
-MCP 1.3.0 bundles engine 2.2.0, including assistive-agent review, Teams
-device-code and platform-exception checks, and improved app-exclusion accuracy.
-Missing metadata and actual sign-in impact remain unverified where appropriate.
+MCP 1.3.1 bundles engine 2.2.1, including corrected FOCI exclusion reviews and
+an informational BroCI historical-research check. The BroCI check covers three
+clients only in the unregistered sign-in-app scan; it does not prove nested
+authentication, an active bypass, or absence of other BroCI activity. Missing
+metadata and actual sign-in impact remain unverified where appropriate.
+The candidate also fixes CIS 5.2.2.14 trusted-location scoring and reviews
+guest scope for user-risk remediation; CIS remains at version 7.0.0.
 
 Add the client configuration below: `npx` automatically obtains the npm package.
 No manual tarball download, global installation or repository clone is required.
@@ -182,7 +186,7 @@ The engine and reviewed knowledge are pinned together to the package version.
 There is no silent knowledge replacement in a running server. Restart after
 updates and verify `get_engine_status`; npm caching may delay upgrades.
 For identical versions on both devices, use
-`"args": ["-y", "capolicyanalyzer-mcp@1.3.0"]`.
+`"args": ["-y", "capolicyanalyzer-mcp@1.3.1"]`.
 Earlier npm versions and GitHub release packages support rollback.
 Maintainers publish a new npm version when bundled engine logic, templates,
 guidance, CA History, MCP instructions/tools or runtime dependencies change.

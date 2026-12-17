@@ -279,16 +279,6 @@ function buildLeastPrivilege(
   const hasAgentContextUsers = context.policies.some((policy) => policyTargetsUsers(policy) && hasAgentContext(policy));
   const bgScore = hasUserPolicies ? (bgEvidence ? 100 : 50) : -1;
 
-  // Signal 5: FOCI / token-sharing exclusion findings. Inverse score.
-  const fociCount = countFindings(
-    result.findings.filter((f) =>
-      f.category.toLowerCase().includes("foci") ||
-      /token.?sharing|shared refresh/i.test(f.title)
-    ),
-    ["critical", "high"]
-  );
-  const fociScore = fociCount === 0 ? 100 : Math.max(0, 100 - fociCount * 25);
-
   const signals: ScorecardSignal[] = [
     {
       id: "lp-segmentation",
@@ -341,14 +331,11 @@ function buildLeastPrivilege(
     {
       id: "lp-foci",
       label: "FOCI token-sharing",
-      description: "App exclusions don't break trust boundaries via the Family of Client IDs.",
-      score: fociScore,
+      description: "Policy configuration alone cannot verify FOCI token use or a bypass.",
+      score: -1,
       weight: 2,
-      evidence:
-        fociCount === 0
-          ? "No FOCI / token-sharing critical/high findings."
-          : `${fociCount} FOCI finding${fociCount === 1 ? "" : "s"}.`,
-      status: statusFromScore(fociScore),
+      evidence: "Not scored: review resource exclusions, sign-in evidence and applicable policies; catalog matches do not establish token redemption.",
+      status: "n/a",
     },
   ];
   // Avoid `total` being unused in the signal calc above
