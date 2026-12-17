@@ -139,15 +139,43 @@ const platformBlockPolicy = {
     platforms: { includePlatforms: ["all"], excludePlatforms: ["android", "linux"] },
   },
 };
+const teamsDirectoryObjects = [
+  { id: "teams-group", displayName: "Teams Rooms Accounts", groupTypes: ["DynamicMembership"], membershipRule: '(user.department -eq "Rooms")' },
+];
 const deviceCodeAnalysis = analyzeExport({
   ...payload,
   policies: [deviceCodePolicy, platformBlockPolicy],
-  directoryObjects: [{ id: "teams-group", displayName: "Teams Accounts", groupTypes: ["DynamicMembership"], membershipRule: '(user.department -eq "Rooms")' }],
+  directoryObjects: teamsDirectoryObjects,
 });
 const deviceFindings = deviceCodeAnalysis.analysis.findings.filter((finding) => finding.category === "Device Code and Teams");
 assert.equal(deviceFindings.length, 2);
 assert.match(deviceFindings[0].description, /dynamic user rule/);
 assert.match(deviceFindings[1].description, /unknown platform/i);
+assert.equal(deviceFindings[1].severity, "medium");
+assert.match(deviceFindings[1].description, /Agent-only policy/);
+const reportOnlyPlatformAnalysis = analyzeExport({
+  ...payload,
+  policies: [
+    deviceCodePolicy,
+    { ...platformBlockPolicy, state: "enabledForReportingButNotEnforced" },
+  ],
+  directoryObjects: teamsDirectoryObjects,
+});
+const reportOnlyPlatformFinding = reportOnlyPlatformAnalysis.analysis.findings.find((finding) =>
+  finding.category === "Device Code and Teams" && /unknown-platform policy/i.test(finding.title));
+assert.equal(reportOnlyPlatformFinding?.severity, "info");
+const matchedPlatformAnalysis = analyzeExport({
+  ...payload,
+  policies: [
+    { ...deviceCodePolicy, conditions: { ...deviceCodePolicy.conditions,
+      users: { ...deviceCodePolicy.conditions.users, excludeGroups: ["teams-group", "other-group"] } } },
+    { ...platformBlockPolicy, conditions: { ...platformBlockPolicy.conditions,
+      users: { ...platformBlockPolicy.conditions.users, excludeGroups: ["TEAMS-GROUP"] } } },
+  ],
+  directoryObjects: [...teamsDirectoryObjects, { id: "other-group", displayName: "Other group", groupTypes: [] }],
+});
+assert.equal(matchedPlatformAnalysis.analysis.findings.filter((finding) =>
+  finding.category === "Device Code and Teams" && /unknown-platform policy/i.test(finding.title)).length, 0);
 
 const adminPortalPolicy = {
   ...agent,
@@ -235,6 +263,13 @@ async function main() {
   const tarball = path.join(root, "public/mcp", manifest.artifact);
   const digest = createHash("sha512").update(fs.readFileSync(tarball)).digest("base64");
   assert.equal(manifest.integrity, `sha512-${digest}`);
+  const published = process.argv.includes("--published");
+  if (published) {
+    const registryIntegrity = execFileSync("npm", [
+      "view", `${mcpPackage.name}@${mcpPackage.version}`, "dist.integrity",
+    ], { encoding: "utf8" }).trim();
+    assert.equal(registryIntegrity, manifest.integrity, "Published package must match the validated tarball.");
+  }
   const entries = execFileSync("tar", ["-tzf", tarball], { encoding: "utf8" }).trim().split("\n");
   assert.ok(entries.includes("package/dist/index.js"));
   assert.ok(entries.includes("package/data/manifest.json"));
@@ -365,11 +400,10 @@ async function main() {
     const npxDirectory = path.join(temp, "npx-launch");
     fs.mkdirSync(npxDirectory);
     const npxClient = new Client({ name: "capolicyanalyzer-npx-test", version: "1.0.0" });
-    const published = process.argv.includes("--published");
     try {
       const npxTransport = new StdioClientTransport({
         command: process.platform === "win32" ? "npx.cmd" : "npx",
-        args: published ? ["-y", MCP_PACKAGE_SPEC] : ["-y", "--package", tarball, MCP_PACKAGE_SPEC],
+        args: published ? ["-y", `${MCP_PACKAGE_SPEC}@${mcpPackage.version}`] : ["-y", "--package", tarball, MCP_PACKAGE_SPEC],
         cwd: npxDirectory,
         env: { ...getDefaultEnvironment(), npm_config_cache: path.join(temp, "npm-cache"), npm_config_ignore_scripts: "true", npm_config_prefer_online: "true" },
         stderr: "pipe",

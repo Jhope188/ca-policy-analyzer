@@ -115,6 +115,7 @@ export interface DeploymentPolicy {
       includeRoles: string[];
       excludeRoles: string[];
       includeGuestsOrExternalUsers?: unknown;
+      excludeGuestsOrExternalUsers?: unknown;
     };
     applications: {
       includeApplications: string[];
@@ -1468,10 +1469,14 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
       "Require authentication strength and risk remediation for medium-risk users",
     rationale:
       "Medium-risk users may have leaked credentials or suspicious activity patterns. " +
-      "Risk remediation (passwordChange/SSPR) supports both password-based and passwordless users - " +
-      "unlike the legacy passwordChange control which blocks FIDO2/WHfB users. " +
-      "Combined with an auth strength to ensure a phishing-resistant method is used during remediation.",
+      "Require risk remediation supports password-based and passwordless users, unlike the legacy " +
+      "passwordChange control. The phishing-resistant authentication strength and every-time sign-in " +
+      "frequency add verification during remediation. Guest and external users are excluded because " +
+      "risk remediation is unsupported for them; the high-risk guest block template does not cover " +
+      "medium-risk guests.",
     licenseRequirement: "entraIdP2",
+    prerequisites:
+      "This policy does not cover medium-risk guests or external users. If that population requires coverage, design and validate a separate policy; the high-risk guest block template applies only to high user risk. The generic template uses built-in phishing-resistant MFA; if substituting a tenant custom strength such as Modern MFA + TAP, verify it permits multi-use TAP.",
     cisControls: ["6.3.2"],
     fingerprint: {
       includeApps: ["All"],
@@ -1479,6 +1484,8 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
       userRiskLevels: ["medium"],
       grantControls: ["riskRemediation", "authenticationStrength"],
       grantOperator: "AND",
+      sessionSignInFrequency: true,
+      sessionSignInFrequencyEveryTime: true,
     },
     deploymentJson: {
       displayName: "YOURORG - P2 - GLOBAL - GRANT - Medium-Risk Users - Risk Remediation",
@@ -1488,9 +1495,16 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
           includeUsers: ["All"],
           excludeUsers: [],
           includeGroups: [],
-          excludeGroups: [],
+          excludeGroups: ["<BREAK-GLASS-GROUP-ID>"],
           includeRoles: [],
           excludeRoles: [],
+          excludeGuestsOrExternalUsers: {
+            guestOrExternalUserTypes: "internalGuest,b2bCollaborationGuest,b2bCollaborationMember,b2bDirectConnectUser,otherExternalUser,serviceProvider",
+            externalTenants: {
+              "@odata.type": "#microsoft.graph.conditionalAccessAllExternalTenants",
+              membershipKind: "all",
+            },
+          },
         },
         applications: {
           includeApplications: ["All"],
@@ -1506,6 +1520,15 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
         authenticationStrength: {
           id: "00000000-0000-0000-0000-000000000004",
           displayName: "Phishing-resistant MFA",
+        },
+      },
+      sessionControls: {
+        signInFrequency: {
+          isEnabled: true,
+          value: null,
+          type: null,
+          frequencyInterval: "everyTime",
+          authenticationType: "primaryAndSecondaryAuthentication",
         },
       },
     },
@@ -2630,14 +2653,17 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
       "window. The EAM group is excluded and handled by a companion policy using standard MFA " +
       "controls instead of an auth strength object.",
     licenseRequirement: "entraIdP2",
+    prerequisites:
+      "Guest and external users are excluded because Require risk remediation is unsupported for them. The generic template uses built-in phishing-resistant MFA; if substituting a tenant custom strength such as Modern MFA + TAP, verify it permits multi-use TAP.",
     cisControls: ["6.3.2"],
     fingerprint: {
       includeApps: ["All"],
       targetsAllUsers: true,
       userRiskLevels: ["high"],
-      grantControls: ["riskRemediation"],
+      grantControls: ["riskRemediation", "authenticationStrength"],
       grantOperator: "AND",
       sessionSignInFrequency: true,
+      sessionSignInFrequencyEveryTime: true,
     },
     deploymentJson: {
       displayName: "YOURORG - P2 - GLOBAL - GRANT - High-Risk Users - Risk Remediation",
@@ -2647,9 +2673,16 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
           includeUsers: ["All"],
           excludeUsers: [],
           includeGroups: [],
-          excludeGroups: [],
+          excludeGroups: ["<BREAK-GLASS-GROUP-ID>", "<EAM-GROUP-ID>"],
           includeRoles: [],
           excludeRoles: [],
+          excludeGuestsOrExternalUsers: {
+            guestOrExternalUserTypes: "internalGuest,b2bCollaborationGuest,b2bCollaborationMember,b2bDirectConnectUser,otherExternalUser,serviceProvider",
+            externalTenants: {
+              "@odata.type": "#microsoft.graph.conditionalAccessAllExternalTenants",
+              membershipKind: "all",
+            },
+          },
         },
         applications: {
           includeApplications: ["All"],
@@ -2662,6 +2695,10 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
       grantControls: {
         operator: "AND",
         builtInControls: ["riskRemediation"],
+        authenticationStrength: {
+          id: "00000000-0000-0000-0000-000000000004",
+          displayName: "Phishing-resistant MFA",
+        },
       },
       sessionControls: {
         signInFrequency: {
@@ -2671,6 +2708,60 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
           frequencyInterval: "everyTime",
           authenticationType: "primaryAndSecondaryAuthentication",
         },
+      },
+    },
+  },
+
+  {
+    id: "p2-high-risk-user-block-guests",
+    displayName: "P2 - GLOBAL - BLOCK - High-Risk Users - Guests",
+    category: "p2",
+    controlType: "BLOCK",
+    priority: "critical",
+    summary: "Block guest and external users when user risk is high",
+    rationale:
+      "Require risk remediation is unsupported for guest and external users. This separate policy " +
+      "blocks the high-risk guest scope instead of assuming those users can complete remediation. " +
+      "It does not cover guests at medium user risk.",
+    prerequisites:
+      "Requires Entra ID P2. Replace the break-glass group placeholder, validate guest and external user scope, and test in report-only before enforcement. This template does not cover medium-risk guests.",
+    licenseRequirement: "entraIdP2",
+    fingerprint: {
+      includeApps: ["All"],
+      userRiskLevels: ["high"],
+      grantControls: ["block"],
+      targetsGuests: true,
+    },
+    deploymentJson: {
+      displayName: "YOURORG - P2 - GLOBAL - BLOCK - High-Risk Users - Guests",
+      state: "disabled",
+      conditions: {
+        users: {
+          includeUsers: [],
+          excludeUsers: [],
+          includeGroups: [],
+          excludeGroups: ["<BREAK-GLASS-GROUP-ID>"],
+          includeRoles: [],
+          excludeRoles: [],
+          includeGuestsOrExternalUsers: {
+            guestOrExternalUserTypes: "internalGuest,b2bCollaborationGuest,b2bCollaborationMember,b2bDirectConnectUser,otherExternalUser,serviceProvider",
+            externalTenants: {
+              "@odata.type": "#microsoft.graph.conditionalAccessAllExternalTenants",
+              membershipKind: "all",
+            },
+          },
+        },
+        applications: {
+          includeApplications: ["All"],
+          excludeApplications: [],
+          includeUserActions: [],
+        },
+        clientAppTypes: ["all"],
+        userRiskLevels: ["high"],
+      },
+      grantControls: {
+        operator: "OR",
+        builtInControls: ["block"],
       },
     },
   },
@@ -2688,7 +2779,10 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
       "External Authentication Methods (EAM) cannot satisfy a custom authentication strength " +
       "object, so this policy uses the built-in 'mfa' control combined with riskRemediation " +
       "instead. Targets the EAM-specific inclusion group and applies the same every-time " +
-      "sign-in frequency requirement to fully close the compromise window.",
+      "sign-in frequency requirement to fully close the compromise window. Verify the EAM " +
+      "group contains no guest or external users; guest risk is handled by a separate block policy.",
+    prerequisites:
+      "Verify the EAM group contains no guest or external users before deployment. Guest and external users cannot complete Require risk remediation.",
     licenseRequirement: "entraIdP2",
     cisControls: ["6.3.2"],
     fingerprint: {

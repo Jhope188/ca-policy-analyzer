@@ -39,8 +39,9 @@ jobs:
           import fs from "node:fs";
           import { execFileSync } from "node:child_process";
           const pkg = JSON.parse(fs.readFileSync("packages/mcp/package.json", "utf8"));
-          const version = execFileSync("npm", ["view", `${pkg.name}@${pkg.version}`, "version"], { encoding: "utf8" }).trim();
-          if (version !== pkg.version) throw new Error("The advertised MCP version must be published before site deployment.");
+          const release = JSON.parse(fs.readFileSync("src/data/mcp-publication.json", "utf8"));
+          const version = execFileSync("npm", ["view", `${pkg.name}@${release.packageVersion}`, "version"], { encoding: "utf8" }).trim();
+          if (version !== release.packageVersion) throw new Error("The advertised MCP version must be published before site deployment.");
           JS
 
       - name: Build static site

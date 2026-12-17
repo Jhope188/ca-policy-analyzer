@@ -1667,6 +1667,7 @@ const checks: Array<[string, () => void]> = [
       assert.match(results[0].description, /Excluded group \(excluded, excluded\).*processing Paused/);
       assert.doesNotMatch(results[0].recommendation, /optional Teams Rooms dynamic USER-group/);
       assert.match(results[1].description, /report-only.*android, linux.*excluded/);
+      assert.equal(results[1].severity, "info");
       assert.match(results[1].description, /No blocked sign-in is proven/);
 
       const matching = { ...platform, conditions: { ...platform.conditions, users: { ...platform.conditions.users, excludeGroups: ["EXCLUDED"] } } };
@@ -1686,7 +1687,8 @@ const checks: Array<[string, () => void]> = [
       const missing = analyze([noExcluded], objects)[0];
       assert.equal(missing.severity, "high");
       assert.match(missing.title, /no dynamic user group excluded/);
-      assert.match(missing.recommendation, /user\.assignedPlans/);
+      assert.match(missing.recommendation, /service plans confirmed on your resource accounts/);
+      assert.doesNotMatch(missing.recommendation, /servicePlanId -eq/);
       const missingReport = analyze([{ ...noExcluded, state: "enabledForReportingButNotEnforced" }], objects)[0];
       assert.equal(missingReport.severity, "medium");
       const staticGroups = analyze([device], [{ id: "excluded", displayName: "Static group", groupTypes: [] }])[0];
@@ -1715,9 +1717,20 @@ const checks: Array<[string, () => void]> = [
       assert.match(analyze([device, linuxDirect], teamsObjects)[1].description, /Linux is included/);
       const excludedBoth = { ...linuxBlock, conditions: { ...linuxBlock.conditions, users: { ...linuxBlock.conditions.users, excludeGroups: ["excluded"] } } };
       assert.equal(analyze([device, excludedBoth], teamsObjects).length, 1);
+      const additionalExclusions = { ...device, conditions: { ...device.conditions, users: { ...device.conditions.users, excludeGroups: ["excluded", "devops"], excludeUsers: ["other-user"] } } };
+      const withAdditional = analyze([additionalExclusions, excludedBoth], [
+        ...teamsObjects,
+        { id: "devops", displayName: "Unrelated group", groupTypes: [] },
+      ]);
+      assert.equal(withAdditional.length, 1, "unrelated group or user exclusions must not keep the Teams platform finding open");
+      const unmatchedTeams = analyze([additionalExclusions, linuxBlock], teamsObjects)[1];
+      assert.equal(unmatchedTeams.severity, "medium");
+      assert.match(unmatchedTeams.description, /SG-Entra-DUG-CAP-TeamsRoomDevices.*excluded/);
+      assert.match(unmatchedTeams.description, /Unsupported platforms/);
+      assert.doesNotMatch(unmatchedTeams.description, /devops|other-user/);
+      assert.deepEqual(unmatchedTeams.relatedIds, ["platform-block", "excluded"]);
       const otherDynamic = analyze([device, linuxBlock], [{ id: "excluded", displayName: "Sales", groupTypes: ["DynamicMembership"], membershipRule: '(user.department -eq "Sales")' }]);
-      assert.equal(otherDynamic[1].severity, "info");
-      assert.doesNotMatch(otherDynamic[1].recommendation, /consider excluding the verified Teams account group/);
+      assert.equal(otherDynamic.length, 1, "non-Teams groups must not trigger the Teams platform finding");
 
       const transferOnly = { ...device, conditions: { ...device.conditions, authenticationFlows: { transferMethods: "authenticationTransfer" } } };
       assert.equal(analyze([transferOnly, platform], objects).length, 0);

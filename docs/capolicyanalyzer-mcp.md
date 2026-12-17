@@ -101,15 +101,17 @@ Generated assets are ignored and rebuilt. Package files are explicitly allowlist
 the MIT package license and third-party redistribution notices are included.
 The MCP check exercises a real installed tarball over stdio, all eight supported
 client/OS configurations, ChatGPT's unavailable state, tools/resources, ToU
-metadata, input errors, hashes and 53 report-only templates. It also verifies
+metadata, input errors, hashes and 54 report-only templates. It also verifies
 automatic npx launch before publication. Windows GUI execution is not claimed
 from macOS; Windows instructions follow documented schemas and `cmd /c`.
 
 ## Publish and archive
 
 1. Update the shared engine, evidence-based tests, Microsoft sources and docs.
-2. Version application/engine and MCP independently: website engine 2.2.1;
-   published MCP 1.3.1 bundles engine 2.2.1.
+2. Version application/engine and MCP independently: the repository uses
+   engine 2.2.3; published MCP 1.3.2 bundles engine 2.2.2. MCP 1.3.3
+   is the candidate for engine 2.2.3. Website deployment and npm publication
+   are separate steps.
    For the engine, use the middle component for new policy guidance/major policy
    changes and the final component for minor adjustments. MCP versions follow
    tool/input/output compatibility. Knowledge snapshots are tied to the MCP
@@ -121,16 +123,18 @@ from macOS; Windows instructions follow documented schemas and `cmd /c`.
 5. Later releases can use the build-only-by-default `mcp-release.yml` workflow:
    configure npm trusted publishing for this repository/workflow and an
    approval-required GitHub environment named `npm`. Explicitly select publish.
-6. Verify the npm version exists and launch it by package name in an isolated
-   environment. Only then deploy the matching setup page. Pages deployment
-   checks registry availability so it cannot advertise an unpublished package.
+6. Run `npx tsx scripts/check-mcp.ts --published` to compare npm integrity with
+   the reviewed tarball and launch the exact version in an isolated environment.
+   Then update `src/data/mcp-publication.json` to the published versions and
+   deploy the matching setup page. Until then, Pages uses the previous published
+   package and verifies its registry integrity.
 7. Archive the immutable tarball, manifest and engine reference in a GitHub
    release. If archiving fails after npm succeeds, finish that version's archive
    separately; never republish altered bytes under an existing npm version.
 
 The package-name configuration follows npm releases. Restart and verify the
 reported version after updates; npm caching can delay upgrades. To pin both
-devices, use `capolicyanalyzer-mcp@1.3.1`. npm versions/GitHub assets support
+devices, use `capolicyanalyzer-mcp@1.3.2`. npm versions/GitHub assets support
 rollback. The engine does not silently download and execute replacement code
 from the website, and a running server does not change without restart.
 

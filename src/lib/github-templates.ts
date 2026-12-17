@@ -107,6 +107,35 @@ function normalizeKeys(value: unknown): unknown {
   return value;
 }
 
+function pruneSdkShells(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(pruneSdkShells);
+  if (!value || typeof value !== "object") return value;
+
+  const out: Record<string, unknown> = {};
+  for (const [key, child] of Object.entries(value)) {
+    const next = pruneSdkShells(child);
+    if (next === null || next === undefined) continue;
+    if (typeof next === "object" && !Array.isArray(next) && Object.keys(next).length === 0) continue;
+    out[key] = next;
+  }
+
+  const strength = out.authenticationStrength;
+  if (strength && typeof strength === "object" && !Array.isArray(strength) &&
+      !("id" in strength && (strength as Record<string, unknown>).id)) {
+    delete out.authenticationStrength;
+  }
+
+  const grant = out.grantControls;
+  if (grant && typeof grant === "object" && !Array.isArray(grant)) {
+    const controls = grant as Record<string, unknown>;
+    const emptyControls = ["builtInControls", "customAuthenticationFactors", "termsOfUse"]
+      .every((key) => !Array.isArray(controls[key]) || (controls[key] as unknown[]).length === 0);
+    if (!controls.authenticationStrength && emptyControls) delete out.grantControls;
+  }
+
+  return out;
+}
+
 // ─── Classification ──────────────────────────────────────────────────────────
 
 type JsonKind =
@@ -570,8 +599,8 @@ export async function fetchGitHubTemplates(
         return {
           name: file.name,
           path: file.path,
-          // Normalize PascalCase (PowerShell ConvertTo-Json) → camelCase (Graph).
-          data: normalizeKeys(JSON.parse(text)) as unknown,
+          // Normalize PowerShell keys and discard unset SDK object shells.
+          data: pruneSdkShells(normalizeKeys(JSON.parse(text))) as unknown,
         };
       })
     );

@@ -10,6 +10,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Present finding evidence and recommendations in scannable lists in the Findings and Policies views. The policy configuration layout and analyzer engine are unchanged.
 
+## [MCP 1.3.3 / engine 2.2.3] - 2026-12-17
+
+- Correct risk-remediation templates, add a high-risk guest block, and ignore
+  empty PowerShell SDK shells when importing policy templates.
+
+## [MCP 1.3.2 / engine 2.2.2] - 2026-12-17
+
+- Limit the device-code platform exception review to missing possible Teams groups and avoid suggesting a fixed dynamic-group service-plan rule without tenant validation.
+
 ## [2.2.1 / MCP 1.3.1] - 2026-12-16
 
 ### Changed

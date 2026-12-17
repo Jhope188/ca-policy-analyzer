@@ -29,7 +29,7 @@ Relative source links use this document's docs/ location. Embedded sources make 
 
 ## Source manifest
 
-**34 transitive first-party modules**, **48 documented rules**, **23 CIS/supplementary controls**, **53 policy templates**.
+**34 transitive first-party modules**, **48 documented rules**, **23 CIS/supplementary controls**, **54 policy templates**.
 
 | Path | UTF-8 bytes | SHA-256 |
 | --- | ---: | --- |
@@ -40,7 +40,7 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [docs/conditional-access-terms-of-use.md](../docs/conditional-access-terms-of-use.md) | 9482 | `f93088ef3b51c8a7d0cc9b14bc26f68b4afbce2172e3b08c731014e10b8e1acb` |
 | [docs/conditional-access-timeline-source.md](../docs/conditional-access-timeline-source.md) | 10136 | `09a8ebc6cc19185fbc63b1c6d4e65f67a5ebb79fe9c7c8601d3d800b096e6e70` |
 | [docs/conditional-access-timeline.md](../docs/conditional-access-timeline.md) | 2705 | `3bfa319e28724b32981ef9e853bd998cc07aaaa48a119055f1e4d68e07e99517` |
-| [package.json](../package.json) | 1707 | `68432f4bcf2e6eccc538a6a141b65716f8c2dab3aab0880ab9b2cc7f2a079116` |
+| [package.json](../package.json) | 1802 | `e87180e92486b49b16f4a28caa1278b379125487f8de021b85d8b6a1e0338de8` |
 | [scripts/export-analyzer-engine.ts](../scripts/export-analyzer-engine.ts) | 13483 | `4e5da2b4065ce12e16ed2e6747b260dbdea45ca7a8f475968576c03f8ef207b1` |
 | [src/data/app-descriptions.ts](../src/data/app-descriptions.ts) | 18820 | `1972052f41156b765b4c5a1d09f72f7ae990a2abdc1d823c3ca48d318c319db6` |
 | [src/data/ca-bypass-database.ts](../src/data/ca-bypass-database.ts) | 20419 | `b465a0d907a2edad5635915820dab96d669554246f56616662821ba14b75e5e0` |
@@ -51,9 +51,9 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [src/data/foci-families.ts](../src/data/foci-families.ts) | 13378 | `ba5ab58d3765984cc39dea9a4e43f524d3ee2079807d3f31ea8cf1023784cdd7` |
 | [src/data/known-exclusions.ts](../src/data/known-exclusions.ts) | 106635 | `b45bcde7b81fa4b75126f3332764088f33591c9f5a7b3d3f673cd3cc87930cf2` |
 | [src/data/microsoft-managed-policies.ts](../src/data/microsoft-managed-policies.ts) | 2967 | `cae94ce7ff96455a9cb232f1695d9642045a3d5f54730ee0ad8af229a046b717` |
-| [src/data/policy-templates.ts](../src/data/policy-templates.ts) | 100509 | `8f3ddca54d599a72e6b845a1571ca9d0e103512c406dd2cf788b0397501c75b2` |
+| [src/data/policy-templates.ts](../src/data/policy-templates.ts) | 105057 | `ec5271f3f0b7c80d51617d3567a1340fe0f51d0e11b519d1563bc24d4d50d9f9` |
 | [src/lib/analysis-export.ts](../src/lib/analysis-export.ts) | 1310 | `2a64cadefb70428d0885db905c2354435e0c4923f85b7914551020cbd0239d81` |
-| [src/lib/analyzer.ts](../src/lib/analyzer.ts) | 196049 | `a9995ddb01b776338aaa75aa87a3dcdaa241edfa16d730f6b6d371272038b89e` |
+| [src/lib/analyzer.ts](../src/lib/analyzer.ts) | 195707 | `b5597c9d0488d48d764d9581e245a1fb96c7da6d1f9aed945597c301c5830b4f` |
 | [src/lib/baseline-gap.ts](../src/lib/baseline-gap.ts) | 11179 | `72505885fbdb02496a6fcb82344bbfaa0285f9217051977eee7dcfde05f9c7f4` |
 | [src/lib/condition-labels.ts](../src/lib/condition-labels.ts) | 2865 | `00fc69f66b8077c31d76199eb1cb4c5415c14b9951ef51df7b0a1f938a625f9e` |
 | [src/lib/deployment-plan.ts](../src/lib/deployment-plan.ts) | 18147 | `fa9338ff0bd199c5dcb14e78d5f7ca285768d893d88d8a29e18ba38551d1ab48` |
@@ -651,6 +651,7 @@ Evaluation functions, new-policy recipes and advisory metadata are embedded with
 | lb-ca11b-require-tap-security-info | CA11B: Require TAP for Security Info Registration | lewis-barry | recommended |
 | lb-ca12-block-auth-transfer | CA12: Block Authentication Transfer Flows | lewis-barry | recommended |
 | p2-high-risk-user-risk-remediation | P2 - GLOBAL - GRANT - High-Risk Users - Risk Remediation | p2 | critical |
+| p2-high-risk-user-block-guests | P2 - GLOBAL - BLOCK - High-Risk Users - Guests | p2 | critical |
 | p2-eam-high-risk-user-risk-remediation | P2 - GLOBAL - GRANT - EAM - High-Risk Users - Risk Remediation | p2 | critical |
 
 ## Audited guidance and complete research
@@ -7328,6 +7329,7 @@ export interface DeploymentPolicy {
       includeRoles: string[];
       excludeRoles: string[];
       includeGuestsOrExternalUsers?: unknown;
+      excludeGuestsOrExternalUsers?: unknown;
     };
     applications: {
       includeApplications: string[];
@@ -8681,10 +8683,14 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
       "Require authentication strength and risk remediation for medium-risk users",
     rationale:
       "Medium-risk users may have leaked credentials or suspicious activity patterns. " +
-      "Risk remediation (passwordChange/SSPR) supports both password-based and passwordless users - " +
-      "unlike the legacy passwordChange control which blocks FIDO2/WHfB users. " +
-      "Combined with an auth strength to ensure a phishing-resistant method is used during remediation.",
+      "Require risk remediation supports password-based and passwordless users, unlike the legacy " +
+      "passwordChange control. The phishing-resistant authentication strength and every-time sign-in " +
+      "frequency add verification during remediation. Guest and external users are excluded because " +
+      "risk remediation is unsupported for them; the high-risk guest block template does not cover " +
+      "medium-risk guests.",
     licenseRequirement: "entraIdP2",
+    prerequisites:
+      "This policy does not cover medium-risk guests or external users. If that population requires coverage, design and validate a separate policy; the high-risk guest block template applies only to high user risk. The generic template uses built-in phishing-resistant MFA; if substituting a tenant custom strength such as Modern MFA + TAP, verify it permits multi-use TAP.",
     cisControls: ["6.3.2"],
     fingerprint: {
       includeApps: ["All"],
@@ -8692,6 +8698,8 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
       userRiskLevels: ["medium"],
       grantControls: ["riskRemediation", "authenticationStrength"],
       grantOperator: "AND",
+      sessionSignInFrequency: true,
+      sessionSignInFrequencyEveryTime: true,
     },
     deploymentJson: {
       displayName: "YOURORG - P2 - GLOBAL - GRANT - Medium-Risk Users - Risk Remediation",
@@ -8701,9 +8709,16 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
           includeUsers: ["All"],
           excludeUsers: [],
           includeGroups: [],
-          excludeGroups: [],
+          excludeGroups: ["<BREAK-GLASS-GROUP-ID>"],
           includeRoles: [],
           excludeRoles: [],
+          excludeGuestsOrExternalUsers: {
+            guestOrExternalUserTypes: "internalGuest,b2bCollaborationGuest,b2bCollaborationMember,b2bDirectConnectUser,otherExternalUser,serviceProvider",
+            externalTenants: {
+              "@odata.type": "#microsoft.graph.conditionalAccessAllExternalTenants",
+              membershipKind: "all",
+            },
+          },
         },
         applications: {
           includeApplications: ["All"],
@@ -8719,6 +8734,15 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
         authenticationStrength: {
           id: "00000000-0000-0000-0000-000000000004",
           displayName: "Phishing-resistant MFA",
+        },
+      },
+      sessionControls: {
+        signInFrequency: {
+          isEnabled: true,
+          value: null,
+          type: null,
+          frequencyInterval: "everyTime",
+          authenticationType: "primaryAndSecondaryAuthentication",
         },
       },
     },
@@ -9843,14 +9867,17 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
       "window. The EAM group is excluded and handled by a companion policy using standard MFA " +
       "controls instead of an auth strength object.",
     licenseRequirement: "entraIdP2",
+    prerequisites:
+      "Guest and external users are excluded because Require risk remediation is unsupported for them. The generic template uses built-in phishing-resistant MFA; if substituting a tenant custom strength such as Modern MFA + TAP, verify it permits multi-use TAP.",
     cisControls: ["6.3.2"],
     fingerprint: {
       includeApps: ["All"],
       targetsAllUsers: true,
       userRiskLevels: ["high"],
-      grantControls: ["riskRemediation"],
+      grantControls: ["riskRemediation", "authenticationStrength"],
       grantOperator: "AND",
       sessionSignInFrequency: true,
+      sessionSignInFrequencyEveryTime: true,
     },
     deploymentJson: {
       displayName: "YOURORG - P2 - GLOBAL - GRANT - High-Risk Users - Risk Remediation",
@@ -9860,9 +9887,16 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
           includeUsers: ["All"],
           excludeUsers: [],
           includeGroups: [],
-          excludeGroups: [],
+          excludeGroups: ["<BREAK-GLASS-GROUP-ID>", "<EAM-GROUP-ID>"],
           includeRoles: [],
           excludeRoles: [],
+          excludeGuestsOrExternalUsers: {
+            guestOrExternalUserTypes: "internalGuest,b2bCollaborationGuest,b2bCollaborationMember,b2bDirectConnectUser,otherExternalUser,serviceProvider",
+            externalTenants: {
+              "@odata.type": "#microsoft.graph.conditionalAccessAllExternalTenants",
+              membershipKind: "all",
+            },
+          },
         },
         applications: {
           includeApplications: ["All"],
@@ -9875,6 +9909,10 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
       grantControls: {
         operator: "AND",
         builtInControls: ["riskRemediation"],
+        authenticationStrength: {
+          id: "00000000-0000-0000-0000-000000000004",
+          displayName: "Phishing-resistant MFA",
+        },
       },
       sessionControls: {
         signInFrequency: {
@@ -9884,6 +9922,60 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
           frequencyInterval: "everyTime",
           authenticationType: "primaryAndSecondaryAuthentication",
         },
+      },
+    },
+  },
+
+  {
+    id: "p2-high-risk-user-block-guests",
+    displayName: "P2 - GLOBAL - BLOCK - High-Risk Users - Guests",
+    category: "p2",
+    controlType: "BLOCK",
+    priority: "critical",
+    summary: "Block guest and external users when user risk is high",
+    rationale:
+      "Require risk remediation is unsupported for guest and external users. This separate policy " +
+      "blocks the high-risk guest scope instead of assuming those users can complete remediation. " +
+      "It does not cover guests at medium user risk.",
+    prerequisites:
+      "Requires Entra ID P2. Replace the break-glass group placeholder, validate guest and external user scope, and test in report-only before enforcement. This template does not cover medium-risk guests.",
+    licenseRequirement: "entraIdP2",
+    fingerprint: {
+      includeApps: ["All"],
+      userRiskLevels: ["high"],
+      grantControls: ["block"],
+      targetsGuests: true,
+    },
+    deploymentJson: {
+      displayName: "YOURORG - P2 - GLOBAL - BLOCK - High-Risk Users - Guests",
+      state: "disabled",
+      conditions: {
+        users: {
+          includeUsers: [],
+          excludeUsers: [],
+          includeGroups: [],
+          excludeGroups: ["<BREAK-GLASS-GROUP-ID>"],
+          includeRoles: [],
+          excludeRoles: [],
+          includeGuestsOrExternalUsers: {
+            guestOrExternalUserTypes: "internalGuest,b2bCollaborationGuest,b2bCollaborationMember,b2bDirectConnectUser,otherExternalUser,serviceProvider",
+            externalTenants: {
+              "@odata.type": "#microsoft.graph.conditionalAccessAllExternalTenants",
+              membershipKind: "all",
+            },
+          },
+        },
+        applications: {
+          includeApplications: ["All"],
+          excludeApplications: [],
+          includeUserActions: [],
+        },
+        clientAppTypes: ["all"],
+        userRiskLevels: ["high"],
+      },
+      grantControls: {
+        operator: "OR",
+        builtInControls: ["block"],
       },
     },
   },
@@ -9901,7 +9993,10 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
       "External Authentication Methods (EAM) cannot satisfy a custom authentication strength " +
       "object, so this policy uses the built-in 'mfa' control combined with riskRemediation " +
       "instead. Targets the EAM-specific inclusion group and applies the same every-time " +
-      "sign-in frequency requirement to fully close the compromise window.",
+      "sign-in frequency requirement to fully close the compromise window. Verify the EAM " +
+      "group contains no guest or external users; guest risk is handled by a separate block policy.",
+    prerequisites:
+      "Verify the EAM group contains no guest or external users before deployment. Guest and external users cannot complete Require risk remediation.",
     licenseRequirement: "entraIdP2",
     cisControls: ["6.3.2"],
     fingerprint: {
@@ -11346,7 +11441,7 @@ function checkDeviceCodeTeamsExceptions(policy: ConditionalAccessPolicy, context
     const exampleRule = userRule && isExampleTeamsRoomsRule(group.membershipRule);
     const processing = group.membershipRuleProcessingState ?? "unknown";
     return `${label}: dynamic ${userRule ? "user" : "non-user or unrecognized"} rule, processing ${processing}` +
-      (exampleRule ? ", matches the Teams Rooms example" : ", Teams membership not verified");
+      (exampleRule ? ", matches a previously suggested Teams Rooms example" : ", Teams membership not verified");
   });
   const missingDynamic = dynamicUserGroups.length === 0 && !groupStatusUnknown;
   const recommendation = dynamicUserGroups.length > 0
@@ -11356,8 +11451,9 @@ function checkDeviceCodeTeamsExceptions(policy: ConditionalAccessPolicy, context
       ? "Resolve the excluded groups' membership types and rules before deciding whether a dynamic user-group exception is missing. " +
         "Confirm actual Teams account membership and the need for device-code sign-in."
       : "If sign-in evidence shows an exception is needed, use an approved, monitored user group; a static group can also be valid. " +
-      `An optional Teams Rooms dynamic USER-group starting rule is: ${TEAMS_ROOMS_PLAN_RULE}. ` +
-      "Validate assigned plans and every matched account; other Teams device accounts may not match. " +
+      "For a Teams Rooms dynamic user group, select service plans confirmed on your resource accounts using Microsoft's service plan reference: " +
+      "https://learn.microsoft.com/en-us/entra/identity/users/licensing-service-plan-reference. " +
+      "Validate assigned plans and every matched account; plan availability and enabled status vary, and other Teams device accounts may not match. " +
       "Control who can assign licenses and modify the group, check dynamic-group licensing, and test in report-only.";
   const findings: Finding[] = [{
     id: nextFindingId(),
@@ -11391,35 +11487,30 @@ function checkDeviceCodeTeamsExceptions(policy: ConditionalAccessPolicy, context
         !policyTargetsUsers(platform) ||
         platform.conditions.applications.includeApplications.length === 0) continue;
     const platformGroups = new Set(platform.conditions.users.excludeGroups.map((id) => id.toLowerCase()));
-    const platformUsers = new Set(platform.conditions.users.excludeUsers.map((id) => id.toLowerCase()));
-    const missingGroups = policy.conditions.users.excludeGroups.filter((id) => !platformGroups.has(id.toLowerCase()));
-    const missingUsers = policy.conditions.users.excludeUsers.filter((id) => !platformUsers.has(id.toLowerCase()));
-    if (!missingGroups.length && !missingUsers.length) continue;
-    const platformList = platforms.excludePlatforms.length ? platforms.excludePlatforms.join(", ") : "none";
     const missingCandidates = candidateGroups.filter((id) => !platformGroups.has(id.toLowerCase()));
+    if (!missingCandidates.length) continue;
+    const platformList = platforms.excludePlatforms.length ? platforms.excludePlatforms.join(", ") : "none";
     findings.push({
       id: nextFindingId(),
       policyId: policy.id,
       policyName: policy.displayName,
-      severity: missingCandidates.length && platform.state === "enabled" ? "medium" : "info",
+      severity: platform.state === "enabled" ? "medium" : "info",
       category: "Device Code and Teams",
       title: "Device code exceptions: review unknown-platform policy",
       description:
         `The ${platform.state === "enabled" ? "enabled" : "report-only"} policy "${platform.displayName}" (${platform.id}) includes: ${platforms.includePlatforms.join(", ") || "none"}; excludes: ${platformList}. ` +
         `Android is ${includes("android") ? "included in" : "outside"} and Linux is ${includes("linux") ? "included in" : "outside"} the platform condition. ` +
         (includesUnknown ? "Unknown platforms are also included; excluding Android or Linux does not exclude unknown. " : "") +
-        `It does not explicitly exclude these device-code policy groups: ${missingGroups.map(describeGroup).join(", ") || "none"}; users: ${missingUsers.map(describeGroup).join(", ") || "none"}. ` +
+        `It does not explicitly exclude these possible Teams account groups excluded from the device-code policy: ${missingCandidates.map(describeGroup).join(", ")}. ` +
         "Different groups can overlap; " +
-        "other exclusions and conditions may prevent impact, and these accounts are not necessarily Teams accounts. No blocked sign-in is proven.",
+        "other exclusions and conditions may prevent impact, and group names or rules do not prove Teams account membership. No blocked sign-in is proven.",
       recommendation:
         "Review actual device-code sign-ins and both policies' complete scope before changing exclusions. If an approved Teams account needs an exception, " +
-        (missingCandidates.length
-          ? `consider excluding the verified Teams account group ${missingCandidates.map(describeGroup).join(", ")} from "${platform.displayName}" with compensating controls. `
-          : "consider consistent, narrowly scoped account exclusions and compensating controls. ") +
+        `consider excluding the verified Teams account group ${missingCandidates.map(describeGroup).join(", ")} from "${platform.displayName}" with compensating controls. ` +
         "A platform-policy account exception applies beyond device-code flow. " +
         "Test in report-only and monitor for device-code phishing.",
       documentationUrl: DEVICE_PLATFORMS_DOC_URL,
-      relatedIds: [platform.id, ...missingGroups, ...missingUsers],
+      relatedIds: [platform.id, ...missingCandidates],
     });
   }
   return findings;
@@ -23333,7 +23424,7 @@ export function buildZeroTrustScorecard(
 ```json
 {
   "name": "ca-policy-analyzer",
-  "version": "2.2.1",
+  "version": "2.2.3",
   "private": true,
   "workspaces": [
     "packages/mcp"
@@ -23347,7 +23438,7 @@ export function buildZeroTrustScorecard(
     "lint": "eslint",
     "export:engine": "npx tsx scripts/export-analyzer-engine.ts",
     "check:engine-export": "npx tsx scripts/export-analyzer-engine.ts --check",
-    "check": "npx tsx scripts/check-policy-app-impact.ts && npx tsx scripts/check-findings-render.tsx && npx tsx scripts/check-links.ts && npx tsx scripts/check-auth-url.ts && npx tsx scripts/check-run-steps.ts && npx tsx scripts/check-run-progress.tsx && npx tsx scripts/check-policy-plan-migration-recommender.ts && npx tsx scripts/check-analysis-export.ts && npx tsx scripts/check-agent-breakglass.ts && npx tsx scripts/check-dashboard-model.ts && npx tsx scripts/check-cis-counts.tsx && npx tsx scripts/check-ps-highlight.ts"
+    "check": "npx tsx scripts/check-policy-app-impact.ts && npx tsx scripts/check-findings-render.tsx && npx tsx scripts/check-links.ts && npx tsx scripts/check-auth-url.ts && npx tsx scripts/check-run-steps.ts && npx tsx scripts/check-run-progress.tsx && npx tsx scripts/check-policy-plan-migration-recommender.ts && npx tsx scripts/check-analysis-export.ts && npx tsx scripts/check-agent-breakglass.ts && npx tsx scripts/check-dashboard-model.ts && npx tsx scripts/check-cis-counts.tsx && npx tsx scripts/check-ps-highlight.ts && npx tsx scripts/check-risk-templates.ts && npx tsx scripts/check-github-template-pruning.ts"
   },
   "dependencies": {
     "@azure/msal-browser": "^5.3.0",

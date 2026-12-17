@@ -36,7 +36,8 @@ then select macOS or Windows. No manual package download or global installation:
 }
 ```
 
-MCP **1.3.1** and the website both use analyzer engine **2.2.1**.
+This repository uses analyzer engine **2.2.3**. The published MCP **1.3.2**
+bundles engine **2.2.2**; MCP **1.3.3** is prepared for publication.
 The MCP bundles its engine; it does not fetch the website's latest logic at
 runtime. Restart your MCP client after updating and verify `get_engine_status`.
 Node.js 22+ with npm/npx is required. The MCP runs locally; npm obtains the
@@ -103,6 +104,18 @@ This fixture intentionally includes edge cases that previously caused offline/li
 
 The latest updates are summarized below. See [CHANGELOG.md](CHANGELOG.md) for the full history.
 
+### Engine 2.2.3 / MCP 1.3.3 - Risk policy templates
+
+- Correct high- and medium-risk remediation templates, add a separate high-risk
+  guest block, and ignore empty PowerShell SDK export shells. Medium-risk guest
+  coverage remains a separate policy decision.
+
+### Engine 2.2.2 / MCP 1.3.2 - Teams device-code review
+
+- The platform exception finding now remains open only for missing possible
+  Teams groups, not unrelated account exclusions. Validate dynamic-group service
+  plans against the tenant's resource accounts rather than assuming a fixed rule.
+
 ### Findings readability update (December 16, 2026)
 
 - Finding dropdowns in the Policies and Findings views now separate the summary,
@@ -128,8 +141,8 @@ The latest updates are summarized below. See [CHANGELOG.md](CHANGELOG.md) for th
 ### v2.2.0 - Assistive Agents and Teams Device Code (December 16, 2026)
 
 - **Teams device code:** reviews excluded dynamic user groups, resolves group
-  names when available, and provides an optional Teams Rooms dynamic user-group
-  rule when the absence of an excluded dynamic user group is confirmed. An
+  names when available, and suggests validating tenant-specific service plans
+  for a Teams Rooms dynamic user group when none is excluded. An
   enabled block policy with a confirmed missing dynamic group is High; missing
   group metadata remains unverified. Static groups can also be valid exceptions,
   and a group name or rule alone does not establish Teams membership.
@@ -259,8 +272,9 @@ The screenshot shows the previous MCP 1.2.0 and engine 2.1.0 versions.
    VS Code, or follow the displayed Claude Code/Cline steps. Approve tool trust
    and calls. npm downloads the package automatically on first launch.
 4. Ask: **"Call get_engine_status and report the package version, engine version,
-   knowledge version, source hashes and limitations."** Expect MCP **1.3.1**,
-   engine **2.2.1** and knowledge **1.3.1**.
+   knowledge version, source hashes and limitations."** Currently expect MCP **1.3.2**,
+   engine **2.2.2** and knowledge **1.3.2**. After publishing 1.3.3, expect
+   MCP/knowledge **1.3.3** and engine **2.2.3**.
 5. Ask: **"Explain agent-policy emergency-access rules and cite Microsoft Learn."**
 6. To troubleshoot, explicitly provide a **raw CA/offline export**, then ask:
    **"Analyze this export. Separate recorded denials, potential/report-only
@@ -288,14 +302,14 @@ and registrations remain explicitly unknown rather than confirmed failures.
 Use Node.js 22+ and the client/OS configuration from the
 [live MCP setup page](https://policyanalyzer.conditionalaccess.tech/mcp/).
 For a repeatable test, replace the package argument with
-`capolicyanalyzer-mcp@1.3.1` on both devices, restart each server and approve trust.
+`capolicyanalyzer-mcp@1.3.2` on both devices, restart each server and approve trust.
 No repository clone or manual package installation is required.
 
 Ask the assistant to **call the tools**, not answer from general model knowledge:
 
 | Check | Expected result |
 | --- | --- |
-| `get_engine_status` | MCP/knowledge 1.3.1, engine 2.2.1; identical `sourceHashes` on both devices |
+| `get_engine_status` | MCP/knowledge 1.3.2, engine 2.2.2; identical `sourceHashes` on both devices |
 | `search_history`, query `Report Only`, year `2019` | Report-only mode, with a speaker-recollection caveat |
 | `search_history`, empty query, year `2023` | Four engine-catalogue entries |
 | `search_rules`, query `terms-of-use`, limit `50` | The implemented ToU checks with Microsoft Learn sources |
@@ -342,7 +356,7 @@ All detected issues ranked Critical → Info. Expand any finding to see the full
 
 ### Templates - Gap Analysis & Persona Baselines
 
-Compare built-in policy templates, including workload identity and P2 risk scenarios, against your policies. Each template shows whether a match is present, partial, missing, or not applicable.
+Compare built-in policy templates, including workload identity and P2 risk scenarios, against your policies. Each template shows whether a match is present, partial, missing, or not applicable. Risk templates include separate high-risk remediation and guest-block policies because Require risk remediation is unsupported for guests and external users; the high-risk guest block does not cover medium-risk guests. Verify the EAM group contains no guests before using its remediation template.
 
 **Two built-in Zero Trust persona baselines** load with one click - each follows [Claus Jespersen's persona framework](https://github.com/microsoft/ConditionalAccessforZeroTrustResources):
 
@@ -383,7 +397,7 @@ Baseline Gap compares analyzed policies with the built-in templates or a loaded 
 
 Checks based on Microsoft Learn flag policies with potentially missing exclusions or deprecated controls. Findings are grouped by check type; expand a card to review the affected policies and guidance.
 
-Device-code block reviews inspect included and excluded user groups and flag when no excluded dynamic user group is found. If group metadata is missing, the result is unverified instead. The analyzer compares account exclusions with platform-block policies, resolves group names, and reports whether Android, Linux and unknown platforms are in scope. Group names suggest possible Teams groups but do not prove membership; neither platform overlap nor an exclusion mismatch proves a blocked sign-in. Account exceptions must be justified and monitored; an approved static group can also be valid. Older exports may lack group metadata; new live and offline scans collect it using the existing `Directory.Read.All` permission.
+Device-code block reviews inspect included and excluded user groups and flag when no excluded dynamic user group is found. If group metadata is missing, the result is unverified instead. The analyzer compares possible Teams group exclusions with platform-block policies and reports whether Android, Linux and unknown platforms are in scope when a Teams group is missing. Other account exclusions are not assessed by this comparison; review sign-in logs for their potential platform impact. Group names suggest possible Teams groups but do not prove membership; neither platform overlap nor an exclusion mismatch proves a blocked sign-in. Account exceptions must be justified and monitored; an approved static group can also be valid. For dynamic group rules, validate the resource accounts' enabled plans against [Microsoft's service plan reference](https://learn.microsoft.com/en-us/entra/identity/users/licensing-service-plan-reference); available plans vary by license and tenant. Older exports may lack group metadata; new live and offline scans collect it using the existing `Directory.Read.All` permission.
 
 For Teams shared-device passwordless migration and device-code policy considerations,
 see the [saved Microsoft guidance and engine review notes](docs/conditional-access-learn-coverage.md#teams-device-code-and-passwordless-resource-accounts).

@@ -4,7 +4,6 @@ import { execFileSync } from "node:child_process";
 
 const release = JSON.parse(fs.readFileSync("src/data/mcp-publication.json", "utf8"));
 const pkg = JSON.parse(fs.readFileSync("packages/mcp/package.json", "utf8"));
-if (release.packageVersion !== pkg.version) throw new Error("Published MCP version does not match package configuration.");
 const spec = `${pkg.name}@${release.packageVersion}`;
 const [pack] = JSON.parse(execFileSync("npm", [
   "pack", spec, "--pack-destination", "out/mcp", "--json", "--ignore-scripts",

@@ -1281,7 +1281,7 @@ function checkDeviceCodeTeamsExceptions(policy: ConditionalAccessPolicy, context
     const exampleRule = userRule && isExampleTeamsRoomsRule(group.membershipRule);
     const processing = group.membershipRuleProcessingState ?? "unknown";
     return `${label}: dynamic ${userRule ? "user" : "non-user or unrecognized"} rule, processing ${processing}` +
-      (exampleRule ? ", matches the Teams Rooms example" : ", Teams membership not verified");
+      (exampleRule ? ", matches a previously suggested Teams Rooms example" : ", Teams membership not verified");
   });
   const missingDynamic = dynamicUserGroups.length === 0 && !groupStatusUnknown;
   const recommendation = dynamicUserGroups.length > 0
@@ -1291,8 +1291,9 @@ function checkDeviceCodeTeamsExceptions(policy: ConditionalAccessPolicy, context
       ? "Resolve the excluded groups' membership types and rules before deciding whether a dynamic user-group exception is missing. " +
         "Confirm actual Teams account membership and the need for device-code sign-in."
       : "If sign-in evidence shows an exception is needed, use an approved, monitored user group; a static group can also be valid. " +
-      `An optional Teams Rooms dynamic USER-group starting rule is: ${TEAMS_ROOMS_PLAN_RULE}. ` +
-      "Validate assigned plans and every matched account; other Teams device accounts may not match. " +
+      "For a Teams Rooms dynamic user group, select service plans confirmed on your resource accounts using Microsoft's service plan reference: " +
+      "https://learn.microsoft.com/en-us/entra/identity/users/licensing-service-plan-reference. " +
+      "Validate assigned plans and every matched account; plan availability and enabled status vary, and other Teams device accounts may not match. " +
       "Control who can assign licenses and modify the group, check dynamic-group licensing, and test in report-only.";
   const findings: Finding[] = [{
     id: nextFindingId(),
@@ -1326,35 +1327,30 @@ function checkDeviceCodeTeamsExceptions(policy: ConditionalAccessPolicy, context
         !policyTargetsUsers(platform) ||
         platform.conditions.applications.includeApplications.length === 0) continue;
     const platformGroups = new Set(platform.conditions.users.excludeGroups.map((id) => id.toLowerCase()));
-    const platformUsers = new Set(platform.conditions.users.excludeUsers.map((id) => id.toLowerCase()));
-    const missingGroups = policy.conditions.users.excludeGroups.filter((id) => !platformGroups.has(id.toLowerCase()));
-    const missingUsers = policy.conditions.users.excludeUsers.filter((id) => !platformUsers.has(id.toLowerCase()));
-    if (!missingGroups.length && !missingUsers.length) continue;
-    const platformList = platforms.excludePlatforms.length ? platforms.excludePlatforms.join(", ") : "none";
     const missingCandidates = candidateGroups.filter((id) => !platformGroups.has(id.toLowerCase()));
+    if (!missingCandidates.length) continue;
+    const platformList = platforms.excludePlatforms.length ? platforms.excludePlatforms.join(", ") : "none";
     findings.push({
       id: nextFindingId(),
       policyId: policy.id,
       policyName: policy.displayName,
-      severity: missingCandidates.length && platform.state === "enabled" ? "medium" : "info",
+      severity: platform.state === "enabled" ? "medium" : "info",
       category: "Device Code and Teams",
       title: "Device code exceptions: review unknown-platform policy",
       description:
         `The ${platform.state === "enabled" ? "enabled" : "report-only"} policy "${platform.displayName}" (${platform.id}) includes: ${platforms.includePlatforms.join(", ") || "none"}; excludes: ${platformList}. ` +
         `Android is ${includes("android") ? "included in" : "outside"} and Linux is ${includes("linux") ? "included in" : "outside"} the platform condition. ` +
         (includesUnknown ? "Unknown platforms are also included; excluding Android or Linux does not exclude unknown. " : "") +
-        `It does not explicitly exclude these device-code policy groups: ${missingGroups.map(describeGroup).join(", ") || "none"}; users: ${missingUsers.map(describeGroup).join(", ") || "none"}. ` +
+        `It does not explicitly exclude these possible Teams account groups excluded from the device-code policy: ${missingCandidates.map(describeGroup).join(", ")}. ` +
         "Different groups can overlap; " +
-        "other exclusions and conditions may prevent impact, and these accounts are not necessarily Teams accounts. No blocked sign-in is proven.",
+        "other exclusions and conditions may prevent impact, and group names or rules do not prove Teams account membership. No blocked sign-in is proven.",
       recommendation:
         "Review actual device-code sign-ins and both policies' complete scope before changing exclusions. If an approved Teams account needs an exception, " +
-        (missingCandidates.length
-          ? `consider excluding the verified Teams account group ${missingCandidates.map(describeGroup).join(", ")} from "${platform.displayName}" with compensating controls. `
-          : "consider consistent, narrowly scoped account exclusions and compensating controls. ") +
+        `consider excluding the verified Teams account group ${missingCandidates.map(describeGroup).join(", ")} from "${platform.displayName}" with compensating controls. ` +
         "A platform-policy account exception applies beyond device-code flow. " +
         "Test in report-only and monitor for device-code phishing.",
       documentationUrl: DEVICE_PLATFORMS_DOC_URL,
-      relatedIds: [platform.id, ...missingGroups, ...missingUsers],
+      relatedIds: [platform.id, ...missingCandidates],
     });
   }
   return findings;
