@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Present finding evidence and recommendations in scannable lists in the Findings and Policies views. The policy configuration layout and analyzer engine are unchanged.
 
-## [Engine 2.3.0 / MCP 1.3.4 candidate] - 2026-12-17
+## [Engine 2.3.0 / MCP 1.3.4] - 2026-12-17
 
 - Grade missing service principals by sign-in evidence and export their details to Excel.
 - Recognize guest app allow-lists and assess their MFA companions; treat applicable

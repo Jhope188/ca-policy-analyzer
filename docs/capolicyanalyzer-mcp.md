@@ -109,8 +109,7 @@ from macOS; Windows instructions follow documented schemas and `cmd /c`.
 
 1. Update the shared engine, evidence-based tests, Microsoft sources and docs.
 2. Version application/engine and MCP independently: the repository uses
-   engine 2.3.0; published MCP 1.3.3 bundles engine 2.2.3 and MCP 1.3.4 is a
-   release candidate. Website deployment
+   engine 2.3.0; published MCP 1.3.4 bundles engine 2.3.0. Website deployment
    and npm publication are separate steps.
    For the engine, use the middle component for new policy guidance/major policy
    changes and the final component for minor adjustments. MCP versions follow
@@ -134,7 +133,7 @@ from macOS; Windows instructions follow documented schemas and `cmd /c`.
 
 The package-name configuration follows npm releases. Restart and verify the
 reported version after updates; npm caching can delay upgrades. To pin both
-devices, use `capolicyanalyzer-mcp@1.3.3`. npm versions/GitHub assets support
+devices, use `capolicyanalyzer-mcp@1.3.4`. npm versions/GitHub assets support
 rollback. The engine does not silently download and execute replacement code
 from the website, and a running server does not change without restart.
 
