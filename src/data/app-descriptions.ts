@@ -22,6 +22,13 @@ export interface AppDescription {
 const APP_DESCRIPTIONS: AppDescription[] = [
   // ─── Identity & Directory ──────────────────────────────────────────────────
   {
+    appId: "6aa00308-ea33-4caa-90d6-ae905d8cb51b",
+    displayName: "Microsoft Authenticator Credential Registration",
+    purpose: "Supports passkey registration in Microsoft Authenticator.",
+    commonExclusionReason: "Excluding this resource from applicable authentication strength or app protection policies can help avoid registration loops.",
+    exclusionRisk: "low",
+  },
+  {
     appId: "00000002-0000-0000-c000-000000000000",
     displayName: "Windows Azure Active Directory",
     purpose:

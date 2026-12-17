@@ -31,6 +31,7 @@
 
 import { ConditionalAccessPolicy, TenantContext, LicenseRequirement, isLicensed } from "@/lib/graph-client";
 import { hasAgentContext } from "@/lib/policy-scope";
+import { assessPhishingResistantStrength, policyUsesPhishingResistant } from "@/lib/phishing-resistant";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -192,20 +193,6 @@ function hasAdminRoles(policy: ConditionalAccessPolicy): boolean {
 
 function hasAuthStrength(policy: ConditionalAccessPolicy): boolean {
   return policy.grantControls?.authenticationStrength != null;
-}
-
-function hasPhishingResistantAuthStrength(
-  policy: ConditionalAccessPolicy
-): boolean {
-  const strength = policy.grantControls?.authenticationStrength;
-  if (!strength) return false;
-  const name = strength.displayName.toLowerCase();
-  return (
-    name.includes("phishing") ||
-    name.includes("passwordless") ||
-    name.includes("fido") ||
-    name.includes("certificate")
-  );
 }
 
 /**
@@ -457,33 +444,18 @@ export const CIS_CONTROLS: CISControl[] = [
       { label: "MS Learn: Require phishing-resistant MFA for admins", url: "https://learn.microsoft.com/entra/identity/conditional-access/policy-admin-phish-resistant-mfa" },
       { label: "MS Learn: Authentication strengths", url: "https://learn.microsoft.com/entra/identity/authentication/concept-authentication-strengths" },
     ],
-    check: (policies) => {
+    check: (policies, context) => {
       const matching = getEnabled(policies).filter(
-        (p) => hasAdminRoles(p) && hasPhishingResistantAuthStrength(p)
-      );
-
-      // Also accept if any admin policy uses authentication strength (even non-phishing-resistant)
-      const hasAnyAuthStrength = getEnabled(policies).filter(
-        (p) => hasAdminRoles(p) && hasAuthStrength(p)
+        (p) => hasAdminRoles(p) && policyUsesPhishingResistant(p, context)
       );
 
       if (matching.length > 0) {
         return {
           status: "pass",
-          detail: `Found ${matching.length} policy(ies) requiring phishing-resistant MFA for admin roles.`,
+          detail: `Found ${matching.length} policy(ies) requiring phishing-resistant MFA for admin roles.` +
+            (matching.some((p) => assessPhishingResistantStrength(p, context).tapAllowed)
+              ? " TAP allowed for recovery. Limit who can issue it and keep its lifetime short." : ""),
           matchingPolicies: matching.map((p) => p.displayName),
-        };
-      }
-
-      if (hasAnyAuthStrength.length > 0) {
-        return {
-          status: "pass",
-          detail:
-            `Found ${hasAnyAuthStrength.length} admin policy(ies) using authentication strength, ` +
-            "but verify it includes phishing-resistant methods (FIDO2, CBA, Windows Hello).",
-          matchingPolicies: hasAnyAuthStrength.map((p) => p.displayName),
-          remediation:
-            'Upgrade the authentication strength to "Phishing-resistant MFA" to fully satisfy this control.',
         };
       }
 
@@ -533,7 +505,11 @@ export const CIS_CONTROLS: CISControl[] = [
         status: matching.length > 0 ? "pass" : "fail",
         detail:
           matching.length > 0
-            ? `Found ${matching.length} policy(ies) requiring MFA for device/security registration.`
+            ? `Device/security registration is covered by: ${matching.map((p) =>
+              `${p.displayName} (${[
+                hasGrantControl(p, "mfa") ? "MFA" : "",
+                hasAuthStrength(p) ? "authentication strength" : "",
+              ].filter(Boolean).join(" and ")})`).join(", ")}.`
             : "No policy requires MFA for registering security info or joining devices.",
         matchingPolicies: matching.map((p) => p.displayName),
         remediation:
@@ -1151,7 +1127,12 @@ export const CIS_CONTROLS: CISControl[] = [
         status: matching.length > 0 ? "pass" : "fail",
         detail:
           matching.length > 0
-            ? `Found ${matching.length} policy(ies) addressing high-risk sign-ins.`
+            ? `High-risk sign-ins are addressed by: ${matching.map((p) =>
+              `${p.displayName} (${[
+                hasGrantControl(p, "block") ? "block" : "",
+                hasGrantControl(p, "mfa") ? "MFA" : "",
+                hasAuthStrength(p) ? "authentication strength" : "",
+              ].filter(Boolean).join(" and ")})`).join(", ")}.`
             : "No policy addresses high-risk sign-ins.",
         matchingPolicies: matching.map((p) => p.displayName),
         remediation:

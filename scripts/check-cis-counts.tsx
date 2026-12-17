@@ -7,8 +7,9 @@
 import assert from "node:assert/strict";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { runCISAlignment, type CISStatus } from "../src/data/cis-benchmarks";
+import { CIS_CONTROLS, runCISAlignment, type CISStatus } from "../src/data/cis-benchmarks";
 import { buildTenantContextFromOfflineExport } from "../src/lib/offline-import";
+import { assessPhishingResistantStrength, policyUsesPhishingResistant } from "../src/lib/phishing-resistant";
 import { CISView } from "../src/components/cis-view";
 
 const all = { users: { includeUsers: ["All"] }, applications: { includeApplications: ["All"] } };
@@ -30,6 +31,45 @@ const context = buildTenantContextFromOfflineExport({
   ],
 });
 const result = runCISAlignment(context);
+const strengthPolicy = {
+  ...context.policies[0],
+  conditions: { ...context.policies[0].conditions, users: {
+    ...context.policies[0].conditions.users, includeRoles: ["admin-role"],
+  } },
+  grantControls: { operator: "AND" as const, builtInControls: [], customAuthenticationFactors: [],
+    termsOfUse: [], authenticationStrength: { id: "custom-strength", displayName: "Phishing-resistant" } },
+};
+const strengthControl = CIS_CONTROLS.find((control) => control.id === "5.2.2.5")!;
+for (const [methods, expected] of [
+  [["fido2", "windowsHelloForBusiness", "temporaryAccessPassMultiUse"], true],
+  [["fido2", "microsoftAuthenticatorPush", "softwareOath"], false],
+  [["temporaryAccessPassOneTime"], false],
+  [["fido2"], true],
+] as [string[], boolean][]) {
+  const policy = { ...strengthPolicy, grantControls: { ...strengthPolicy.grantControls,
+    authenticationStrength: { ...strengthPolicy.grantControls.authenticationStrength, allowedCombinations: methods } } };
+  assert.equal(policyUsesPhishingResistant(policy, context), expected);
+  const cis = strengthControl.check([policy], context);
+  assert.equal(cis.status, expected ? "pass" : "fail");
+  if (methods.includes("temporaryAccessPassMultiUse")) assert.match(cis.detail, /TAP allowed for recovery/);
+}
+const builtIn = { ...strengthPolicy, grantControls: { ...strengthPolicy.grantControls,
+  authenticationStrength: { id: "00000000-0000-0000-0000-000000000004", displayName: "Phishing-resistant MFA" } } };
+assert.equal(policyUsesPhishingResistant(builtIn, context), true);
+assert.equal(assessPhishingResistantStrength(builtIn, context).tapAllowed, false);
+assert.equal(policyUsesPhishingResistant({ ...builtIn, grantControls: { ...builtIn.grantControls,
+  operator: "OR", builtInControls: ["compliantDevice"] } }, context), false);
+const riskPolicy = { ...builtIn, displayName: "Risk strength", conditions: {
+  ...builtIn.conditions, signInRiskLevels: ["high"],
+} };
+const registrationPolicy = { ...builtIn, displayName: "Registration strength", conditions: {
+  ...builtIn.conditions, applications: { ...builtIn.conditions.applications,
+    includeUserActions: ["urn:user:registersecurityinfo"] },
+} };
+assert.match(CIS_CONTROLS.find((control) => control.id === "5.2.2.8")!.check([riskPolicy], context).detail,
+  /Risk strength \(authentication strength\)/);
+assert.match(CIS_CONTROLS.find((control) => control.id === "5.2.2.10")!.check([registrationPolicy], context).detail,
+  /Registration strength \(authentication strength\)/);
 const trustedLocation = {
   id: "trusted-ip", displayName: "Corporate IPs", "@odata.type": "#microsoft.graph.ipNamedLocation",
   isTrusted: true, ipRanges: [{ cidrAddress: "192.0.2.0/24" }],

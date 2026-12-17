@@ -36,8 +36,8 @@ then select macOS or Windows. No manual package download or global installation:
 }
 ```
 
-This repository uses analyzer engine **2.2.3**. The published MCP **1.3.3**
-bundles the same engine.
+This repository uses analyzer engine **2.3.0**. The published MCP **1.3.3**
+bundles engine **2.2.3**; MCP 1.3.4 is a release candidate until published.
 The MCP bundles its engine; it does not fetch the website's latest logic at
 runtime. Restart your MCP client after updating and verify `get_engine_status`.
 Node.js 22+ with npm/npx is required. The MCP runs locally; npm obtains the
@@ -103,6 +103,14 @@ This fixture intentionally includes edge cases that previously caused offline/li
 ## Recent Changes
 
 The latest updates are summarized below. See [CHANGELOG.md](CHANGELOG.md) for the full history.
+
+### Engine 2.3.0 / MCP 1.3.4 candidate - Outcome-based reviews
+
+- Grade missing service principals using observed sign-in evidence and export
+  their impact to Excel. Recognize guest app allow-lists and review their MFA
+  companions and Authenticator registration exclusions.
+- Evaluate phishing-resistant authentication strengths by their allowed methods,
+  permitting Temporary Access Pass for recovery.
 
 ### Engine 2.2.3 / MCP 1.3.3 - Risk policy templates
 
@@ -545,7 +553,7 @@ The app has ten sections accessible after an analysis:
 ### Export / Download
 
 - **Export JSON** - policy results, findings, exclusion findings, tenant summary, and scores
-- **Export Excel** - spreadsheet of the analysis results
+- **Export Excel** - spreadsheet of the analysis results, including observed missing service principals and their evidence when available
 - **Export PowerPoint** - executive deck including Zero Trust Scorecard, Persona × Control Coverage, per-persona detail slides, baseline gap summary, top findings, and CIS summary
 
 CIS tables automatically continue onto numbered slides when needed, keeping all
@@ -566,14 +574,14 @@ Re-export the presentation to apply this fix to an older deck.
 | **Swiss Cheese Model** | Grant controls using OR instead of AND, missing MFA baseline layer |
 | **Legacy Authentication** | Legacy auth clients targeted but not blocked |
 | **Known CA Bypass Apps** | Apps with documented CA bypass capabilities (Azure CLI, PowerShell, AAD Connect, etc.) |
-| **Phishing-Resistant MFA Detection** | Resolves the policy's `authenticationStrength.id` against the tenant's auth-strength catalog and inspects `allowedCombinations` (FIDO2, Windows Hello for Business, x509 cert MFA, device-bound passkey, hardware OATH) - catches custom strengths whose displayName doesn't include "phishing-resistant" |
+| **Phishing-Resistant MFA Detection** | Inspects authentication-strength allowed combinations: every allowed method must be phishing-resistant, with one-time or multi-use Temporary Access Pass permitted for recovery. Uses the strength name only when methods are unavailable. |
 | **Guest Authentication Strength** | Detects policies requiring auth strength for guests/externals; flags High when phishing-resistant, Medium when standard MFA |
 | **Break-Glass Coverage** | Locates break-glass accounts/groups and checks human-user-targeting policies. Agent/workload-only policies are excluded; the Zero Trust break-glass signal is N/A when no human-user-targeting policies exist |
 | **Persona × Control Matrix** | Per-persona coverage of applicable MFA, device, risk, session, and location controls |
 | **Zero Trust Scorecard** | 15 weighted signals across Verify Explicitly / Use Least Privilege / Assume Breach - rolled up from existing analyzer + persona-coverage evidence (no extra Graph calls) |
 | **Baseline Drift** | Diff against a loaded Zero Trust baseline (Kenneth / Joey / custom GitHub) - categorizes every difference into Missing / Drift / Tenant-only with concrete configuration deltas |
 | **Tenant-Wide Gaps** | Missing MFA-for-all (report-only aware), no legacy auth block, no break-glass accounts |
-| **Missing Service Principals** | Apps in your sign-in logs with no service principal. Shows full client app IDs and names from tenant sign-ins or app registrations, with catalog fallback. Critical requires a recorded CA denial; High indicates potential impact from an inactive policy; Info means no confirmed block in the collected evidence (or impact unverified). CA targets requested resources, so a missing client principal does not prove bypass. Includes a clearly hypothetical scope preview and optional registration script. Same-name tenant principals are cross-referenced by their distinct app IDs, not assumed to be recreated apps. |
+| **Missing Service Principals** | Apps in your sign-in logs with no service principal. A recorded CA denial is High when a failed policy's application exclusions suggest registration might help, otherwise Low. Report-only failures and scope previews are Info. These are evidence-based judgments, not proof of cause; CA targets requested resources, so a missing client principal does not prove bypass. Includes a scope preview and optional registration script. |
 | **Phantom Exclusions** | Policies excluding an app by ID that has no service principal. The exclusion protects nothing today and silently becomes live if the app is ever created |
 
 ## CIS Benchmark Controls (v7.0.0)

@@ -40,11 +40,11 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [docs/conditional-access-terms-of-use.md](../docs/conditional-access-terms-of-use.md) | 9482 | `f93088ef3b51c8a7d0cc9b14bc26f68b4afbce2172e3b08c731014e10b8e1acb` |
 | [docs/conditional-access-timeline-source.md](../docs/conditional-access-timeline-source.md) | 10136 | `09a8ebc6cc19185fbc63b1c6d4e65f67a5ebb79fe9c7c8601d3d800b096e6e70` |
 | [docs/conditional-access-timeline.md](../docs/conditional-access-timeline.md) | 2705 | `3bfa319e28724b32981ef9e853bd998cc07aaaa48a119055f1e4d68e07e99517` |
-| [package.json](../package.json) | 1802 | `e87180e92486b49b16f4a28caa1278b379125487f8de021b85d8b6a1e0338de8` |
+| [package.json](../package.json) | 1802 | `423a083b6506692f77d44fb6675b10bd0b6745bdc784825fd993708f5b017778` |
 | [scripts/export-analyzer-engine.ts](../scripts/export-analyzer-engine.ts) | 13483 | `4e5da2b4065ce12e16ed2e6747b260dbdea45ca7a8f475968576c03f8ef207b1` |
-| [src/data/app-descriptions.ts](../src/data/app-descriptions.ts) | 18820 | `1972052f41156b765b4c5a1d09f72f7ae990a2abdc1d823c3ca48d318c319db6` |
+| [src/data/app-descriptions.ts](../src/data/app-descriptions.ts) | 19204 | `9b2e8fe15d07aa4998d860f290e99692df6c3904f2e71b06a003bb8bf242a622` |
 | [src/data/ca-bypass-database.ts](../src/data/ca-bypass-database.ts) | 20419 | `b465a0d907a2edad5635915820dab96d669554246f56616662821ba14b75e5e0` |
-| [src/data/cis-benchmarks.ts](../src/data/cis-benchmarks.ts) | 91766 | `4eac8c9c999aeadaa1510937ea18871620cf7705b2ef71e322267583b480e09a` |
+| [src/data/cis-benchmarks.ts](../src/data/cis-benchmarks.ts) | 91421 | `500d257ed763662863867d22830c6131437abbcd56faa4683eaa37a92055d867` |
 | [src/data/conditional-access-history.json](../src/data/conditional-access-history.json) | 3249 | `d6f1f13e22cdf42d1ad4cf2c05d94ba00bdfabe102a824411d954b39fcaa0d8f` |
 | [src/data/conditional-access-history.ts](../src/data/conditional-access-history.ts) | 2000 | `e3ef99802fb049d2e791a5908818d2c22c0cfc0ac8d58940697dd222902a9776` |
 | [src/data/first-party-apps.ts](../src/data/first-party-apps.ts) | 6919 | `dfdb060790aab0c54359df39b40e3c1a845150e0fb06fcfb1ebf79d4c6e330fb` |
@@ -53,17 +53,17 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [src/data/microsoft-managed-policies.ts](../src/data/microsoft-managed-policies.ts) | 2967 | `cae94ce7ff96455a9cb232f1695d9642045a3d5f54730ee0ad8af229a046b717` |
 | [src/data/policy-templates.ts](../src/data/policy-templates.ts) | 105057 | `ec5271f3f0b7c80d51617d3567a1340fe0f51d0e11b519d1563bc24d4d50d9f9` |
 | [src/lib/analysis-export.ts](../src/lib/analysis-export.ts) | 1310 | `2a64cadefb70428d0885db905c2354435e0c4923f85b7914551020cbd0239d81` |
-| [src/lib/analyzer.ts](../src/lib/analyzer.ts) | 195707 | `b5597c9d0488d48d764d9581e245a1fb96c7da6d1f9aed945597c301c5830b4f` |
+| [src/lib/analyzer.ts](../src/lib/analyzer.ts) | 206777 | `7fad32eea66a7c9e63357bd262c760de651479fe2821c0176bf33b9b06880551` |
 | [src/lib/baseline-gap.ts](../src/lib/baseline-gap.ts) | 11179 | `72505885fbdb02496a6fcb82344bbfaa0285f9217051977eee7dcfde05f9c7f4` |
 | [src/lib/condition-labels.ts](../src/lib/condition-labels.ts) | 2865 | `00fc69f66b8077c31d76199eb1cb4c5415c14b9951ef51df7b0a1f938a625f9e` |
 | [src/lib/deployment-plan.ts](../src/lib/deployment-plan.ts) | 18147 | `fa9338ff0bd199c5dcb14e78d5f7ca285768d893d88d8a29e18ba38551d1ab48` |
-| [src/lib/graph-client.ts](../src/lib/graph-client.ts) | 77070 | `21d44dbfe8ee4f839345a3363e14e6724026e7d7c5ea335e753a35a5907307d0` |
+| [src/lib/graph-client.ts](../src/lib/graph-client.ts) | 77108 | `146cb8d71291be71c335817ac9b2356b9b2a78bac7d148e6483cdb6dd7b31ac5` |
 | [src/lib/location-analyzer.ts](../src/lib/location-analyzer.ts) | 19214 | `8b6535f050d45347a47dd25aa1a405ea5558185b44bbd14c7293165276ef1bc2` |
 | [src/lib/msal-config.ts](../src/lib/msal-config.ts) | 3712 | `4f5006e0ab419514d25b8ec124d3e54ad6cd71653098f7a8278bcb832a031b04` |
-| [src/lib/offline-import.ts](../src/lib/offline-import.ts) | 25956 | `cb51e2abf4dccfad92de5bdc08a97aac26b314bd75ae1fc61ded26fe05b34fdd` |
+| [src/lib/offline-import.ts](../src/lib/offline-import.ts) | 26135 | `f1f706d8aa7f34464eaf52fdd6456f11d056f16e693f7be80a56007ec91109ed` |
 | [src/lib/persona-coverage.ts](../src/lib/persona-coverage.ts) | 17145 | `a903c35c3cb5f64d3597838c9ac5b79bae22ca85f6af7ee6f523a565a16d0849` |
 | [src/lib/personas.ts](../src/lib/personas.ts) | 14100 | `2a4731bc55cfc72b73d2af74ee64b0421eca7271b4babc38880213d9d76a2a09` |
-| [src/lib/phishing-resistant.ts](../src/lib/phishing-resistant.ts) | 4118 | `1afa391133f429a9aeb3e73ac5583afa7d86c2ae9fcf639b6c9203097b7be79b` |
+| [src/lib/phishing-resistant.ts](../src/lib/phishing-resistant.ts) | 2355 | `c9f6dc2ed28f99106813f39b58c0d98edd0f911a4a88b167f33d67eea78450a9` |
 | [src/lib/policy-app-impact.ts](../src/lib/policy-app-impact.ts) | 13070 | `fddfd7ae4baa8176406c71316a691bf001aedc1e6848087e1a2cd5fc1dfe0f77` |
 | [src/lib/policy-plan-conflict-detector.ts](../src/lib/policy-plan-conflict-detector.ts) | 18427 | `593a5ce2c3e91f86b0cf4bfefe72f727a7a349193b93ece19243cea5fc2a2c1d` |
 | [src/lib/policy-plan-migration-recommender.ts](../src/lib/policy-plan-migration-recommender.ts) | 55775 | `c33a16de93139771b5bfffda8395ba267e7d67845532495463b311c352b23189` |
@@ -72,7 +72,7 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [src/lib/policy-scope.ts](../src/lib/policy-scope.ts) | 1115 | `0f33dc7dbae7632c4ef722105b99b22e668a935aa332e6c3ad4e49e227f7de50` |
 | [src/lib/role-names.ts](../src/lib/role-names.ts) | 5813 | `3eb5ce4ecc460e8d192d1a7eb771cbe22008a2b1af5598316361c20103248ab1` |
 | [src/lib/run-steps.ts](../src/lib/run-steps.ts) | 1839 | `1db8f0de63c32863036a8697cfc2e2682cf1390695d84ab625802aea01e1d160` |
-| [src/lib/signin-app-gap.ts](../src/lib/signin-app-gap.ts) | 26376 | `3d1affc93de093d05bf9bc3c6e2000d2749d90f42548397c0262ce7209e6fff1` |
+| [src/lib/signin-app-gap.ts](../src/lib/signin-app-gap.ts) | 28221 | `f0a52f6df7fc04834133c5e68834e86c7295f73c7dc3e75afef76e8cb2a54dba` |
 | [src/lib/template-matcher.ts](../src/lib/template-matcher.ts) | 25372 | `c4ec6376e8a9c113ef46fdcb2c2180bb62b240e8accb10e4cb7378dcded3e7b8` |
 | [src/lib/user-actions.ts](../src/lib/user-actions.ts) | 609 | `b86ab535eaeb7ba59fbb9fb0faf7f6f99ee8c8d1ca5d75b8306bcabca7c285dd` |
 | [src/lib/zero-trust-scorecard.ts](../src/lib/zero-trust-scorecard.ts) | 19368 | `d5dbd2467ef2d94dfb49554161840930af9669578cbbcb0f9a02c60e8700ec0b` |
@@ -109,7 +109,7 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [src/lib/offline-import.ts](../src/lib/offline-import.ts) | `OfflineExportPayload`, `isAnalysisResultsExport`, `buildTenantContextFromOfflineExport` |
 | [src/lib/persona-coverage.ts](../src/lib/persona-coverage.ts) | `ControlStatus`, `ControlCoverage`, `PersonaCoverageRow`, `PersonaCoverageResult`, `analyzePersonaCoverage` |
 | [src/lib/personas.ts](../src/lib/personas.ts) | `Persona`, `PersonaMeta`, `PersonaControl`, `PERSONA_ORDER`, `PERSONA_META`, `detectPersona`, `KnownBaseline`, `KNOWN_BASELINES`, `REFERENCE_SOURCES` |
-| [src/lib/phishing-resistant.ts](../src/lib/phishing-resistant.ts) | `BUILTIN_PHISHING_RESISTANT_ID`, `PHISHING_RESISTANT_METHOD_TOKENS`, `PHISHING_RESISTANT_NAME_REGEX`, `policyUsesPhishingResistant` |
+| [src/lib/phishing-resistant.ts](../src/lib/phishing-resistant.ts) | `BUILTIN_PHISHING_RESISTANT_ID`, `PHISHING_RESISTANT_METHOD_TOKENS`, `PHISHING_RESISTANT_NAME_REGEX`, `assessPhishingResistantStrength`, `policyUsesPhishingResistant` |
 | [src/lib/policy-app-impact.ts](../src/lib/policy-app-impact.ts) | `ImpactVerdict`, `ObservedAppSignIn`, `PolicyAppImpact`, `mapClientAppUsedToType`, `evaluatePolicyImpact`, `evaluateAppImpact`, `wouldBlock`, `couldBlock` |
 | [src/lib/policy-plan-conflict-detector.ts](../src/lib/policy-plan-conflict-detector.ts) | `PlanRulePolicyMatchType`, `PlanRulePolicyConflict`, `detectPlanRulePolicyConflicts` |
 | [src/lib/policy-plan-migration-recommender.ts](../src/lib/policy-plan-migration-recommender.ts) | `GroupingMode`, `MigrationStrategy`, `MigrationArchetypeId`, `MigrationArchetype`, `MIGRATION_ARCHETYPES`, `MigrationCandidatePolicy`, `DuplicatePolicyPair`, `RolloutPhase`, `PlanMigrationRecommendation`, `UngroupedPolicy`, `PolicyPlanMigrationReport`, `recommendPolicyPlanMigrations`, `DraftPlanGraphPayload`, `buildDraftPlanGraphPayload` |
@@ -2012,6 +2012,13 @@ export interface AppDescription {
 const APP_DESCRIPTIONS: AppDescription[] = [
   // ─── Identity & Directory ──────────────────────────────────────────────────
   {
+    appId: "6aa00308-ea33-4caa-90d6-ae905d8cb51b",
+    displayName: "Microsoft Authenticator Credential Registration",
+    purpose: "Supports passkey registration in Microsoft Authenticator.",
+    commonExclusionReason: "Excluding this resource from applicable authentication strength or app protection policies can help avoid registration loops.",
+    exclusionRisk: "low",
+  },
+  {
     appId: "00000002-0000-0000-c000-000000000000",
     displayName: "Windows Azure Active Directory",
     purpose:
@@ -2802,6 +2809,7 @@ export const CA_IMMUNE_RESOURCE_MAP = new Map<string, CAImmuneResource>(
 
 import { ConditionalAccessPolicy, TenantContext, LicenseRequirement, isLicensed } from "@/lib/graph-client";
 import { hasAgentContext } from "@/lib/policy-scope";
+import { assessPhishingResistantStrength, policyUsesPhishingResistant } from "@/lib/phishing-resistant";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -2963,20 +2971,6 @@ function hasAdminRoles(policy: ConditionalAccessPolicy): boolean {
 
 function hasAuthStrength(policy: ConditionalAccessPolicy): boolean {
   return policy.grantControls?.authenticationStrength != null;
-}
-
-function hasPhishingResistantAuthStrength(
-  policy: ConditionalAccessPolicy
-): boolean {
-  const strength = policy.grantControls?.authenticationStrength;
-  if (!strength) return false;
-  const name = strength.displayName.toLowerCase();
-  return (
-    name.includes("phishing") ||
-    name.includes("passwordless") ||
-    name.includes("fido") ||
-    name.includes("certificate")
-  );
 }
 
 /**
@@ -3228,33 +3222,18 @@ export const CIS_CONTROLS: CISControl[] = [
       { label: "MS Learn: Require phishing-resistant MFA for admins", url: "https://learn.microsoft.com/entra/identity/conditional-access/policy-admin-phish-resistant-mfa" },
       { label: "MS Learn: Authentication strengths", url: "https://learn.microsoft.com/entra/identity/authentication/concept-authentication-strengths" },
     ],
-    check: (policies) => {
+    check: (policies, context) => {
       const matching = getEnabled(policies).filter(
-        (p) => hasAdminRoles(p) && hasPhishingResistantAuthStrength(p)
-      );
-
-      // Also accept if any admin policy uses authentication strength (even non-phishing-resistant)
-      const hasAnyAuthStrength = getEnabled(policies).filter(
-        (p) => hasAdminRoles(p) && hasAuthStrength(p)
+        (p) => hasAdminRoles(p) && policyUsesPhishingResistant(p, context)
       );
 
       if (matching.length > 0) {
         return {
           status: "pass",
-          detail: `Found ${matching.length} policy(ies) requiring phishing-resistant MFA for admin roles.`,
+          detail: `Found ${matching.length} policy(ies) requiring phishing-resistant MFA for admin roles.` +
+            (matching.some((p) => assessPhishingResistantStrength(p, context).tapAllowed)
+              ? " TAP allowed for recovery. Limit who can issue it and keep its lifetime short." : ""),
           matchingPolicies: matching.map((p) => p.displayName),
-        };
-      }
-
-      if (hasAnyAuthStrength.length > 0) {
-        return {
-          status: "pass",
-          detail:
-            `Found ${hasAnyAuthStrength.length} admin policy(ies) using authentication strength, ` +
-            "but verify it includes phishing-resistant methods (FIDO2, CBA, Windows Hello).",
-          matchingPolicies: hasAnyAuthStrength.map((p) => p.displayName),
-          remediation:
-            'Upgrade the authentication strength to "Phishing-resistant MFA" to fully satisfy this control.',
         };
       }
 
@@ -3304,7 +3283,11 @@ export const CIS_CONTROLS: CISControl[] = [
         status: matching.length > 0 ? "pass" : "fail",
         detail:
           matching.length > 0
-            ? `Found ${matching.length} policy(ies) requiring MFA for device/security registration.`
+            ? `Device/security registration is covered by: ${matching.map((p) =>
+              `${p.displayName} (${[
+                hasGrantControl(p, "mfa") ? "MFA" : "",
+                hasAuthStrength(p) ? "authentication strength" : "",
+              ].filter(Boolean).join(" and ")})`).join(", ")}.`
             : "No policy requires MFA for registering security info or joining devices.",
         matchingPolicies: matching.map((p) => p.displayName),
         remediation:
@@ -3922,7 +3905,12 @@ export const CIS_CONTROLS: CISControl[] = [
         status: matching.length > 0 ? "pass" : "fail",
         detail:
           matching.length > 0
-            ? `Found ${matching.length} policy(ies) addressing high-risk sign-ins.`
+            ? `High-risk sign-ins are addressed by: ${matching.map((p) =>
+              `${p.displayName} (${[
+                hasGrantControl(p, "block") ? "block" : "",
+                hasGrantControl(p, "mfa") ? "MFA" : "",
+                hasAuthStrength(p) ? "authentication strength" : "",
+              ].filter(Boolean).join(" and ")})`).join(", ")}.`
             : "No policy addresses high-risk sign-ins.",
         matchingPolicies: matching.map((p) => p.displayName),
         remediation:
@@ -10193,7 +10181,7 @@ import {
 } from "@/data/known-exclusions";
 import { ADMIN_ROLE_IDS } from "@/data/policy-templates";
 import { matchesManagedPolicyName } from "@/data/microsoft-managed-policies";
-import { policyUsesPhishingResistant } from "./phishing-resistant";
+import { assessPhishingResistantStrength, policyUsesPhishingResistant } from "./phishing-resistant";
 import { describeUserAction, targetsAccountRecovery } from "./user-actions";
 import { describeAuthenticationFlows, describeTermsOfUse, summarizeGuestsOrExternalUsers } from "./condition-labels";
 import { hasAgentContext, policyTargetsUsers, targetsAgentIdentities } from "./policy-scope";
@@ -10359,6 +10347,7 @@ export function analyzeAllPolicies(context: TenantContext): AnalysisResult {
       ...checkGuestRiskRemediation(policy),
       ...checkCredentialRegistrationConstraints(policy, context),
       ...checkGuestAuthenticationStrength(policy, context),
+      ...checkPhishingResistantRecovery(policy, context),
       ...checkProtectedActions(policy, context),
       ...checkBreakGlassPerPolicy(policy, breakGlass, context),
       ...checkDeviceCodeTeamsExceptions(policy, context)
@@ -10827,18 +10816,121 @@ function applicationExclusionScope(
   return "not-targeted";
 }
 
+const AUTHENTICATOR_REGISTRATION_APP = "6aa00308-ea33-4caa-90d6-ae905d8cb51b";
+const SHAREPOINT_APP = "00000003-0000-0ff1-ce00-000000000000";
+const WINDOWS_AZURE_AD_APP = "00000002-0000-0000-c000-000000000000";
+const GUEST_ALLOWLIST_APPS = new Set([
+  "office365", SHAREPOINT_APP, WINDOWS_AZURE_AD_APP,
+  "00000012-0000-0000-c000-000000000000", "1b912ec3-a9dd-4c4d-a53e-76aa7adb28d7",
+  "ea890292-c8c8-4433-b5ea-b09d0668e1a6", "0000000c-0000-0000-c000-000000000000",
+  "65d91a3d-ab74-42e6-8a2f-0add61688c74", "4660504c-45b3-4674-a709-71951a6b0763",
+  "2793995e-0a7d-40d7-bd35-6968ba142197", "8c59ead7-d703-4a27-9e55-c96a0054c8d2",
+  "19db86c3-b2b9-44cc-b339-36da233a3be2",
+]);
+
+function isExpectedRegistrationExclusion(policy: ConditionalAccessPolicy, id: string): boolean {
+  return id.toLowerCase() === AUTHENTICATOR_REGISTRATION_APP &&
+    policy.conditions.applications.includeApplications.some((app) => app.toLowerCase() === "all") &&
+    !policy.grantControls?.builtInControls.includes("block") &&
+    Boolean(policy.grantControls?.authenticationStrength ||
+      policy.grantControls?.builtInControls.includes("compliantApplication"));
+}
+
+function guestAllowListCandidate(policy: ConditionalAccessPolicy): boolean {
+  const { users, applications } = policy.conditions;
+  const grant = policy.grantControls;
+  const namedUsers = users.includeUsers.filter((id) =>
+    !["none", "guestsorexternalusers"].includes(id.toLowerCase()));
+  return Boolean(grant && grant.builtInControls.length === 1 &&
+    grant.builtInControls[0] === "block" && !grant.authenticationStrength &&
+    !grant.customAuthenticationFactors.length && !grant.termsOfUse.length &&
+    applications.includeApplications.some((id) => id.toLowerCase() === "all") &&
+    applications.excludeApplications.length && !applications.applicationFilter &&
+    !users.includeUsers.some((id) => id.toLowerCase() === "all") &&
+    !users.includeGroups.length && !users.includeRoles.length &&
+    (namedUsers.length || users.includeGuestsOrExternalUsers ||
+      users.includeUsers.some((id) => id.toLowerCase() === "guestsorexternalusers")));
+}
+
+function guestCompanionCoversUsers(block: ConditionalAccessPolicy, companion: ConditionalAccessPolicy): boolean {
+  const source = block.conditions.users;
+  const target = companion.conditions.users;
+  const lower = (ids: string[]) => ids.map((id) => id.toLowerCase());
+  for (const [sourceExcluded, targetExcluded] of [
+    [source.excludeUsers, target.excludeUsers],
+    [source.excludeGroups, target.excludeGroups],
+    [source.excludeRoles, target.excludeRoles],
+  ]) {
+    const excluded = new Set(lower(sourceExcluded));
+    if (targetExcluded.some((id) => !excluded.has(id.toLowerCase()))) return false;
+  }
+  if (target.excludeGuestsOrExternalUsers) return false;
+  const targetUsers = lower(target.includeUsers);
+  const sourceUsers = lower(source.includeUsers).filter((id) => id !== "none");
+  if (!targetUsers.includes("all")) {
+    if (sourceUsers.some((id) => id !== "guestsorexternalusers" && !targetUsers.includes(id))) return false;
+    if (source.includeGuestsOrExternalUsers || sourceUsers.includes("guestsorexternalusers")) {
+      if (!targetUsers.includes("guestsorexternalusers")) {
+        const from = guestTypeSelection(source.includeGuestsOrExternalUsers);
+        const to = guestTypeSelection(target.includeGuestsOrExternalUsers);
+        if (!from.types.length || !to.allTenants || !from.types.every((type) => to.types.includes(type))) return false;
+      }
+    }
+  }
+  return true;
+}
+
+function guestCompanionCoversApp(block: ConditionalAccessPolicy, companion: ConditionalAccessPolicy, app: string): boolean {
+  const conditions = companion.conditions;
+  const grant = companion.grantControls;
+  if (companion.state !== "enabled" || !grant || grant.builtInControls.includes("block") ||
+      hasAgentContext(companion) || targetsAgentIdentities(companion) ||
+      !(grant.builtInControls.includes("mfa") || grant.authenticationStrength) ||
+      (grant.operator === "OR" && (grant.builtInControls.some((control) => control !== "mfa") ||
+        grant.customAuthenticationFactors.length > 0 || grant.termsOfUse.length > 0)) ||
+      conditions.locations || conditions.platforms || conditions.devices || conditions.authenticationFlows ||
+      conditions.userRiskLevels.length || conditions.signInRiskLevels.length ||
+      conditions.servicePrincipalRiskLevels?.length || conditions.insiderRiskLevels ||
+      conditions.clientAppTypes.some((type) => type.toLowerCase() !== "all") ||
+      !guestCompanionCoversUsers(block, companion)) return false;
+  const applications = conditions.applications;
+  if (applications.applicationFilter || applications.includeUserActions.length ||
+      applications.includeAuthenticationContextClassReferences.length ||
+      applications.excludeApplications.some((id) =>
+        id.toLowerCase() === app || (app === SHAREPOINT_APP && id.toLowerCase() === "office365"))) return false;
+  return applications.includeApplications.some((id) =>
+    ["all", app].includes(id.toLowerCase()) ||
+    (app === SHAREPOINT_APP && id.toLowerCase() === "office365"));
+}
+
+function checkPhishingResistantRecovery(policy: ConditionalAccessPolicy, context: TenantContext): Finding[] {
+  if (policy.state === "disabled" || !policyUsesPhishingResistant(policy, context) ||
+      !assessPhishingResistantStrength(policy, context).tapAllowed) return [];
+  return [{
+    id: nextFindingId(), policyId: policy.id, policyName: policy.displayName,
+    severity: "info", category: "Authentication Strength",
+    title: "Temporary Access Pass allowed for recovery",
+    description: "TAP allowed for recovery. Limit who can issue it and keep its lifetime short.",
+    recommendation: "Review TAP issuance permissions and lifetime, then test the recovery process.",
+    documentationUrl: "https://learn.microsoft.com/en-us/entra/identity/authentication/howto-authentication-temporary-access-pass",
+  }];
+}
+
 function checkServicePrincipalExclusions(
   policy: ConditionalAccessPolicy,
   context: TenantContext
 ): Finding[] {
   if (policy.state === "disabled") return [];
   const excluded = policy.conditions.applications.excludeApplications;
+  const isGuestAllowList = guestAllowListCandidate(policy) &&
+    excluded.some((id) => GUEST_ALLOWLIST_APPS.has(id.toLowerCase()));
   const groups: Record<"targeted" | "not-targeted" | "unknown", ExcludedAppDetail[]> = {
     targeted: [], "not-targeted": [], unknown: [],
   };
   let hasHighRisk = false;
 
   for (const appId of excluded) {
+    if (isGuestAllowList || isExpectedRegistrationExclusion(policy, appId)) continue;
     const scope = applicationExclusionScope(policy, appId);
     if (isFociApp(appId) && scope === "targeted") continue;
 
@@ -10867,6 +10959,69 @@ function checkServicePrincipalExclusions(
   }
 
   const findings: Finding[] = [];
+  const registrationExcluded = excluded.some((id) => isExpectedRegistrationExclusion(policy, id));
+  const strength = policy.grantControls?.authenticationStrength;
+  const strengthMethods = strength
+    ? context.authStrengthPolicies.get(strength.id)?.allowedCombinations ?? strength.allowedCombinations ?? []
+    : [];
+  const allowsPasskey = Boolean(strength && (strengthMethods.length
+    ? strengthMethods.some((method) => method.toLowerCase().split(/[,\s]+/).includes("fido2"))
+    : strength.id.toLowerCase() === "00000000-0000-0000-0000-000000000004" ||
+      /passkey|fido2/i.test(strength.displayName)));
+  const allResources = policy.conditions.applications.includeApplications.some((id) => id.toLowerCase() === "all");
+  if (registrationExcluded || (allResources && allowsPasskey)) {
+    const principalPresent = context.servicePrincipals.has(AUTHENTICATOR_REGISTRATION_APP);
+    findings.push({
+      id: nextFindingId(), policyId: policy.id, policyName: policy.displayName,
+      severity: "info", category: "App Exclusion",
+      title: registrationExcluded ? "Authenticator credential registration exclusion" : "Review Authenticator passkey registration access",
+      description: registrationExcluded
+        ? "Microsoft Authenticator Credential Registration is excluded to help prevent credential-registration loops."
+        : "An All resources passkey strength policy may block users from registering the passkey needed to satisfy it.",
+      recommendation: registrationExcluded
+        ? "Validate the registration journey and scope the exclusion appropriately."
+        : "Review whether to exclude Microsoft Authenticator Credential Registration and test the registration journey." +
+          (principalPresent ? "" : " The service principal was not found in the collected inventory; verify and create it first if missing."),
+      documentationUrl: "https://learn.microsoft.com/en-us/entra/identity/authentication/how-to-enable-authenticator-passkey#workarounds-for-an-authentication-strength-conditional-access-policy-loop",
+      relatedIds: [AUTHENTICATOR_REGISTRATION_APP],
+    });
+  }
+  if (isGuestAllowList) {
+    const extras = excluded.filter((id) => !GUEST_ALLOWLIST_APPS.has(id.toLowerCase()));
+    const missing = [SHAREPOINT_APP, WINDOWS_AZURE_AD_APP].filter((app) =>
+      !context.policies.some((candidate) => guestCompanionCoversApp(policy, candidate, app)));
+    const companions = context.policies.filter((candidate) =>
+      [SHAREPOINT_APP, WINDOWS_AZURE_AD_APP].some((app) => guestCompanionCoversApp(policy, candidate, app)));
+    const names = (id: string) => APP_DESCRIPTION_MAP.get(id.toLowerCase())?.displayName ??
+      context.servicePrincipals.get(id.toLowerCase())?.displayName ?? id;
+    findings.push({
+      id: nextFindingId(), policyId: policy.id, policyName: policy.displayName,
+      severity: missing.length ? "high" : "info", category: "App Exclusion",
+      title: missing.length ? "Guest allow-list: MFA companion coverage unverified" : "Guest allow-list block (recognised design)",
+      description: missing.length
+        ? `No enabled, sufficiently scoped MFA or strength companion was verified for: ${missing.map(names).join(", ")}. This does not prove that the users lack MFA.`
+        : `Enabled MFA or strength companion policy coverage was found: ${companions.map((p) => p.displayName).join(", ")}.`,
+      recommendation: "Review guest targeting, app exclusions and effective MFA coverage; validate the policy combination with pilot sign-ins.",
+      documentationUrl: "https://vansurksum.com/2025/10/12/configuring-conditional-access-for-guest-users-allowing-only-office-365-and-essential-apps/",
+      relatedIds: missing,
+    });
+    if (extras.length) findings.push({
+      id: nextFindingId(), policyId: policy.id, policyName: policy.displayName,
+      severity: "medium", category: "App Exclusion",
+      title: "Guest allow-list includes additional apps",
+      description: `Additional excluded apps: ${extras.map(names).join(", ")}.`,
+      recommendation: "Review whether each additional app is required for this guest population.",
+      relatedIds: extras,
+    });
+    if (excluded.some((id) => id.toLowerCase() === SHAREPOINT_APP) &&
+        !excluded.some((id) => id.toLowerCase() === "office365")) findings.push({
+      id: nextFindingId(), policyId: policy.id, policyName: policy.displayName,
+      severity: "info", category: "App Exclusion",
+      title: "SharePoint excluded without Office 365 app group",
+      description: "Exchange Online and Teams remain in this block policy's scope when their resources are not separately excluded.",
+      recommendation: "Review the intended guest resource access and test the application journeys.",
+    });
+  }
   const appDetails = groups.targeted;
   const highRiskApps = appDetails.filter((a) => a.risk === "critical" || a.risk === "high");
   if (appDetails.length) findings.push({
@@ -11128,7 +11283,8 @@ function checkAllUsersAllApps(
     users.excludeUsers.filter((id) => !isBreakGlass(id)).length +
     users.excludeGroups.filter((id) => !isBreakGlass(id)).length +
     users.excludeRoles.filter((id) => !isBreakGlass(id)).length;
-  const appExclusions = applications.excludeApplications.length;
+  const appExclusions = applications.excludeApplications.filter((id) =>
+    !isExpectedRegistrationExclusion(policy, id)).length;
 
   // Only break-glass (or nothing) excluded - expected hygiene, not a gap.
   if (nonBgUserExclusions === 0 && appExclusions === 0) return findings;
@@ -14977,6 +15133,7 @@ export interface ConditionalAccessPolicy {
     authenticationStrength?: {
       id: string;
       displayName: string;
+      allowedCombinations?: string[];
     };
   };
   sessionControls?: {
@@ -17468,13 +17625,19 @@ function isMeaningfulGuestExternalUsers(value: unknown): boolean {
 
 function normalizeGrantAuthStrength(
   value: unknown
-): { id: string; displayName: string } | undefined {
+): { id: string; displayName: string; allowedCombinations?: string[] } | undefined {
   const record = toRecord(value);
   const id = typeof record.id === "string" ? record.id : "";
   const displayName =
     typeof record.displayName === "string" ? record.displayName : "";
   if (!id && !displayName) return undefined;
-  return { id, displayName };
+  return {
+    id,
+    displayName,
+    allowedCombinations: Array.isArray(record.allowedCombinations)
+      ? asStringArray(record.allowedCombinations)
+      : undefined,
+  };
 }
 
 function toCamelKey(key: string): string {
@@ -18908,101 +19071,71 @@ export const REFERENCE_SOURCES = [
 ### src/lib/phishing-resistant.ts
 
 ```typescript
-/**
- * Shared phishing-resistant authentication detection.
- *
- * Used by:
- *   - src/lib/zero-trust-scorecard.ts        (Verify Explicitly pillar signal)
- *   - src/lib/persona-coverage.ts            (Persona × Control matrix)
- *   - src/lib/analyzer.ts                    (Guest auth strength + Protected
- *                                             Actions findings)
- *
- * A policy is treated as phishing-resistant when ANY of the following hold:
- *
- *   1. Its `authenticationStrength.id` matches the well-known built-in
- *      Microsoft "Phishing-resistant MFA" strength id.
- *   2. The strength's `displayName` matches a defensive regex (used as a
- *      fallback when the tenant strength catalog hasn't loaded, or when a
- *      baseline policy names the strength explicitly in the policy name).
- *   3. The strength resolves against `TenantContext.authStrengthPolicies` and
- *      its `allowedCombinations` contains at least one phishing-resistant
- *      authentication-method token. **This is the authoritative signal** -
- *      it correctly catches custom strengths whose displayName does not
- *      mention "phishing-resistant" but whose underlying methods ARE (e.g.
- *      "Modern MFA + TAP" → fido2, windowsHelloForBusiness,
- *      x509CertificateMultiFactor).
- *
- * Reference:
- *   https://learn.microsoft.com/entra/identity/authentication/concept-authentication-strengths
- */
 import type { ConditionalAccessPolicy, TenantContext } from "./graph-client";
 
-/** Well-known Microsoft built-in "Phishing-resistant MFA" strength id. */
 export const BUILTIN_PHISHING_RESISTANT_ID =
   "00000000-0000-0000-0000-000000000004";
 
-/**
- * Authentication-method tokens Microsoft classifies as phishing-resistant.
- * Compared lower-case against tokens parsed out of `allowedCombinations`
- * entries, which can be either a single token (e.g. "fido2") or a
- * comma-separated combo (e.g. "federatedMultiFactor,fido2").
- *
- * Reference:
- *   https://learn.microsoft.com/entra/identity/authentication/concept-authentication-strengths#authentication-method-combinations
- */
 export const PHISHING_RESISTANT_METHOD_TOKENS: ReadonlyArray<string> = [
   "fido2",
   "windowshelloforbusiness",
   "x509certificatemultifactor",
-  "x509certificatesinglefactor",
-  "deviceboundpasskey",
-  "hardwareoath",
 ];
 
-/**
- * Defensive displayName regex. Used only as a fallback when the strength
- * catalog isn't available. Matches names that explicitly mention
- * phishing-resistant or one of its canonical methods.
- */
 export const PHISHING_RESISTANT_NAME_REGEX =
   /phishing.?resistant|fido2|windows hello|certificate.?based/i;
 
-/**
- * Resolve whether a CA policy enforces a phishing-resistant authentication
- * strength. Pass `context` whenever possible - without it, only the built-in
- * id and displayName heuristics are available, so custom strengths whose
- * names don't mention phishing-resistance will be missed.
- */
+const RECOVERY_METHODS = new Set([
+  "temporaryaccesspassonetime",
+  "temporaryaccesspassmultiuse",
+]);
+
+export function assessPhishingResistantStrength(
+  policy: ConditionalAccessPolicy,
+  context?: TenantContext
+): { phishingResistant: boolean; tapAllowed: boolean } {
+  const strength = policy.grantControls?.authenticationStrength;
+  if (!strength) return { phishingResistant: false, tapAllowed: false };
+
+  const catalogStrength = context?.authStrengthPolicies?.get(strength.id) ??
+    [...(context?.authStrengthPolicies?.values() ?? [])].find(
+      (item) => item.id.toLowerCase() === strength.id.toLowerCase()
+    );
+  const combinations = catalogStrength?.allowedCombinations?.length
+    ? catalogStrength.allowedCombinations
+    : strength.allowedCombinations ?? [];
+  if (combinations.length) {
+    const methods = combinations.flatMap((combination) =>
+      combination.toLowerCase().split(/[,\s]+/).filter(Boolean)
+    );
+    const phishingResistant = methods.some((method) =>
+      PHISHING_RESISTANT_METHOD_TOKENS.includes(method)
+    ) && methods.every((method) =>
+      PHISHING_RESISTANT_METHOD_TOKENS.includes(method) || RECOVERY_METHODS.has(method)
+    );
+    return {
+      phishingResistant,
+      tapAllowed: phishingResistant && methods.some((method) => RECOVERY_METHODS.has(method)),
+    };
+  }
+
+  return {
+    phishingResistant: strength.id.toLowerCase() === BUILTIN_PHISHING_RESISTANT_ID ||
+      PHISHING_RESISTANT_NAME_REGEX.test(strength.displayName),
+    tapAllowed: false,
+  };
+}
+
 export function policyUsesPhishingResistant(
-  p: ConditionalAccessPolicy,
+  policy: ConditionalAccessPolicy,
   context?: TenantContext
 ): boolean {
-  const strength = p.grantControls?.authenticationStrength;
-  if (!strength?.id) {
-    // Last-ditch: some baselines name the policy itself "... phishing-resistant ...".
-    return /phishing.?resistant/i.test(p.displayName);
+  const grant = policy.grantControls;
+  if (!grant || (grant.operator === "OR" &&
+      (grant.builtInControls.length || grant.customAuthenticationFactors.length || grant.termsOfUse.length))) {
+    return false;
   }
-
-  // Signal 1: built-in phishing-resistant id.
-  if (strength.id === BUILTIN_PHISHING_RESISTANT_ID) return true;
-
-  // Signal 2: displayName regex (defensive fallback).
-  const dn = strength.displayName ?? "";
-  if (PHISHING_RESISTANT_NAME_REGEX.test(dn)) return true;
-
-  // Signal 3 (authoritative): resolve the strength id against the tenant
-  // catalog and inspect its allowedCombinations.
-  const resolved = context?.authStrengthPolicies?.get(strength.id);
-  const combos = resolved?.allowedCombinations ?? [];
-  for (const combo of combos) {
-    const tokens = combo.toLowerCase().split(/[,\s]+/).filter(Boolean);
-    if (tokens.some((t) => PHISHING_RESISTANT_METHOD_TOKENS.includes(t))) {
-      return true;
-    }
-  }
-
-  // Final fallback: policy displayName explicitly mentions phishing-resistant.
-  return /phishing.?resistant/i.test(p.displayName);
+  return assessPhishingResistantStrength(policy, context).phishingResistant;
 }
 ```
 
@@ -21623,7 +21756,7 @@ export const offlineStepList: string[] = [
 // Discovered apps -> findings + a PowerShell script to register them. Pure and
 // synchronous; every Graph call already happened during context load.
 
-import { TenantContext, UnregisteredSignInApp, isConfirmedCaBlock } from "./graph-client";
+import { ConditionalAccessPolicy, TenantContext, UnregisteredSignInApp, isConfirmedCaBlock } from "./graph-client";
 import { DiscoveredAppDetail, Finding, Severity } from "./analyzer";
 import {
   PolicyAppImpact,
@@ -21758,18 +21891,40 @@ function buildBaselineNote(
 
 function gradeApp(
   app: UnregisteredSignInApp,
-  impact: PolicyAppImpact[]
+  impact: PolicyAppImpact[],
+  policies: ConditionalAccessPolicy[]
 ): { severity: Severity; evidenceNote?: string } {
   if (isConfirmedCaBlock(app)) {
+    const ids = [app.appId, app.resourceId].filter((id): id is string => Boolean(id))
+      .map((id) => id.toLowerCase());
+    const failed = new Set(app.appliedPolicies?.filter((p) => p.result === "failure")
+      .map((p) => p.id.toLowerCase()));
+    const registrationMayHelp = policies.some((policy) => {
+      if (policy.state !== "enabled" || !failed.has(policy.id.toLowerCase()) ||
+          !policy.grantControls?.builtInControls.includes("block")) return false;
+      const { applications, locations, platforms, devices, authenticationFlows, clientAppTypes,
+        userRiskLevels, signInRiskLevels, servicePrincipalRiskLevels, insiderRiskLevels } = policy.conditions;
+      if (locations || platforms || devices || authenticationFlows || insiderRiskLevels ||
+          userRiskLevels.length || signInRiskLevels.length || servicePrincipalRiskLevels?.length ||
+          clientAppTypes.some((type) => type.toLowerCase() !== "all")) return false;
+      const exclusions = applications.excludeApplications.map((id) => id.toLowerCase());
+      const excludedId = ids.some((id) => exclusions.includes(id));
+      const allowList = applications.includeApplications.some((id) => id.toLowerCase() === "all") &&
+        exclusions.length > 0 && !applications.applicationFilter;
+      return excludedId || allowList;
+    });
     return {
-      severity: "critical",
+      severity: registrationMayHelp ? "high" : "low",
       evidenceNote: `Observed CA block: the evidence sign-in recorded Conditional Access failure, ` +
-        `error ${app.errorCode}, and a failed CA policy. Review the recorded policy and reached resource.`,
+        `error ${app.errorCode}, and a failed CA policy. ` +
+        (registrationMayHelp
+          ? "A failed block policy has an application exclusion or allow-list; registration may make the exclusion effective. This is a scope-based judgment, not a confirmed cause."
+          : "The evidence does not establish that registering the app would change this block. Review the recorded policy and reached resource."),
     };
   }
   if (app.lastSeen && app.appliedPolicies?.some((policy) => policy.result === "reportOnlyFailure")) {
     return {
-      severity: "high",
+      severity: "info",
       evidenceNote: "Potential future block: a policy recorded reportOnlyFailure on this sign-in. " +
         "It did not enforce that denial; enabling the policy could block equivalent sign-ins.",
     };
@@ -21779,7 +21934,7 @@ function gradeApp(
     i.blocks && i.verdict === "willApply"
   )) {
     return {
-      severity: "high",
+      severity: "info",
       evidenceNote: "Potential future block: an inactive block policy matches the scope preview. " +
         "No CA block is confirmed in the collected evidence. Enabling the policy could block access " +
         "if its user, device, location and risk conditions also match.",
@@ -21885,7 +22040,7 @@ export function analyzeSignInAppGap(
         .some((id) => id.toLowerCase() === app.appId.toLowerCase()))
       .map((policy) => policy.displayName);
     const bypassNote = buildBypassNote(app.appId);
-    const grade = gradeApp(app, impact);
+    const grade = gradeApp(app, impact, context.policies);
 
     return {
       appId: app.appId,
@@ -21976,8 +22131,9 @@ export function analyzeSignInAppGap(
       description:
         `${apps.length} app(s) signed in over the last 30 days with no service principal in this ` +
         "tenant. The client app ID and reached resource are distinct: missing a client principal " +
-        "does not prove its resource requests bypass CA. Critical means a recorded CA block; High " +
-        "means potential impact from an inactive policy; Info means no confirmed block in the evidence. " +
+        "does not prove its resource requests bypass CA. High indicates a recorded block where registration may affect an exclusion; " +
+        "Low indicates another recorded block; Info indicates inventory or a potential future block. " +
+        `Apps: ${apps.map((app) => app.displayName).join(", ")}. ` +
         notes.join(" "),
       recommendation:
         "Review the app ID, recorded resource and sign-in outcome before deciding whether registration is needed. The generated registration script is optional.",
@@ -23424,7 +23580,7 @@ export function buildZeroTrustScorecard(
 ```json
 {
   "name": "ca-policy-analyzer",
-  "version": "2.2.3",
+  "version": "2.3.0",
   "private": true,
   "workspaces": [
     "packages/mcp"

@@ -208,6 +208,24 @@ export function exportToExcel(
   ];
   XLSX.utils.book_append_sheet(wb, wsFindings, "Findings");
 
+  const discoveredApps = analysis.findings.flatMap((finding) => finding.discoveredApps ?? []);
+  if (discoveredApps.length) {
+    const uniqueApps = [...new Map(discoveredApps.map((app) => [app.appId.toLowerCase(), app])).values()];
+    const rows = uniqueApps.map((app) => ({
+      "App name": app.displayName,
+      "App ID": app.appId,
+      Resource: app.resourceDisplayName ?? app.resourceId ?? "",
+      "Last sign-in": app.lastSeen ?? "",
+      "CA status": app.conditionalAccessStatus ?? "Unknown",
+      Severity: app.severity.toUpperCase(),
+      Reason: app.evidenceNote ?? "",
+    }));
+    const sheet = XLSX.utils.json_to_sheet(rows);
+    sheet["!cols"] = [{ wch: 36 }, { wch: 40 }, { wch: 36 }, { wch: 24 },
+      { wch: 16 }, { wch: 12 }, { wch: 100 }];
+    XLSX.utils.book_append_sheet(wb, sheet, "Missing Service Principals");
+  }
+
   // ── Sheet 4: CIS Alignment ─────────────────────────────────────────
   if (cisResult) {
     const cisRows = cisResult.controls.map((cr) => ({

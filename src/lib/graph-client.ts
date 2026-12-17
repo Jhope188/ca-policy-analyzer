@@ -85,6 +85,7 @@ export interface ConditionalAccessPolicy {
     authenticationStrength?: {
       id: string;
       displayName: string;
+      allowedCombinations?: string[];
     };
   };
   sessionControls?: {

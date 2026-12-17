@@ -1,7 +1,7 @@
 // Discovered apps -> findings + a PowerShell script to register them. Pure and
 // synchronous; every Graph call already happened during context load.
 
-import { TenantContext, UnregisteredSignInApp, isConfirmedCaBlock } from "./graph-client";
+import { ConditionalAccessPolicy, TenantContext, UnregisteredSignInApp, isConfirmedCaBlock } from "./graph-client";
 import { DiscoveredAppDetail, Finding, Severity } from "./analyzer";
 import {
   PolicyAppImpact,
@@ -136,18 +136,40 @@ function buildBaselineNote(
 
 function gradeApp(
   app: UnregisteredSignInApp,
-  impact: PolicyAppImpact[]
+  impact: PolicyAppImpact[],
+  policies: ConditionalAccessPolicy[]
 ): { severity: Severity; evidenceNote?: string } {
   if (isConfirmedCaBlock(app)) {
+    const ids = [app.appId, app.resourceId].filter((id): id is string => Boolean(id))
+      .map((id) => id.toLowerCase());
+    const failed = new Set(app.appliedPolicies?.filter((p) => p.result === "failure")
+      .map((p) => p.id.toLowerCase()));
+    const registrationMayHelp = policies.some((policy) => {
+      if (policy.state !== "enabled" || !failed.has(policy.id.toLowerCase()) ||
+          !policy.grantControls?.builtInControls.includes("block")) return false;
+      const { applications, locations, platforms, devices, authenticationFlows, clientAppTypes,
+        userRiskLevels, signInRiskLevels, servicePrincipalRiskLevels, insiderRiskLevels } = policy.conditions;
+      if (locations || platforms || devices || authenticationFlows || insiderRiskLevels ||
+          userRiskLevels.length || signInRiskLevels.length || servicePrincipalRiskLevels?.length ||
+          clientAppTypes.some((type) => type.toLowerCase() !== "all")) return false;
+      const exclusions = applications.excludeApplications.map((id) => id.toLowerCase());
+      const excludedId = ids.some((id) => exclusions.includes(id));
+      const allowList = applications.includeApplications.some((id) => id.toLowerCase() === "all") &&
+        exclusions.length > 0 && !applications.applicationFilter;
+      return excludedId || allowList;
+    });
     return {
-      severity: "critical",
+      severity: registrationMayHelp ? "high" : "low",
       evidenceNote: `Observed CA block: the evidence sign-in recorded Conditional Access failure, ` +
-        `error ${app.errorCode}, and a failed CA policy. Review the recorded policy and reached resource.`,
+        `error ${app.errorCode}, and a failed CA policy. ` +
+        (registrationMayHelp
+          ? "A failed block policy has an application exclusion or allow-list; registration may make the exclusion effective. This is a scope-based judgment, not a confirmed cause."
+          : "The evidence does not establish that registering the app would change this block. Review the recorded policy and reached resource."),
     };
   }
   if (app.lastSeen && app.appliedPolicies?.some((policy) => policy.result === "reportOnlyFailure")) {
     return {
-      severity: "high",
+      severity: "info",
       evidenceNote: "Potential future block: a policy recorded reportOnlyFailure on this sign-in. " +
         "It did not enforce that denial; enabling the policy could block equivalent sign-ins.",
     };
@@ -157,7 +179,7 @@ function gradeApp(
     i.blocks && i.verdict === "willApply"
   )) {
     return {
-      severity: "high",
+      severity: "info",
       evidenceNote: "Potential future block: an inactive block policy matches the scope preview. " +
         "No CA block is confirmed in the collected evidence. Enabling the policy could block access " +
         "if its user, device, location and risk conditions also match.",
@@ -263,7 +285,7 @@ export function analyzeSignInAppGap(
         .some((id) => id.toLowerCase() === app.appId.toLowerCase()))
       .map((policy) => policy.displayName);
     const bypassNote = buildBypassNote(app.appId);
-    const grade = gradeApp(app, impact);
+    const grade = gradeApp(app, impact, context.policies);
 
     return {
       appId: app.appId,
@@ -354,8 +376,9 @@ export function analyzeSignInAppGap(
       description:
         `${apps.length} app(s) signed in over the last 30 days with no service principal in this ` +
         "tenant. The client app ID and reached resource are distinct: missing a client principal " +
-        "does not prove its resource requests bypass CA. Critical means a recorded CA block; High " +
-        "means potential impact from an inactive policy; Info means no confirmed block in the evidence. " +
+        "does not prove its resource requests bypass CA. High indicates a recorded block where registration may affect an exclusion; " +
+        "Low indicates another recorded block; Info indicates inventory or a potential future block. " +
+        `Apps: ${apps.map((app) => app.displayName).join(", ")}. ` +
         notes.join(" "),
       recommendation:
         "Review the app ID, recorded resource and sign-in outcome before deciding whether registration is needed. The generated registration script is optional.",

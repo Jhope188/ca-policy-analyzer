@@ -331,8 +331,8 @@ function DiscoveredAppRow({ app }: { app: DiscoveredAppDetail }) {
           <span className="block">{app.displayName}</span>
           <span className="block break-all font-mono text-[10px] text-gray-500">{app.appId}</span>
           <span className="block text-[10px] text-gray-500">
-            {app.observedBlocked ? "Observed CA block" : app.severity === "high"
-              ? "Potential block if enabled" : app.evidenceMissing
+            {app.observedBlocked ? "Observed CA block" : app.observedPolicies?.some((policy) => policy.result === "reportOnlyFailure")
+              ? "Would block if enabled" : app.evidenceMissing
                 ? "Impact unverified" : "No confirmed CA block"}
           </span>
         </span>

@@ -102,13 +102,19 @@ function isMeaningfulGuestExternalUsers(value: unknown): boolean {
 
 function normalizeGrantAuthStrength(
   value: unknown
-): { id: string; displayName: string } | undefined {
+): { id: string; displayName: string; allowedCombinations?: string[] } | undefined {
   const record = toRecord(value);
   const id = typeof record.id === "string" ? record.id : "";
   const displayName =
     typeof record.displayName === "string" ? record.displayName : "";
   if (!id && !displayName) return undefined;
-  return { id, displayName };
+  return {
+    id,
+    displayName,
+    allowedCombinations: Array.isArray(record.allowedCombinations)
+      ? asStringArray(record.allowedCombinations)
+      : undefined,
+  };
 }
 
 function toCamelKey(key: string): string {

@@ -33,7 +33,7 @@ import {
 } from "@/data/known-exclusions";
 import { ADMIN_ROLE_IDS } from "@/data/policy-templates";
 import { matchesManagedPolicyName } from "@/data/microsoft-managed-policies";
-import { policyUsesPhishingResistant } from "./phishing-resistant";
+import { assessPhishingResistantStrength, policyUsesPhishingResistant } from "./phishing-resistant";
 import { describeUserAction, targetsAccountRecovery } from "./user-actions";
 import { describeAuthenticationFlows, describeTermsOfUse, summarizeGuestsOrExternalUsers } from "./condition-labels";
 import { hasAgentContext, policyTargetsUsers, targetsAgentIdentities } from "./policy-scope";
@@ -199,6 +199,7 @@ export function analyzeAllPolicies(context: TenantContext): AnalysisResult {
       ...checkGuestRiskRemediation(policy),
       ...checkCredentialRegistrationConstraints(policy, context),
       ...checkGuestAuthenticationStrength(policy, context),
+      ...checkPhishingResistantRecovery(policy, context),
       ...checkProtectedActions(policy, context),
       ...checkBreakGlassPerPolicy(policy, breakGlass, context),
       ...checkDeviceCodeTeamsExceptions(policy, context)
@@ -667,18 +668,121 @@ function applicationExclusionScope(
   return "not-targeted";
 }
 
+const AUTHENTICATOR_REGISTRATION_APP = "6aa00308-ea33-4caa-90d6-ae905d8cb51b";
+const SHAREPOINT_APP = "00000003-0000-0ff1-ce00-000000000000";
+const WINDOWS_AZURE_AD_APP = "00000002-0000-0000-c000-000000000000";
+const GUEST_ALLOWLIST_APPS = new Set([
+  "office365", SHAREPOINT_APP, WINDOWS_AZURE_AD_APP,
+  "00000012-0000-0000-c000-000000000000", "1b912ec3-a9dd-4c4d-a53e-76aa7adb28d7",
+  "ea890292-c8c8-4433-b5ea-b09d0668e1a6", "0000000c-0000-0000-c000-000000000000",
+  "65d91a3d-ab74-42e6-8a2f-0add61688c74", "4660504c-45b3-4674-a709-71951a6b0763",
+  "2793995e-0a7d-40d7-bd35-6968ba142197", "8c59ead7-d703-4a27-9e55-c96a0054c8d2",
+  "19db86c3-b2b9-44cc-b339-36da233a3be2",
+]);
+
+function isExpectedRegistrationExclusion(policy: ConditionalAccessPolicy, id: string): boolean {
+  return id.toLowerCase() === AUTHENTICATOR_REGISTRATION_APP &&
+    policy.conditions.applications.includeApplications.some((app) => app.toLowerCase() === "all") &&
+    !policy.grantControls?.builtInControls.includes("block") &&
+    Boolean(policy.grantControls?.authenticationStrength ||
+      policy.grantControls?.builtInControls.includes("compliantApplication"));
+}
+
+function guestAllowListCandidate(policy: ConditionalAccessPolicy): boolean {
+  const { users, applications } = policy.conditions;
+  const grant = policy.grantControls;
+  const namedUsers = users.includeUsers.filter((id) =>
+    !["none", "guestsorexternalusers"].includes(id.toLowerCase()));
+  return Boolean(grant && grant.builtInControls.length === 1 &&
+    grant.builtInControls[0] === "block" && !grant.authenticationStrength &&
+    !grant.customAuthenticationFactors.length && !grant.termsOfUse.length &&
+    applications.includeApplications.some((id) => id.toLowerCase() === "all") &&
+    applications.excludeApplications.length && !applications.applicationFilter &&
+    !users.includeUsers.some((id) => id.toLowerCase() === "all") &&
+    !users.includeGroups.length && !users.includeRoles.length &&
+    (namedUsers.length || users.includeGuestsOrExternalUsers ||
+      users.includeUsers.some((id) => id.toLowerCase() === "guestsorexternalusers")));
+}
+
+function guestCompanionCoversUsers(block: ConditionalAccessPolicy, companion: ConditionalAccessPolicy): boolean {
+  const source = block.conditions.users;
+  const target = companion.conditions.users;
+  const lower = (ids: string[]) => ids.map((id) => id.toLowerCase());
+  for (const [sourceExcluded, targetExcluded] of [
+    [source.excludeUsers, target.excludeUsers],
+    [source.excludeGroups, target.excludeGroups],
+    [source.excludeRoles, target.excludeRoles],
+  ]) {
+    const excluded = new Set(lower(sourceExcluded));
+    if (targetExcluded.some((id) => !excluded.has(id.toLowerCase()))) return false;
+  }
+  if (target.excludeGuestsOrExternalUsers) return false;
+  const targetUsers = lower(target.includeUsers);
+  const sourceUsers = lower(source.includeUsers).filter((id) => id !== "none");
+  if (!targetUsers.includes("all")) {
+    if (sourceUsers.some((id) => id !== "guestsorexternalusers" && !targetUsers.includes(id))) return false;
+    if (source.includeGuestsOrExternalUsers || sourceUsers.includes("guestsorexternalusers")) {
+      if (!targetUsers.includes("guestsorexternalusers")) {
+        const from = guestTypeSelection(source.includeGuestsOrExternalUsers);
+        const to = guestTypeSelection(target.includeGuestsOrExternalUsers);
+        if (!from.types.length || !to.allTenants || !from.types.every((type) => to.types.includes(type))) return false;
+      }
+    }
+  }
+  return true;
+}
+
+function guestCompanionCoversApp(block: ConditionalAccessPolicy, companion: ConditionalAccessPolicy, app: string): boolean {
+  const conditions = companion.conditions;
+  const grant = companion.grantControls;
+  if (companion.state !== "enabled" || !grant || grant.builtInControls.includes("block") ||
+      hasAgentContext(companion) || targetsAgentIdentities(companion) ||
+      !(grant.builtInControls.includes("mfa") || grant.authenticationStrength) ||
+      (grant.operator === "OR" && (grant.builtInControls.some((control) => control !== "mfa") ||
+        grant.customAuthenticationFactors.length > 0 || grant.termsOfUse.length > 0)) ||
+      conditions.locations || conditions.platforms || conditions.devices || conditions.authenticationFlows ||
+      conditions.userRiskLevels.length || conditions.signInRiskLevels.length ||
+      conditions.servicePrincipalRiskLevels?.length || conditions.insiderRiskLevels ||
+      conditions.clientAppTypes.some((type) => type.toLowerCase() !== "all") ||
+      !guestCompanionCoversUsers(block, companion)) return false;
+  const applications = conditions.applications;
+  if (applications.applicationFilter || applications.includeUserActions.length ||
+      applications.includeAuthenticationContextClassReferences.length ||
+      applications.excludeApplications.some((id) =>
+        id.toLowerCase() === app || (app === SHAREPOINT_APP && id.toLowerCase() === "office365"))) return false;
+  return applications.includeApplications.some((id) =>
+    ["all", app].includes(id.toLowerCase()) ||
+    (app === SHAREPOINT_APP && id.toLowerCase() === "office365"));
+}
+
+function checkPhishingResistantRecovery(policy: ConditionalAccessPolicy, context: TenantContext): Finding[] {
+  if (policy.state === "disabled" || !policyUsesPhishingResistant(policy, context) ||
+      !assessPhishingResistantStrength(policy, context).tapAllowed) return [];
+  return [{
+    id: nextFindingId(), policyId: policy.id, policyName: policy.displayName,
+    severity: "info", category: "Authentication Strength",
+    title: "Temporary Access Pass allowed for recovery",
+    description: "TAP allowed for recovery. Limit who can issue it and keep its lifetime short.",
+    recommendation: "Review TAP issuance permissions and lifetime, then test the recovery process.",
+    documentationUrl: "https://learn.microsoft.com/en-us/entra/identity/authentication/howto-authentication-temporary-access-pass",
+  }];
+}
+
 function checkServicePrincipalExclusions(
   policy: ConditionalAccessPolicy,
   context: TenantContext
 ): Finding[] {
   if (policy.state === "disabled") return [];
   const excluded = policy.conditions.applications.excludeApplications;
+  const isGuestAllowList = guestAllowListCandidate(policy) &&
+    excluded.some((id) => GUEST_ALLOWLIST_APPS.has(id.toLowerCase()));
   const groups: Record<"targeted" | "not-targeted" | "unknown", ExcludedAppDetail[]> = {
     targeted: [], "not-targeted": [], unknown: [],
   };
   let hasHighRisk = false;
 
   for (const appId of excluded) {
+    if (isGuestAllowList || isExpectedRegistrationExclusion(policy, appId)) continue;
     const scope = applicationExclusionScope(policy, appId);
     if (isFociApp(appId) && scope === "targeted") continue;
 
@@ -707,6 +811,69 @@ function checkServicePrincipalExclusions(
   }
 
   const findings: Finding[] = [];
+  const registrationExcluded = excluded.some((id) => isExpectedRegistrationExclusion(policy, id));
+  const strength = policy.grantControls?.authenticationStrength;
+  const strengthMethods = strength
+    ? context.authStrengthPolicies.get(strength.id)?.allowedCombinations ?? strength.allowedCombinations ?? []
+    : [];
+  const allowsPasskey = Boolean(strength && (strengthMethods.length
+    ? strengthMethods.some((method) => method.toLowerCase().split(/[,\s]+/).includes("fido2"))
+    : strength.id.toLowerCase() === "00000000-0000-0000-0000-000000000004" ||
+      /passkey|fido2/i.test(strength.displayName)));
+  const allResources = policy.conditions.applications.includeApplications.some((id) => id.toLowerCase() === "all");
+  if (registrationExcluded || (allResources && allowsPasskey)) {
+    const principalPresent = context.servicePrincipals.has(AUTHENTICATOR_REGISTRATION_APP);
+    findings.push({
+      id: nextFindingId(), policyId: policy.id, policyName: policy.displayName,
+      severity: "info", category: "App Exclusion",
+      title: registrationExcluded ? "Authenticator credential registration exclusion" : "Review Authenticator passkey registration access",
+      description: registrationExcluded
+        ? "Microsoft Authenticator Credential Registration is excluded to help prevent credential-registration loops."
+        : "An All resources passkey strength policy may block users from registering the passkey needed to satisfy it.",
+      recommendation: registrationExcluded
+        ? "Validate the registration journey and scope the exclusion appropriately."
+        : "Review whether to exclude Microsoft Authenticator Credential Registration and test the registration journey." +
+          (principalPresent ? "" : " The service principal was not found in the collected inventory; verify and create it first if missing."),
+      documentationUrl: "https://learn.microsoft.com/en-us/entra/identity/authentication/how-to-enable-authenticator-passkey#workarounds-for-an-authentication-strength-conditional-access-policy-loop",
+      relatedIds: [AUTHENTICATOR_REGISTRATION_APP],
+    });
+  }
+  if (isGuestAllowList) {
+    const extras = excluded.filter((id) => !GUEST_ALLOWLIST_APPS.has(id.toLowerCase()));
+    const missing = [SHAREPOINT_APP, WINDOWS_AZURE_AD_APP].filter((app) =>
+      !context.policies.some((candidate) => guestCompanionCoversApp(policy, candidate, app)));
+    const companions = context.policies.filter((candidate) =>
+      [SHAREPOINT_APP, WINDOWS_AZURE_AD_APP].some((app) => guestCompanionCoversApp(policy, candidate, app)));
+    const names = (id: string) => APP_DESCRIPTION_MAP.get(id.toLowerCase())?.displayName ??
+      context.servicePrincipals.get(id.toLowerCase())?.displayName ?? id;
+    findings.push({
+      id: nextFindingId(), policyId: policy.id, policyName: policy.displayName,
+      severity: missing.length ? "high" : "info", category: "App Exclusion",
+      title: missing.length ? "Guest allow-list: MFA companion coverage unverified" : "Guest allow-list block (recognised design)",
+      description: missing.length
+        ? `No enabled, sufficiently scoped MFA or strength companion was verified for: ${missing.map(names).join(", ")}. This does not prove that the users lack MFA.`
+        : `Enabled MFA or strength companion policy coverage was found: ${companions.map((p) => p.displayName).join(", ")}.`,
+      recommendation: "Review guest targeting, app exclusions and effective MFA coverage; validate the policy combination with pilot sign-ins.",
+      documentationUrl: "https://vansurksum.com/2025/10/12/configuring-conditional-access-for-guest-users-allowing-only-office-365-and-essential-apps/",
+      relatedIds: missing,
+    });
+    if (extras.length) findings.push({
+      id: nextFindingId(), policyId: policy.id, policyName: policy.displayName,
+      severity: "medium", category: "App Exclusion",
+      title: "Guest allow-list includes additional apps",
+      description: `Additional excluded apps: ${extras.map(names).join(", ")}.`,
+      recommendation: "Review whether each additional app is required for this guest population.",
+      relatedIds: extras,
+    });
+    if (excluded.some((id) => id.toLowerCase() === SHAREPOINT_APP) &&
+        !excluded.some((id) => id.toLowerCase() === "office365")) findings.push({
+      id: nextFindingId(), policyId: policy.id, policyName: policy.displayName,
+      severity: "info", category: "App Exclusion",
+      title: "SharePoint excluded without Office 365 app group",
+      description: "Exchange Online and Teams remain in this block policy's scope when their resources are not separately excluded.",
+      recommendation: "Review the intended guest resource access and test the application journeys.",
+    });
+  }
   const appDetails = groups.targeted;
   const highRiskApps = appDetails.filter((a) => a.risk === "critical" || a.risk === "high");
   if (appDetails.length) findings.push({
@@ -968,7 +1135,8 @@ function checkAllUsersAllApps(
     users.excludeUsers.filter((id) => !isBreakGlass(id)).length +
     users.excludeGroups.filter((id) => !isBreakGlass(id)).length +
     users.excludeRoles.filter((id) => !isBreakGlass(id)).length;
-  const appExclusions = applications.excludeApplications.length;
+  const appExclusions = applications.excludeApplications.filter((id) =>
+    !isExpectedRegistrationExclusion(policy, id)).length;
 
   // Only break-glass (or nothing) excluded - expected hygiene, not a gap.
   if (nonBgUserExclusions === 0 && appExclusions === 0) return findings;

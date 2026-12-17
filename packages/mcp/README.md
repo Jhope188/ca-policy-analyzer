@@ -3,7 +3,10 @@
 Local stdio MCP for Conditional Access troubleshooting and policy drafts using
 the actual Policy Analyzer engine. Requires Node.js 22+.
 
-The MCP 1.3.3 candidate bundles engine 2.2.3, including corrected FOCI exclusion reviews and
+The MCP 1.3.4 candidate bundles engine 2.3.0, including evidence-based missing
+service principal grading, guest allow-list reviews, Authenticator registration
+guidance and outcome-based phishing-resistant strength checks.
+It also includes corrected FOCI exclusion reviews and
 an informational BroCI historical-research check. The BroCI check covers three
 clients only in the unregistered sign-in-app scan; it does not prove nested
 authentication, an active bypass, or absence of other BroCI activity. Missing

@@ -197,6 +197,138 @@ function termsFindings(policy: ConditionalAccessPolicy, agreements?: unknown[]) 
 
 const checks: Array<[string, () => void]> = [
   [
+    "guest allow-list evaluates MFA companions and only reports additional apps",
+    () => {
+      const sharepoint = "00000003-0000-0ff1-ce00-000000000000";
+      const directory = "00000002-0000-0000-c000-000000000000";
+      const extra = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+      const guest: ConditionalAccessPolicy = {
+        ...termsPolicy, id: "guest-block", displayName: "Guest allow-list",
+        conditions: {
+          ...termsPolicy.conditions,
+          users: { ...termsPolicy.conditions.users, includeUsers: [], includeGuestsOrExternalUsers: {
+            guestOrExternalUserTypes: "b2bCollaborationGuest",
+            externalTenants: { membershipKind: "all" },
+          } },
+          clientAppTypes: ["all"], platforms: undefined, locations: undefined, devices: undefined,
+          applications: { ...termsPolicy.conditions.applications, excludeApplications: [sharepoint, directory] },
+        },
+        grantControls: { operator: "OR", builtInControls: ["block"], customAuthenticationFactors: [], termsOfUse: [] },
+      };
+      const mfa: ConditionalAccessPolicy = {
+        ...termsPolicy, id: "mfa-companion", displayName: "All users MFA",
+        conditions: { ...termsPolicy.conditions, clientAppTypes: ["all"], platforms: undefined, locations: undefined, devices: undefined },
+        grantControls: { operator: "OR", builtInControls: ["mfa"], customAuthenticationFactors: [], termsOfUse: [] },
+      };
+      const findings = (policies: ConditionalAccessPolicy[]) =>
+        analyzeAllPolicies({ ...ctx, policies }).findings.filter((f) =>
+          f.policyId === guest.id && f.category === "App Exclusion");
+      const protectedFindings = findings([guest, mfa]);
+      assert.equal(protectedFindings.find((f) => /recognised design/.test(f.title))?.severity, "info");
+      assert.match(protectedFindings[0].description, /All users MFA/);
+      assert.ok(protectedFindings.some((f) => /SharePoint excluded without Office 365/.test(f.title)));
+      assert.equal(findings([guest])[0].severity, "high");
+      assert.equal(findings([guest, { ...mfa, state: "enabledForReportingButNotEnforced" }])[0].severity, "high");
+      const withExtra = { ...guest, conditions: { ...guest.conditions, applications: {
+        ...guest.conditions.applications, excludeApplications: [sharepoint, directory, extra],
+      } } };
+      const extraFinding = findings([withExtra, mfa]).find((f) => /additional apps/.test(f.title));
+      assert.equal(extraFinding?.severity, "medium");
+      assert.deepEqual(extraFinding?.relatedIds, [extra]);
+      const allUsers = { ...guest, conditions: { ...guest.conditions, users: {
+        ...guest.conditions.users, includeUsers: ["All"], includeGuestsOrExternalUsers: undefined,
+      } } };
+      assert.equal(findings([allUsers, mfa]).some((f) => /recognised design/.test(f.title)), false);
+      const scoped = { ...mfa, conditions: { ...mfa.conditions, locations: {
+        includeLocations: ["All"], excludeLocations: [],
+      } } };
+      assert.equal(findings([guest, scoped])[0].severity, "high");
+      const noUsers = { ...mfa, conditions: { ...mfa.conditions, users: {
+        ...mfa.conditions.users, includeUsers: [],
+      } } };
+      assert.equal(findings([guest, noUsers])[0].severity, "high");
+      const excludesGuest = { ...mfa, conditions: { ...mfa.conditions, users: {
+        ...mfa.conditions.users, excludeUsers: ["GuestsOrExternalUsers"],
+      } } };
+      assert.equal(findings([guest, excludesGuest])[0].severity, "high");
+      const excludesDirectory = { ...mfa, conditions: { ...mfa.conditions, applications: {
+        ...mfa.conditions.applications, excludeApplications: [directory],
+      } } };
+      assert.deepEqual(findings([guest, excludesDirectory])[0].relatedIds, [directory]);
+      const officeMfa = { ...mfa, conditions: { ...mfa.conditions, applications: {
+        ...mfa.conditions.applications, includeApplications: ["Office365", directory],
+      } } };
+      assert.equal(findings([guest, officeMfa])[0].severity, "info");
+      const conditionalMfa = { ...mfa, grantControls: { ...mfa.grantControls!,
+        builtInControls: ["mfa", "compliantDevice"], operator: "OR" as const,
+      } };
+      assert.equal(findings([guest, conditionalMfa])[0].severity, "high");
+    },
+  ],
+  [
+    "credential registration exclusions are informational only on applicable policies",
+    () => {
+      const registration = "6aa00308-ea33-4caa-90d6-ae905d8cb51b";
+      const other = "00000002-0000-0000-c000-000000000000";
+      const policy: ConditionalAccessPolicy = {
+        ...termsPolicy, id: "registration-exclusion",
+        conditions: { ...termsPolicy.conditions, clientAppTypes: ["all"], platforms: undefined, locations: undefined, devices: undefined, applications: {
+          ...termsPolicy.conditions.applications, excludeApplications: [registration],
+        } },
+        grantControls: { operator: "AND", builtInControls: [], customAuthenticationFactors: [],
+          termsOfUse: [], authenticationStrength: { id: "00000000-0000-0000-0000-000000000004", displayName: "Phishing-resistant MFA" } },
+      };
+      const analyze = (p: ConditionalAccessPolicy) =>
+        analyzeAllPolicies({ ...ctx, policies: [p] }).findings.filter((f) => f.policyId === p.id);
+      const only = analyze(policy);
+      assert.ok(only.some((f) => f.category === "App Exclusion" && f.severity === "info"));
+      assert.ok(!only.some((f) => f.category === "App Exclusion" && f.severity !== "info"));
+      assert.ok(!only.some((f) => f.title === "Broad policy with exclusions - review for gaps"));
+      const mixed = analyze({ ...policy, conditions: { ...policy.conditions, applications: {
+        ...policy.conditions.applications, excludeApplications: [registration, other],
+      } } });
+      assert.deepEqual(mixed.find((f) => f.category === "App Exclusion" && f.severity === "high")?.relatedIds, [other]);
+      const missing = analyze({ ...policy, conditions: { ...policy.conditions, applications: {
+        ...policy.conditions.applications, excludeApplications: [],
+      } } });
+      assert.match(missing.find((f) => /Review Authenticator passkey/.test(f.title))?.recommendation ?? "", /create it first if missing/);
+      const appProtection = { ...policy, grantControls: { operator: "OR" as const,
+        builtInControls: ["compliantApplication"], customAuthenticationFactors: [], termsOfUse: [] } };
+      assert.ok(analyze(appProtection).some((f) => /credential registration exclusion/i.test(f.title) && f.severity === "info"));
+      assert.ok(!analyze(appProtection).some((f) => f.category === "App Exclusion" && f.severity !== "info"));
+      const ordinary = { ...policy, grantControls: { operator: "OR" as const,
+        builtInControls: ["mfa"], customAuthenticationFactors: [], termsOfUse: [] } };
+      assert.ok(analyze(ordinary).some((f) => f.category === "App Exclusion" && f.severity !== "info"));
+    },
+  ],
+  [
+    "confirmed blocks distinguish registration-related allow-lists from country blocks",
+    () => {
+      const client = "99999999-1111-2222-3333-444444444444";
+      const base: ConditionalAccessPolicy = { ...termsPolicy, id: "recorded-policy",
+        conditions: { ...termsPolicy.conditions, clientAppTypes: ["all"], platforms: undefined, locations: undefined, devices: undefined, applications: {
+          ...termsPolicy.conditions.applications, excludeApplications: [client],
+        } },
+        grantControls: { operator: "OR", builtInControls: ["block"], customAuthenticationFactors: [], termsOfUse: [] },
+      };
+      const fields = { conditionalAccessStatus: "failure", status: { errorCode: 53003 },
+        appliedConditionalAccessPolicies: [{ id: base.id, result: "failure" }] };
+      const excluded = analyzeAppEvidence(fields, [base]);
+      assert.equal(excluded.apps[0].severity, "high");
+      assert.match(excluded.apps[0].evidenceNote ?? "", /not a confirmed cause/);
+      const allowlist = { ...base, conditions: { ...base.conditions, applications: {
+        ...base.conditions.applications, excludeApplications: ["some-other-app"],
+      } } };
+      assert.equal(analyzeAppEvidence(fields, [allowlist]).apps[0].severity, "high");
+      const country = { ...base, conditions: { ...base.conditions, locations: {
+        includeLocations: ["All"], excludeLocations: [],
+      } } };
+      assert.equal(analyzeAppEvidence(fields, [country]).apps[0].severity, "low");
+      assert.equal(analyzeAppEvidence(fields, [{ ...base, state: "disabled" }]).apps[0].severity, "low");
+      assert.match(excluded.findings[0].description, new RegExp(excluded.apps[0].displayName));
+    },
+  ],
+  [
     "finding details preserve quoted names, abbreviations, uncertainty and numbered guidance",
     () => {
       const description = 'The policy "Prod. Teams" includes Linux. Unknown platforms may be affected, e.g. Android. No blocked sign-in is proven.';
@@ -784,7 +916,7 @@ const checks: Array<[string, () => void]> = [
     },
   ],
   [
-    "Critical requires a recorded CA denial rather than a scope prediction",
+    "recorded CA denial without a registration-related policy is Low",
     () => {
       const fields = {
         conditionalAccessStatus: "failure",
@@ -792,7 +924,7 @@ const checks: Array<[string, () => void]> = [
         appliedConditionalAccessPolicies: [{ id: "recorded-policy", result: "failure" }],
       };
       const blocked = analyzeAppEvidence(fields, []);
-      assert.equal(blocked.apps[0].severity, "critical");
+      assert.equal(blocked.apps[0].severity, "low");
       assert.equal(blocked.summary.observedBlocked, 1);
       assert.equal(blocked.apps[0].failureReason, "Blocked by Conditional Access");
       assert.equal(blocked.apps[0].predictedImpact.length, 0);
@@ -811,20 +943,20 @@ const checks: Array<[string, () => void]> = [
     },
   ],
   [
-    "report-only failure is High without claiming an enforced denial",
+    "report-only failure is Info without claiming an enforced denial",
     () => {
       const result = analyzeAppEvidence({
         conditionalAccessStatus: "notApplied",
         status: { errorCode: 0 },
         appliedConditionalAccessPolicies: [{ id: "recorded-policy", result: "reportOnlyFailure" }],
       }, []);
-      assert.equal(result.apps[0].severity, "high");
+      assert.equal(result.apps[0].severity, "info");
       assert.equal(result.apps[0].observedBlocked, false);
       assert.match(result.apps[0].evidenceNote ?? "", /did not enforce/);
     },
   ],
   [
-    "inactive block-policy scope is High while an enabled prediction alone is informational",
+    "inactive block-policy scope and enabled predictions remain informational",
     () => {
       const blockPolicy = {
         ...ctx.policies[0],
@@ -836,7 +968,7 @@ const checks: Array<[string, () => void]> = [
           status: { errorCode: 0 },
           resourceId: "00000003-0000-0000-c000-000000000000",
         }, [{ ...blockPolicy, state }]);
-        assert.equal(result.apps[0].severity, state === "enabled" ? "info" : "high");
+        assert.equal(result.apps[0].severity, "info");
         assert.equal(result.summary.observedBlocked, 0);
         assert.equal(blockingPolicies(result.apps[0].predictedImpact).length, 1);
       }

@@ -1,16 +1,18 @@
 import assert from "node:assert/strict";
 import JSZip from "jszip";
 import PptxGenJS from "pptxgenjs";
+import * as XLSX from "xlsx";
 import { runCISAlignment } from "../src/data/cis-benchmarks";
 import { ADMIN_ROLE_IDS } from "../src/data/policy-templates";
 import { buildAnalysisExport } from "../src/lib/analysis-export";
-import { analyzeAllPolicies, calculateCompositeScore } from "../src/lib/analyzer";
+import { analyzeAllPolicies, calculateCompositeScore, withExtraFindings } from "../src/lib/analyzer";
+import { analyzeSignInAppGap } from "../src/lib/signin-app-gap";
 import { analyzeBaselineGaps } from "../src/lib/baseline-gap";
 import { buildTenantContextFromOfflineExport, isAnalysisResultsExport } from "../src/lib/offline-import";
 import { analyzePersonaCoverage } from "../src/lib/persona-coverage";
 import { analyzeTemplates } from "../src/lib/template-matcher";
 import { buildZeroTrustScorecard } from "../src/lib/zero-trust-scorecard";
-import { exportToPowerPoint } from "../src/lib/export-utils";
+import { exportToExcel, exportToPowerPoint } from "../src/lib/export-utils";
 
 const group = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
 const app = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
@@ -160,7 +162,48 @@ async function checkCISPowerPointExport() {
   }
 }
 
-checkCISPowerPointExport().catch((error: unknown) => {
+async function checkMissingAppExcelExport() {
+  const appContext = buildTenantContextFromOfflineExport({
+    tenantId: "t", tenantDisplayName: "Fixture", policies: [],
+    signInApps: [{ appId: app, appDisplayName: "Fixture client", resourceDisplayName: "Fixture resource",
+      signInCount: 1, createdDateTime: "2026-12-01T10:00:00Z", conditionalAccessStatus: "success",
+      status: { errorCode: 0 } }],
+  });
+  const gap = analyzeSignInAppGap(appContext);
+  const analysis = withExtraFindings(appContext, analyzeAllPolicies(appContext), gap.findings);
+  const originalCreate = URL.createObjectURL;
+  const originalRevoke = URL.revokeObjectURL;
+  const originalDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
+  let downloaded: Blob | undefined;
+  try {
+    URL.createObjectURL = (blob) => { assert.ok(blob instanceof Blob); downloaded = blob; return "blob:test"; };
+    URL.revokeObjectURL = () => {};
+    Object.defineProperty(globalThis, "document", { configurable: true, value: {
+      createElement: () => ({ click: () => {} }),
+    } });
+    exportToExcel(analysis);
+    assert.ok(downloaded);
+    const workbook = XLSX.read(await downloaded.arrayBuffer(), { type: "array" });
+    assert.ok(workbook.SheetNames.includes("Missing Service Principals"));
+    const rows = XLSX.utils.sheet_to_json<Record<string, string>>(workbook.Sheets["Missing Service Principals"]);
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0]["App name"], "Fixture client");
+    assert.equal(rows[0]["App ID"], app);
+    assert.equal(rows[0].Resource, "Fixture resource");
+    assert.equal(rows[0]["Last sign-in"], "2026-12-01T10:00:00Z");
+    assert.equal(rows[0]["CA status"], "success");
+    assert.equal(rows[0].Severity, "INFO");
+    assert.match(rows[0].Reason, /successful/);
+    console.log("Missing service principals Excel export passed");
+  } finally {
+    URL.createObjectURL = originalCreate;
+    URL.revokeObjectURL = originalRevoke;
+    if (originalDocument) Object.defineProperty(globalThis, "document", originalDocument);
+    else Reflect.deleteProperty(globalThis, "document");
+  }
+}
+
+checkCISPowerPointExport().then(checkMissingAppExcelExport).catch((error: unknown) => {
   console.error(error);
   process.exitCode = 1;
 });
