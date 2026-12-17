@@ -36,8 +36,8 @@ then select macOS or Windows. No manual package download or global installation:
 }
 ```
 
-This repository uses analyzer engine **2.2.3**. The published MCP **1.3.2**
-bundles engine **2.2.2**; MCP **1.3.3** is prepared for publication.
+This repository uses analyzer engine **2.2.3**. The published MCP **1.3.3**
+bundles the same engine.
 The MCP bundles its engine; it does not fetch the website's latest logic at
 runtime. Restart your MCP client after updating and verify `get_engine_status`.
 Node.js 22+ with npm/npx is required. The MCP runs locally; npm obtains the
@@ -272,9 +272,8 @@ The screenshot shows the previous MCP 1.2.0 and engine 2.1.0 versions.
    VS Code, or follow the displayed Claude Code/Cline steps. Approve tool trust
    and calls. npm downloads the package automatically on first launch.
 4. Ask: **"Call get_engine_status and report the package version, engine version,
-   knowledge version, source hashes and limitations."** Currently expect MCP **1.3.2**,
-   engine **2.2.2** and knowledge **1.3.2**. After publishing 1.3.3, expect
-   MCP/knowledge **1.3.3** and engine **2.2.3**.
+   knowledge version, source hashes and limitations."** Expect MCP **1.3.3**,
+   engine **2.2.3** and knowledge **1.3.3**.
 5. Ask: **"Explain agent-policy emergency-access rules and cite Microsoft Learn."**
 6. To troubleshoot, explicitly provide a **raw CA/offline export**, then ask:
    **"Analyze this export. Separate recorded denials, potential/report-only
@@ -302,14 +301,14 @@ and registrations remain explicitly unknown rather than confirmed failures.
 Use Node.js 22+ and the client/OS configuration from the
 [live MCP setup page](https://policyanalyzer.conditionalaccess.tech/mcp/).
 For a repeatable test, replace the package argument with
-`capolicyanalyzer-mcp@1.3.2` on both devices, restart each server and approve trust.
+`capolicyanalyzer-mcp@1.3.3` on both devices, restart each server and approve trust.
 No repository clone or manual package installation is required.
 
 Ask the assistant to **call the tools**, not answer from general model knowledge:
 
 | Check | Expected result |
 | --- | --- |
-| `get_engine_status` | MCP/knowledge 1.3.2, engine 2.2.2; identical `sourceHashes` on both devices |
+| `get_engine_status` | MCP/knowledge 1.3.3, engine 2.2.3; identical `sourceHashes` on both devices |
 | `search_history`, query `Report Only`, year `2019` | Report-only mode, with a speaker-recollection caveat |
 | `search_history`, empty query, year `2023` | Four engine-catalogue entries |
 | `search_rules`, query `terms-of-use`, limit `50` | The implemented ToU checks with Microsoft Learn sources |
