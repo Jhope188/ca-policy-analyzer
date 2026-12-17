@@ -35,7 +35,7 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | --- | ---: | --- |
 | [docs/conditional-access-five-year-audit.md](../docs/conditional-access-five-year-audit.md) | 10507 | `3e94632aeb98ccf88d558de7d2646560ee64b74f9a239da4cacdba1c4a93987d` |
 | [docs/conditional-access-history-source.md](../docs/conditional-access-history-source.md) | 51155 | `1165b99cacdab5c9de2307fd7e1a7f592b852cb7ddd5f8320e73165382421f83` |
-| [docs/conditional-access-learn-coverage.md](../docs/conditional-access-learn-coverage.md) | 38762 | `7b47ca93832b9c11be836f9e3966d439e173d568fa3cf71eee01523b935ebd57` |
+| [docs/conditional-access-learn-coverage.md](../docs/conditional-access-learn-coverage.md) | 42076 | `1a18d9554d49b7919af056bea089002e3f68eec7ae6adc34112ab17a1e1233ea` |
 | [docs/conditional-access-terms-of-use-source.md](../docs/conditional-access-terms-of-use-source.md) | 12233 | `625ad0156ac8aa022b939341b48d487daf390ea976d5e9dba511496c0e4502f5` |
 | [docs/conditional-access-terms-of-use.md](../docs/conditional-access-terms-of-use.md) | 9482 | `f93088ef3b51c8a7d0cc9b14bc26f68b4afbce2172e3b08c731014e10b8e1acb` |
 | [docs/conditional-access-timeline-source.md](../docs/conditional-access-timeline-source.md) | 10136 | `09a8ebc6cc19185fbc63b1c6d4e65f67a5ebb79fe9c7c8601d3d800b096e6e70` |
@@ -753,6 +753,57 @@ new provenance and current-guidance conflicts before relying on it.
 Reviewed against current official guidance in December 2026. This is a curated
 documentation-to-check map, not an exhaustive mirror of Microsoft Learn or proof
 of effective tenant enforcement. Preview support and client matrices can change.
+
+## Teams device-code and passwordless resource accounts
+
+Source saved for review: [Transition to passwordless Teams shared-device resource
+accounts](https://learn.microsoft.com/en-us/microsoftteams/rooms/passwordlessentraresourceaccounts).
+Microsoft describes an administrator-initiated migration to a device-bound
+credential after initial deployment. The password remains on the account and
+should be reset or scrambled through the appropriate authority. Device
+eligibility, licensing, software versions, migration status and actual
+sign-in behavior are not established by a Conditional Access policy export.
+
+The separate [Teams device-code policy guidance](https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-teams-devices-device-code-flow)
+recommends persistent, narrowly scoped resource-account exceptions for devices
+that need them, including passwordless accounts for reprovisioning and recovery.
+It also recommends excluding Device Registration Service from the blocking
+policy. Microsoft's [authentication-flows guidance](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-authentication-flows#enforcement-of-authentication-flows-policies-on-device-registration-service-resource)
+limits that enforcement to policies targeting all resources. Review sign-in
+evidence, policy scope and the security impact before changing exclusions;
+neither passwordless status nor an actual blocked sign-in can be inferred from
+the current policy data alone.
+
+**Engine review candidates, not implemented changes:** assess whether an
+all-resources device-code block should flag a missing Device Registration
+Service exclusion for manual review; revisit the existing device-registration
+finding's statement that the service only honors MFA controls in light of
+authentication-flow enforcement; and consider protocol-tracking guidance for
+subsequent sign-ins. Actual device-code usage, account membership and effective
+sign-in impact still need evidence.
+
+## EntraScopes targeted comparison
+
+On December 16, 2026, a targeted comparison against the public
+[EntraScopes first-party dataset](https://entrascopes.com/firstpartyscopes.json)
+and [bypass research](https://entrascopes.com/bypasses.json) identified review
+candidates; it was not a comprehensive audit of every resource or bypass:
+
+- The source lists 48 FOCI applications; the local catalog lists 45. Four source
+  IDs are absent locally (Microsoft Whiteboard Client, Designer App, Microsoft
+  Edge MSAv2 and Microsoft Edge); the local Visual Studio - Legacy entry is
+  marked FOCI while the source marks it non-FOCI.
+- The source's Teams and Office scope-entry counts differ from the hard-coded
+  descriptions in the local catalog. These counts are research snapshots, not
+  proof of permissions or effective access in a tenant.
+- The bypass dataset includes both app-specific and wildcard resource/scope
+  records, with active and mitigated states. A missing app-specific entry is
+  not proof that no wildcard record applies. Review the engine's static bypass
+  labels and FOCI assumptions against current sources before changing findings
+  or severity; a catalog match alone does not establish a successful bypass.
+
+These observations have not yet been incorporated into analyzer logic or the
+published MCP package.
 
 ## Analyzer changes from this review
 

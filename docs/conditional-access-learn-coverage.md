@@ -4,6 +4,57 @@ Reviewed against current official guidance in December 2026. This is a curated
 documentation-to-check map, not an exhaustive mirror of Microsoft Learn or proof
 of effective tenant enforcement. Preview support and client matrices can change.
 
+## Teams device-code and passwordless resource accounts
+
+Source saved for review: [Transition to passwordless Teams shared-device resource
+accounts](https://learn.microsoft.com/en-us/microsoftteams/rooms/passwordlessentraresourceaccounts).
+Microsoft describes an administrator-initiated migration to a device-bound
+credential after initial deployment. The password remains on the account and
+should be reset or scrambled through the appropriate authority. Device
+eligibility, licensing, software versions, migration status and actual
+sign-in behavior are not established by a Conditional Access policy export.
+
+The separate [Teams device-code policy guidance](https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-teams-devices-device-code-flow)
+recommends persistent, narrowly scoped resource-account exceptions for devices
+that need them, including passwordless accounts for reprovisioning and recovery.
+It also recommends excluding Device Registration Service from the blocking
+policy. Microsoft's [authentication-flows guidance](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-authentication-flows#enforcement-of-authentication-flows-policies-on-device-registration-service-resource)
+limits that enforcement to policies targeting all resources. Review sign-in
+evidence, policy scope and the security impact before changing exclusions;
+neither passwordless status nor an actual blocked sign-in can be inferred from
+the current policy data alone.
+
+**Engine review candidates, not implemented changes:** assess whether an
+all-resources device-code block should flag a missing Device Registration
+Service exclusion for manual review; revisit the existing device-registration
+finding's statement that the service only honors MFA controls in light of
+authentication-flow enforcement; and consider protocol-tracking guidance for
+subsequent sign-ins. Actual device-code usage, account membership and effective
+sign-in impact still need evidence.
+
+## EntraScopes targeted comparison
+
+On December 16, 2026, a targeted comparison against the public
+[EntraScopes first-party dataset](https://entrascopes.com/firstpartyscopes.json)
+and [bypass research](https://entrascopes.com/bypasses.json) identified review
+candidates; it was not a comprehensive audit of every resource or bypass:
+
+- The source lists 48 FOCI applications; the local catalog lists 45. Four source
+  IDs are absent locally (Microsoft Whiteboard Client, Designer App, Microsoft
+  Edge MSAv2 and Microsoft Edge); the local Visual Studio - Legacy entry is
+  marked FOCI while the source marks it non-FOCI.
+- The source's Teams and Office scope-entry counts differ from the hard-coded
+  descriptions in the local catalog. These counts are research snapshots, not
+  proof of permissions or effective access in a tenant.
+- The bypass dataset includes both app-specific and wildcard resource/scope
+  records, with active and mitigated states. A missing app-specific entry is
+  not proof that no wildcard record applies. Review the engine's static bypass
+  labels and FOCI assumptions against current sources before changing findings
+  or severity; a catalog match alone does not establish a successful bypass.
+
+These observations have not yet been incorporated into analyzer logic or the
+published MCP package.
+
 ## Analyzer changes from this review
 
 | Area | Implemented assessment | Confidence and scoring |
