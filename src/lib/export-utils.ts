@@ -42,17 +42,15 @@ function isMicrosoftManaged(pr: PolicyResult): boolean {
   return name.startsWith("microsoft-managed") || name.startsWith("[microsoft");
 }
 
-/** Load the default logo from public/logo.png as a base64 data URI */
+/** Load the default PowerPoint cover artwork as a base64 data URI. */
 export async function loadDefaultLogo(): Promise<string | null> {
   try {
     // Try multiple paths to handle both local dev and GitHub Pages deployment.
-    // logo.png in public/ is the Conditionalaccess.tech brand logo.
     const base = `${window.location.origin}/ca-policy-analyzer`;
     const candidates = [
-      `${window.location.origin}${window.location.pathname.replace(/\/[^/]*$/, "")}/logo.png`,
-      `${base}/logo.png`,
-      `${window.location.origin}/logo.png`,
-      `${base}/docs/screenshots/Conditionalaccess.tech.png`,
+      `${window.location.origin}${window.location.pathname.replace(/\/[^/]*$/, "")}/policy-analyzer-pptx.png`,
+      `${base}/policy-analyzer-pptx.png`,
+      `${window.location.origin}/policy-analyzer-pptx.png`,
     ];
 
     for (const url of candidates) {
@@ -320,17 +318,15 @@ export async function exportToPowerPoint(
   const titleSlide = pptx.addSlide();
   titleSlide.background = { color: COLORS.bg };
 
-  // Logo - top-right corner. Logo is 1024×1024 (square) so keep 1:1 aspect ratio.
-  // Slide width = 10" (pptxgenjs default). Logo at 1.8" square, 0.3" from right/top edge.
   const logoData = options?.logoBase64;
-  const LOGO_SIZE = 1.8; // inches - square
   if (logoData) {
     titleSlide.addImage({
       data: logoData,
-      x: 7.9,  // 10 - 1.8 - 0.3 = right-aligned with margin
-      y: 0.3,
-      w: LOGO_SIZE,
-      h: LOGO_SIZE,
+      x: 8.1,
+      y: 0.7,
+      w: 4.6,
+      h: 2.6,
+      sizing: { type: "contain", w: 4.6, h: 2.6 },
     });
   }
 

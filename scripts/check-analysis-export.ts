@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import JSZip from "jszip";
 import PptxGenJS from "pptxgenjs";
 import * as XLSX from "xlsx";
@@ -12,7 +13,7 @@ import { buildTenantContextFromOfflineExport, isAnalysisResultsExport } from "..
 import { analyzePersonaCoverage } from "../src/lib/persona-coverage";
 import { analyzeTemplates } from "../src/lib/template-matcher";
 import { buildZeroTrustScorecard } from "../src/lib/zero-trust-scorecard";
-import { exportToExcel, exportToPowerPoint } from "../src/lib/export-utils";
+import { exportToExcel, exportToPowerPoint, loadDefaultLogo } from "../src/lib/export-utils";
 
 const group = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
 const app = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
@@ -98,6 +99,36 @@ async function checkCISPowerPointExport() {
     return "";
   };
   try {
+    const artwork = fs.readFileSync("public/policy-analyzer-pptx.png");
+    const logoBase64 = `data:image/png;base64,${artwork.toString("base64")}`;
+    await exportToPowerPoint(result, cis, null, { logoBase64, tenantDisplayName: "Fixture tenant" });
+    assert.ok(output);
+    const branded = await JSZip.loadAsync(output);
+    const cover = await branded.file("ppt/slides/slide1.xml")!.async("string");
+    const rels = await branded.file("ppt/slides/_rels/slide1.xml.rels")!.async("string");
+    assert.match(cover, /Fixture tenant/);
+    const imageId = cover.match(/<a:blip r:embed="([^"]+)"/)?.[1];
+    assert.ok(imageId, "cover must include the artwork");
+    const relationship = [...rels.matchAll(/<Relationship\b[^>]*\/>/g)]
+      .find((match) => match[0].includes(`Id="${imageId}"`))?.[0];
+    const imageTarget = relationship?.match(/Target="\.\.\/media\/([^"]+)"/)?.[1];
+    assert.ok(imageTarget);
+    assert.deepEqual(await branded.file(`ppt/media/${imageTarget}`)!.async("nodebuffer"), artwork);
+    assert.doesNotMatch(cover, /Your Logo Here/);
+    const picture = cover.match(/<p:pic>[\s\S]*?<\/p:pic>/)?.[0];
+    const position = picture?.match(/<a:off x="(\d+)" y="(\d+)"/);
+    const extent = picture?.match(/<a:ext cx="(\d+)" cy="(\d+)"/);
+    assert.ok(position && extent);
+    assert.ok(Math.abs(Number(extent[1]) / Number(extent[2]) - 1365 / 768) < 0.01,
+      "cover artwork preserves its aspect ratio");
+    const title = [...cover.matchAll(/<p:sp>[\s\S]*?<\/p:sp>/g)]
+      .find((match) => match[0].includes("Conditional Access"))?.[0];
+    const titlePosition = title?.match(/<a:off x="(\d+)" y="(\d+)"/);
+    const titleExtent = title?.match(/<a:ext cx="(\d+)" cy="(\d+)"/);
+    assert.ok(titlePosition && titleExtent);
+    assert.ok(Number(titlePosition[1]) + Number(titleExtent[1]) < Number(position[1]),
+      "cover title and artwork do not overlap");
+
     for (const count of [0, 23, 70]) {
       const controls = Array.from({ length: count }, (_, i) => ({
         ...cis.controls[0],
@@ -162,6 +193,40 @@ async function checkCISPowerPointExport() {
   }
 }
 
+async function checkDefaultPowerPointArtwork() {
+  const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const originalFetch = globalThis.fetch;
+  const originalReader = Object.getOwnPropertyDescriptor(globalThis, "FileReader");
+  const artwork = fs.readFileSync("public/policy-analyzer-pptx.png");
+  const urls: string[] = [];
+  try {
+    Object.defineProperty(globalThis, "window", { configurable: true, value: {
+      location: { origin: "https://example.test", pathname: "/ca-policy-analyzer/" },
+    } });
+    globalThis.fetch = async (input) => {
+      urls.push(String(input));
+      return new Response(artwork, { headers: { "content-type": "image/png" } });
+    };
+    class TestFileReader {
+      result: string | null = null;
+      onloadend: (() => void) | null = null;
+      async readAsDataURL(blob: Blob) {
+        this.result = `data:${blob.type};base64,${Buffer.from(await blob.arrayBuffer()).toString("base64")}`;
+        this.onloadend?.();
+      }
+    }
+    Object.defineProperty(globalThis, "FileReader", { configurable: true, value: TestFileReader });
+    assert.equal(await loadDefaultLogo(), `data:image/png;base64,${artwork.toString("base64")}`);
+    assert.equal(urls[0], "https://example.test/ca-policy-analyzer/policy-analyzer-pptx.png");
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalWindow) Object.defineProperty(globalThis, "window", originalWindow);
+    else Reflect.deleteProperty(globalThis, "window");
+    if (originalReader) Object.defineProperty(globalThis, "FileReader", originalReader);
+    else Reflect.deleteProperty(globalThis, "FileReader");
+  }
+}
+
 async function checkMissingAppExcelExport() {
   const appContext = buildTenantContextFromOfflineExport({
     tenantId: "t", tenantDisplayName: "Fixture", policies: [],
@@ -203,7 +268,7 @@ async function checkMissingAppExcelExport() {
   }
 }
 
-checkCISPowerPointExport().then(checkMissingAppExcelExport).catch((error: unknown) => {
+checkDefaultPowerPointArtwork().then(checkCISPowerPointExport).then(checkMissingAppExcelExport).catch((error: unknown) => {
   console.error(error);
   process.exitCode = 1;
 });

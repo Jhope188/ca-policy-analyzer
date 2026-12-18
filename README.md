@@ -557,7 +557,7 @@ The app has ten sections accessible after an analysis:
 
 - **Export JSON** - policy results, findings, exclusion findings, tenant summary, and scores
 - **Export Excel** - spreadsheet of the analysis results, including observed missing service principals and their evidence when available
-- **Export PowerPoint** - executive deck including Zero Trust Scorecard, Persona × Control Coverage, per-persona detail slides, baseline gap summary, top findings, and CIS summary
+- **Export PowerPoint** - executive deck with Policy Analyzer cover artwork, Zero Trust Scorecard, Persona × Control Coverage, per-persona detail slides, baseline gap summary, top findings, and CIS summary
 
 CIS tables automatically continue onto numbered slides when needed, keeping all
 controls inside the slide margins without changing the results or score.
