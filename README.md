@@ -57,6 +57,9 @@ Open **[Policy Analyzer](https://policyanalyzer.conditionalaccess.tech/)**.
 4. Explore the analysis tabs: Dashboard, Policies, Findings, Templates, Baseline Gap, CIS, Locations, Personas, MS Learn, and the experimental Policy Plans (Preview) tab
 5. Use **JSON**, **Excel**, or **PPTX** to download results
 
+In Findings or MS Learn, select an affected policy to open its expanded card in
+Policies. Select **Show all policies** to return to the complete list.
+
 The app runs in your browser and connects directly to Microsoft Graph using delegated permissions. It has no application backend.
 
 ![Start screen with offline import and direct tenant connection](docs/screenshots/guide/getting-started.png)

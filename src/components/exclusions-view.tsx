@@ -68,11 +68,13 @@ function groupFindings(findings: ExclusionFinding[]): GroupedFinding[] {
 
 interface ExclusionsViewProps {
   findings: ExclusionFinding[];
+  policyIds?: Set<string>;
+  onOpenPolicy?: (policyId: string) => void;
 }
 
 const SEVERITY_ORDER: ImpactSeverity[] = ["critical", "high", "medium", "info"];
 
-export function ExclusionsView({ findings }: ExclusionsViewProps) {
+export function ExclusionsView({ findings, policyIds, onOpenPolicy }: ExclusionsViewProps) {
   const [severityFilter, setSeverityFilter] = useState<
     ImpactSeverity | "all"
   >("all");
@@ -248,8 +250,16 @@ export function ExclusionsView({ findings }: ExclusionsViewProps) {
                         </h5>
                         <ul className="flex flex-wrap gap-1.5">
                           {group.policies.map((p, i) => (
-                            <li key={`${p.policyId}-${i}`} className="rounded-md bg-gray-800 px-2 py-1 text-xs text-gray-300">
-                              {p.policyName}
+                            <li key={`${p.policyId}-${i}`}>
+                              {onOpenPolicy && policyIds?.has(p.policyId.toLowerCase()) ? (
+                                <button type="button" onClick={() => onOpenPolicy(p.policyId)}
+                                  aria-label={`Open ${p.policyName} in Policies`}
+                                  className="rounded-md bg-gray-800 px-2 py-1 text-left text-xs text-blue-400 underline underline-offset-2 hover:text-blue-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400">
+                                  {p.policyName}
+                                </button>
+                              ) : (
+                                <span className="rounded-md bg-gray-800 px-2 py-1 text-xs text-gray-300">{p.policyName}</span>
+                              )}
                             </li>
                           ))}
                         </ul>

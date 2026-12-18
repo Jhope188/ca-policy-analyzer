@@ -34,7 +34,7 @@ import {
   type Finding,
 } from "../src/lib/analyzer";
 import { summarizeConditionSet } from "../src/lib/policy-plan-visualizer";
-import { PolicySignInMatchesSection } from "../src/components/policy-list";
+import { PolicyList, PolicySignInMatchesSection } from "../src/components/policy-list";
 import type { AuthenticationStrengthPolicy, ConditionalAccessPolicy, PolicySignInLogResult } from "../src/lib/graph-client";
 import { checkPolicyExclusions } from "../src/data/known-exclusions";
 import { ALL_INTERNET_GSA_APP_ID } from "../src/data/first-party-apps";
@@ -196,6 +196,22 @@ function termsFindings(policy: ConditionalAccessPolicy, agreements?: unknown[]) 
 }
 
 const checks: Array<[string, () => void]> = [
+  [
+    "policy navigation opens the exact policy even when Microsoft policies are hidden",
+    () => {
+      const analysis = analyzeAllPolicies(ctx);
+      const first = analysis.policyResults[0];
+      const managed = { ...first, policy: { ...first.policy, id: "MANAGED-TEST", displayName: "Microsoft-managed test", templateId: "template" } };
+      const html = renderToString(React.createElement(PolicyList, {
+        results: [first, managed], hideMicrosoft: true, onToggleHideMicrosoft: () => {},
+        initialPolicyId: "managed-test",
+      }));
+      assert.match(html, /Microsoft-managed test/);
+      assert.match(html, /aria-expanded="true"/);
+      assert.match(html, /Show all policies/);
+      assert.doesNotMatch(html, new RegExp(first.policy.displayName));
+    },
+  ],
   [
     "guest allow-list evaluates MFA companions and only reports additional apps",
     () => {

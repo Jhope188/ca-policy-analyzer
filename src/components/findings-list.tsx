@@ -88,7 +88,7 @@ interface FindingGroup {
   description: string;
   recommendation: string;
   findings: Finding[];
-  policyNames: string[];
+  policies: { id: string; name: string }[];
   excludedApps: ExcludedAppDetail[];
   discoveredApps: DiscoveredAppDetail[];
 }
@@ -105,9 +105,11 @@ function groupFindings(findings: Finding[]): FindingGroup[] {
       if (
         f.policyName &&
         f.policyName !== "Tenant-Wide Analysis" &&
-        !existing.policyNames.includes(f.policyName)
+        !existing.policies.some((policy) => f.policyId
+          ? policy.id.toLowerCase() === f.policyId.toLowerCase()
+          : !policy.id && policy.name === f.policyName)
       ) {
-        existing.policyNames.push(f.policyName);
+        existing.policies.push({ id: f.policyId, name: f.policyName });
       }
       if (f.excludedApps) {
         for (const app of f.excludedApps) {
@@ -137,9 +139,9 @@ function groupFindings(findings: Finding[]): FindingGroup[] {
         description: f.description,
         recommendation: f.recommendation,
         findings: [f],
-        policyNames:
+        policies:
           f.policyName && f.policyName !== "Tenant-Wide Analysis"
-            ? [f.policyName]
+            ? [{ id: f.policyId, name: f.policyName }]
             : [],
         excludedApps: f.excludedApps ? [...f.excludedApps] : [],
         discoveredApps: f.discoveredApps ? [...f.discoveredApps] : [],
@@ -787,14 +789,18 @@ function FindingGroupCard({
   group,
   tenantDisplayName,
   tenantId,
+  policyIds,
+  onOpenPolicy,
 }: {
   group: FindingGroup;
   tenantDisplayName?: string;
   tenantId?: string;
+  policyIds?: Set<string>;
+  onOpenPolicy?: (policyId: string) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const isTenantWide = group.policyNames.length === 0;
-  const policyCount = group.policyNames.length;
+  const isTenantWide = group.policies.length === 0;
+  const policyCount = group.policies.length;
 
   return (
     <div
@@ -861,14 +867,23 @@ function FindingGroupCard({
                 {group.isCoverage ? "Covered" : "Affected"} policies ({policyCount})
               </span>
               <div className="flex flex-wrap gap-1.5">
-                {group.policyNames.map((name) => (
-                  <span
-                    key={name}
-                    className="rounded bg-gray-800 px-2 py-1 text-xs text-gray-400"
-                  >
-                    {name}
-                  </span>
-                ))}
+                {group.policies.map((policy) =>
+                  onOpenPolicy && policyIds?.has(policy.id.toLowerCase()) ? (
+                    <button
+                      type="button"
+                      key={policy.id}
+                      onClick={() => onOpenPolicy(policy.id)}
+                      aria-label={`Open ${policy.name} in Policies`}
+                      className="rounded bg-gray-800 px-2 py-1 text-left text-xs text-blue-400 underline underline-offset-2 hover:text-blue-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400"
+                    >
+                      {policy.name}
+                    </button>
+                  ) : (
+                    <span key={policy.id || policy.name} className="rounded bg-gray-800 px-2 py-1 text-xs text-gray-400">
+                      {policy.name}
+                    </span>
+                  )
+                )}
               </div>
             </div>
           )}
@@ -909,10 +924,14 @@ function CategorySection({
   categoryGroup,
   tenantDisplayName,
   tenantId,
+  policyIds,
+  onOpenPolicy,
 }: {
   categoryGroup: CategoryGroup;
   tenantDisplayName?: string;
   tenantId?: string;
+  policyIds?: Set<string>;
+  onOpenPolicy?: (policyId: string) => void;
 }) {
   const [open, setOpen] = useState(true);
   const meta = CATEGORY_META[categoryGroup.category] ?? {
@@ -952,6 +971,8 @@ function CategorySection({
               group={g}
               tenantDisplayName={tenantDisplayName}
               tenantId={tenantId}
+              policyIds={policyIds}
+              onOpenPolicy={onOpenPolicy}
             />
           ))}
         </div>
@@ -969,6 +990,8 @@ export function FindingsList({
   tenantDisplayName,
   tenantId,
   initialSeverity = "all",
+  policyIds,
+  onOpenPolicy,
 }: {
   findings: Finding[];
   title: string;
@@ -977,6 +1000,8 @@ export function FindingsList({
   /** Only stamps the generated remediation script header. */
   tenantDisplayName?: string;
   tenantId?: string;
+  policyIds?: Set<string>;
+  onOpenPolicy?: (policyId: string) => void;
 }) {
   const [filter, setFilter] = useState<Severity | "all">(initialSeverity);
 
@@ -1038,6 +1063,8 @@ export function FindingsList({
               categoryGroup={cat}
               tenantDisplayName={tenantDisplayName}
               tenantId={tenantId}
+              policyIds={policyIds}
+              onOpenPolicy={onOpenPolicy}
             />
           ))}
         </div>

@@ -72,6 +72,7 @@ export default function Home() {
   // The dashboard link that opened the current tab, if any: it carries that tab's filter preset.
   const [deepLink, setDeepLink] = useState<DashLink | undefined>(undefined);
   const [navKey, setNavKey] = useState(0);
+  const [selectedPolicyId, setSelectedPolicyId] = useState<string | undefined>();
   const [error, setError] = useState<string | null>(null);
   const [hideMicrosoft, setHideMicrosoft] = useState(false);
   const [baselineCategory, setBaselineCategory] = useState<TemplateCategory | null>(null);
@@ -540,9 +541,15 @@ export default function Home() {
   const openTab = (tab: ViewTab, link?: DashLink) => {
     setActiveTab(tab);
     setDeepLink(link);
+    setSelectedPolicyId(undefined);
     setNavKey((k) => k + 1);
     window.scrollTo({ top: 0 });
   };
+  const openPolicy = (policyId: string) => {
+    openTab("policies");
+    setSelectedPolicyId(policyId);
+  };
+  const policyIds = new Set(result.policyResults.map(({ policy }) => policy.id.toLowerCase()));
   const onDashNavigate = (link: DashLink) => {
     // Dashboard template counts are for the scored built-in set, so open that set.
     if (link.tab === "templates") setBaselineCategory(null);
@@ -606,7 +613,7 @@ export default function Home() {
           <Dashboard model={dashModel} tenantName={tenantName} onNavigate={onDashNavigate} />
         )}
         {activeTab === "policies" && (
-          <PolicyList results={result.policyResults} hideMicrosoft={hideMicrosoft} onToggleHideMicrosoft={setHideMicrosoft} resolverMaps={context ? { directoryObjects: context.directoryObjects, servicePrincipals: context.servicePrincipals } : undefined} policySignInMatches={context?.policySignInMatches} />
+          <PolicyList key={navKey} results={result.policyResults} hideMicrosoft={hideMicrosoft} onToggleHideMicrosoft={setHideMicrosoft} resolverMaps={context ? { directoryObjects: context.directoryObjects, servicePrincipals: context.servicePrincipals } : undefined} policySignInMatches={context?.policySignInMatches} initialPolicyId={selectedPolicyId} />
         )}
         {activeTab === "findings" && (
           <FindingsList
@@ -615,6 +622,8 @@ export default function Home() {
             title="All Findings"
             tenantDisplayName={tenantName}
             tenantId={tenantId}
+            policyIds={policyIds}
+            onOpenPolicy={openPolicy}
             initialSeverity={deepLink?.tab === "findings" ? deepLink.filter : undefined}
           />
         )}
@@ -634,7 +643,7 @@ export default function Home() {
           <PersonaView result={personaResult} />
         )}
         {activeTab === "ms-learn" && result && (
-          <ExclusionsView findings={result.exclusionFindings} />
+          <ExclusionsView findings={result.exclusionFindings} policyIds={policyIds} onOpenPolicy={openPolicy} />
         )}
         {activeTab === "policyPlans" && context && (
           <PolicyPlansView

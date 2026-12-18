@@ -405,8 +405,8 @@ function SignInMatchRow({ match, fallbackLogQueryUrl }: { match: PolicySignInMat
   );
 }
 
-function PolicyCard({ result, resolverMaps, policySignInMatches }: { result: PolicyResult; resolverMaps?: GuidResolverMaps; policySignInMatches?: PolicySignInLogResult }) {
-  const [expanded, setExpanded] = useState(false);
+function PolicyCard({ result, resolverMaps, policySignInMatches, initiallyExpanded = false }: { result: PolicyResult; resolverMaps?: GuidResolverMaps; policySignInMatches?: PolicySignInLogResult; initiallyExpanded?: boolean }) {
+  const [expanded, setExpanded] = useState(initiallyExpanded);
   const { policy, findings } = result;
   const visualization = plainAll(result.visualization);
 
@@ -542,21 +542,25 @@ export function PolicyList({
   onToggleHideMicrosoft,
   resolverMaps,
   policySignInMatches,
+  initialPolicyId,
 }: {
   results: PolicyResult[];
   hideMicrosoft: boolean;
   onToggleHideMicrosoft: (val: boolean) => void;
   resolverMaps?: GuidResolverMaps;
   policySignInMatches?: PolicySignInLogResult;
+  initialPolicyId?: string;
 }) {
   const [sortBy, setSortBy] = useState<"findings" | "name" | "state">("findings");
   const [search, setSearch] = useState("");
   const [stateFilter, setStateFilter] = useState<"all" | ConditionalAccessPolicy["state"]>("all");
+  const [selectedPolicyId, setSelectedPolicyId] = useState(initialPolicyId);
 
   const microsoftCount = results.filter(isMicrosoftManaged).length;
 
   const filtered = results.filter((r) => {
-    if (hideMicrosoft && isMicrosoftManaged(r)) return false;
+    if (selectedPolicyId && r.policy.id.toLowerCase() !== selectedPolicyId.toLowerCase()) return false;
+    if (!selectedPolicyId && hideMicrosoft && isMicrosoftManaged(r)) return false;
     if (stateFilter !== "all" && r.policy.state !== stateFilter) return false;
     if (search.trim()) {
       const q = search.toLowerCase();
@@ -594,7 +598,7 @@ export function PolicyList({
         <h3 className="text-lg font-semibold text-white">
           Policies{" "}
           <span className="text-gray-500 font-normal">
-            ({filtered.length}{hideMicrosoft || search || stateFilter !== "all" ? ` of ${results.length}` : ""})
+            ({filtered.length}{selectedPolicyId || hideMicrosoft || search || stateFilter !== "all" ? ` of ${results.length}` : ""})
           </span>
         </h3>
         <div className="flex flex-wrap items-center gap-2">
@@ -620,6 +624,15 @@ export function PolicyList({
       </div>
 
       <div className="mb-3">
+        {selectedPolicyId && (
+          <div className="mb-3 flex flex-wrap items-center gap-2 text-sm text-gray-300">
+            Showing the selected policy.
+            <button type="button" onClick={() => setSelectedPolicyId(undefined)}
+              className="text-blue-400 underline underline-offset-2 hover:text-blue-300">
+              Show all policies
+            </button>
+          </div>
+        )}
         <Chips
           label="Policy state"
           added="state-filter"
@@ -654,7 +667,7 @@ export function PolicyList({
 
       <div className="space-y-2">
         {sorted.map((result) => (
-          <PolicyCard key={result.policy.id} result={result} resolverMaps={resolverMaps} policySignInMatches={policySignInMatches} />
+          <PolicyCard key={result.policy.id} result={result} resolverMaps={resolverMaps} policySignInMatches={policySignInMatches} initiallyExpanded={Boolean(initialPolicyId && result.policy.id.toLowerCase() === initialPolicyId.toLowerCase())} />
         ))}
         {sorted.length === 0 && (
           <p className="py-8 text-center text-sm text-gray-500">
