@@ -29,4 +29,6 @@ description: Maintain Policy Analyzer's shared engine and thin MCP adapter, with
 - npm packages bundle an engine/reference snapshot; deploying the website does not update an installed MCP.
 - Publish a new npm version when bundled engine behavior, templates, guidance, history, MCP instructions, tools or runtime dependencies change. Website-only styling and screenshots do not require publication.
 - Batch compatible routine fixes; release important correctness fixes promptly. Use patch/minor/major versions according to compatibility and keep engine/package versions independent.
+- When an MCP update is required, follow the local package procedure in `docs/capolicyanalyzer-mcp.md`: build and validate the tarball, then give the user its path and copyable commands with the actual version for npm login, publishing that exact tarball, and post-publication validation. A local tarball is not a pending npm release.
+- Keep the website's advertised MCP version unchanged until the package is published and post-publication validation succeeds.
 - Validate the built package and shared behavior before release. Never publish without user authorization. Restart clients after upgrades and verify `get_engine_status`; do not assume cached or running servers updated.

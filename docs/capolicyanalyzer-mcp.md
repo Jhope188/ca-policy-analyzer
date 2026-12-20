@@ -74,15 +74,17 @@ per-device checks without collecting acceptance records or adding Graph consent.
 
 ## Build and validate
 
+When an MCP update is needed, update the engine and MCP versions as appropriate,
+then run these commands from the repository root. Install dependencies with
+`npm ci` first if they are missing or a clean install is required.
+
 ```sh
-npm ci
 npm run export:engine
 npm run check:mcp
 npx tsc --noEmit
-npm run build
 ```
 
-`build:mcp` rejects stale engine exports and creates:
+`check:mcp` runs `build:mcp`, which rejects stale engine exports and creates:
 
 - `packages/mcp/dist/index.js`: bundled executable.
 - `packages/mcp/data/`: pinned guidance, complete engine reference and manifest.
@@ -91,11 +93,26 @@ npm run build
 - `public/mcp/manifest.json`: version, source hashes and package integrity.
 - `public/mcp/analyzer-engine-export.md`: downloadable source reference.
 
-Local build artifacts are candidates built from the current source, not proof of
-what npm published. The Pages workflow replaces its MCP assets with the exact
+Inspect the exact candidate and print the commands for the package version:
+
+```sh
+version=$(node -p "require('./packages/mcp/package.json').version")
+tarball="public/mcp/capolicyanalyzer-mcp-$version.tgz"
+tar -tzf "$tarball"
+printf 'npm login\nnpm publish %s --access public\nnpx tsx scripts/check-mcp.ts --published\n' "$tarball"
+```
+
+Provide the user the tarball path and the printed, version-specific commands.
+The first two commands authenticate and publish; the last validates the published
+package against the local manifest and tests an isolated registry launch. Do not
+rebuild or replace the reviewed tarball between validation and publication.
+Publishing requires user authorization and any npm account/2FA confirmation.
+
+Local build artifacts are candidates only: creating one does not upload it to
+npm or create a release waiting for approval. The Pages workflow replaces its MCP assets with the exact
 published tarball and references, checks npm integrity, and verifies the versions
 in `src/data/mcp-publication.json`. Update that file only when the corresponding
-MCP package is published.
+MCP package is published and post-publication validation has passed.
 
 Generated assets are ignored and rebuilt. Package files are explicitly allowlisted;
 the MIT package license and third-party redistribution notices are included.
@@ -109,17 +126,17 @@ from macOS; Windows instructions follow documented schemas and `cmd /c`.
 
 1. Update the shared engine, evidence-based tests, Microsoft sources and docs.
 2. Version application/engine and MCP independently: the repository uses
-   working-tree engine 2.3.1; the published MCP 1.3.4 still bundles engine
-   2.3.0, while the local 1.3.5 candidate bundles engine 2.3.1. Website
-   deployment and npm publication are separate steps.
+   engine 2.3.2; published MCP 1.3.6 bundles engine 2.3.2. Website deployment
+   and npm publication are separate steps.
    For the engine, use the middle component for new policy guidance/major policy
    changes and the final component for minor adjustments. MCP versions follow
    tool/input/output compatibility. Knowledge snapshots are tied to the MCP
    release; status reports the separate engine version.
-3. Regenerate the export, run checks/types/build and inspect the exact tarball.
-4. For the first npm release, authenticate with `npm login`, then publish the
-   reviewed tarball using `npm publish public/mcp/capolicyanalyzer-mcp-<version>.tgz --access public`.
-   Complete npm's account/2FA requirements. Never put tokens in source.
+3. Use the build-and-validate procedure above to prepare and inspect the exact
+   local tarball. Give the user the resulting publish and validation commands.
+4. With authorization, authenticate with `npm login`, then publish that exact
+   reviewed tarball using the generated command. Complete npm's account/2FA
+   requirements. Never put tokens in source.
 5. Later releases can use the build-only-by-default `mcp-release.yml` workflow:
    configure npm trusted publishing for this repository/workflow and an
    approval-required GitHub environment named `npm`. Explicitly select publish.
@@ -134,7 +151,7 @@ from macOS; Windows instructions follow documented schemas and `cmd /c`.
 
 The package-name configuration follows npm releases. Restart and verify the
 reported version after updates; npm caching can delay upgrades. To pin both
-devices, use `capolicyanalyzer-mcp@1.3.4`. npm versions/GitHub assets support
+devices, use `capolicyanalyzer-mcp@1.3.6`. npm versions/GitHub assets support
 rollback. The engine does not silently download and execute replacement code
 from the website, and a running server does not change without restart.
 

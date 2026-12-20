@@ -1,6 +1,6 @@
 {
   "name": "capolicyanalyzer-mcp",
-  "version": "1.3.5",
+  "version": "1.3.6",
   "description": "Local, read-only Conditional Access troubleshooting and policy drafting using the Policy Analyzer engine and sourced guidance.",
   "type": "module",
   "license": "MIT",

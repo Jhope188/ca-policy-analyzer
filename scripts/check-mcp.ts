@@ -109,6 +109,17 @@ assert.equal(analysis.analysis.policyResults.length, 1);
 assert.equal(analysis.analysis.findings.some((finding) => /break.?glass/i.test(finding.title)), false);
 assert.equal(analysis.analysis.exclusionFindings.some((finding) => /break.?glass/i.test(finding.exclusion.title)), false);
 assert.equal(analysis.analysis.policyResults[0].findings.some((finding) => /Agent 365/.test(finding.title)), false);
+const customControlAnalysis = analyzeExport({
+  ...payload,
+  policies: [{
+    ...agent,
+    state: "disabled",
+    grantControls: { ...agent.grantControls, customAuthenticationFactors: ["legacy-control-id"] },
+  }],
+});
+assert.ok(customControlAnalysis.analysis.findings.some((finding) =>
+  finding.severity === "info" && finding.title === "Legacy custom controls - review External MFA migration" &&
+  /disabled.*legacy-control-id/.test(finding.description)));
 const assistiveAnalysis = analyzeExport({
   ...payload,
   policies: [{

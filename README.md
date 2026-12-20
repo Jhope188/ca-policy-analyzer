@@ -36,9 +36,8 @@ then select macOS or Windows. No manual package download or global installation:
 }
 ```
 
-This worktree uses analyzer engine **2.3.1**. The current published MCP
-**1.3.4** bundles engine **2.3.0**; the local MCP **1.3.5** candidate bundles
-engine **2.3.1**. MCP releases are published separately.
+This repository uses analyzer engine **2.3.2**. Published MCP **1.3.6** bundles
+the same engine. MCP releases are published separately.
 The MCP bundles its engine; it does not fetch the website's latest logic at
 runtime. Restart your MCP client after updating and verify `get_engine_status`.
 Node.js 22+ with npm/npx is required. The MCP runs locally; npm obtains the
@@ -108,7 +107,16 @@ This fixture intentionally includes edge cases that previously caused offline/li
 
 The latest updates are summarized below. See [CHANGELOG.md](CHANGELOG.md) for the full history.
 
-### Engine 2.3.1 / MCP 1.3.5 candidate - Agent identity scope
+### Engine 2.3.2 / MCP 1.3.6 - Custom control inventory
+
+- Flag every collected standalone policy that references a legacy custom
+  authentication factor, including disabled, report-only and non-human-scoped
+  policies. Findings list the referenced IDs without assuming enforcement.
+- Review human-user migrations to External MFA; verify supported alternatives
+  for non-human or uncertain scope. Policy-plan rules and unreferenced custom
+  control definitions are not inventoried.
+
+### Engine 2.3.1 / MCP 1.3.5 - Agent identity scope
 
 - Require explicit agent-identity selectors instead of inferring the policy
   subject from agent risk or policy names. Keep agent risk separate from user
@@ -235,7 +243,7 @@ Other changes included in v2.0:
 
 - **[Expanded JSON analysis export (#56)](https://github.com/Jhope188/ca-policy-analyzer/pull/56)** by [James-tech92](https://github.com/James-tech92): includes CIS results, Zero Trust, persona and baseline data, tenant metadata, and resolved names when available. Exported tenant data is sensitive.
 - **[Agent policy break-glass fix (#61)](https://github.com/Jhope188/ca-policy-analyzer/pull/61):** excludes agent-targeted policies from human break-glass findings and coverage counts while retaining checks for human-user policies.
-- **Policy plan migration recommender:** groups standalone policies into reviewable draft plans; see the preview details below.
+- **Policy plan migration recommender:** groups standalone policies into reviewable draft plans; see [Policy Plans - Preview](#policy-plans---preview).
 
 ### Account Onboarding and Recovery
 
@@ -244,27 +252,6 @@ Other changes included in v2.0:
 - **Permissions:** Live sign-in requests the read-only `Policy.Read.ConditionalAccess` scope for tenant settings. Existing tenants may need additional consent, depending on their consent policies. No tenant settings are changed.
 - **GSA:** Enabled Global Secure Access filtering-profile session controls are displayed and considered for policy-plan grouping. Compliant-network named locations are read through Microsoft Graph beta.
 - **Credential assurance:** Microsoft describes high, medium, and low credential assurance as passkey provenance reporting in preview, separate from Conditional Access enforcement. Policy Analyzer cannot determine a passkey's assurance from a CA policy. See [Microsoft's passkey guidance](https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-passkeys-fido2#credential-provenance-preview).
-
-### Deployed December 3, 2026 - Policy Plan Migration Recommender (Preview)
-
-- **Recommends draft policy plans from your standalone policies.** Auto separates agent identities, workload identities and GSA scenarios before P2/risk, named ZTCA and core Foundation, then considers existing plans, naming, persona and structural fallbacks. Candidates for an existing plan require manual scope review and do not produce a create-plan payload. Drafts retain each rule's targeting and controls; nothing is created automatically.
-
-### v1.19.5 - Policy Plan Rule / Original Policy Conflict Detection (November 10, 2026)
-
-- Flags plan rules whose likely source policy remains enabled or in report-only mode. Matches can be based on a name or policy configuration and should be reviewed before decommissioning the original. See [Microsoft's migration guide](https://learn.microsoft.com/entra/identity/conditional-access/how-to-migrate-conditional-access-policy-plan#decommission-the-original-policies).
-
-### v1.19.4 - Sign-In Scan Skip Token Fix (November 5, 2026)
-
-- Fixed an invalid skip token error in the per-policy sign-in scan. Page-size retries now apply only to the initial request; Graph's subsequent `@odata.nextLink` URLs are left unchanged.
-
-### v1.19.3 - Break-Glass Name Detection Fix (November 4, 2026)
-
-- Break-glass detection now prefers excluded users or groups whose names indicate emergency access, rather than relying only on exclusion frequency (issue #44).
-
-### v1.19.2 - Sign-In Scan Hang Fix + Info Tier Label Fix (November 4, 2026)
-
-- Added time limits to the unregistered-app sign-in scan.
-- Corrected the label for discovered apps that require no action ([@dermo-blast](https://github.com/dermo-blast), [PR #42](https://github.com/Jhope188/ca-policy-analyzer/pull/42)).
 
 ---
 
@@ -294,8 +281,9 @@ The screenshot shows the previous MCP 1.2.0 and engine 2.1.0 versions.
    VS Code, or follow the displayed Claude Code/Cline steps. Approve tool trust
    and calls. npm downloads the package automatically on first launch.
 4. Ask: **"Call get_engine_status and report the package version, engine version,
-   knowledge version, source hashes and limitations."** Expect MCP **1.3.4**,
-   engine **2.3.0** and knowledge **1.3.4**.
+   knowledge version, source hashes and limitations."** Expect MCP **1.3.6**,
+   engine **2.3.2** and knowledge **1.3.6**. The unpinned npm configuration
+   can launch a cached version; restart the client and verify its response.
 5. Ask: **"Explain agent-policy emergency-access rules and cite Microsoft Learn."**
 6. To troubleshoot, explicitly provide a **raw CA/offline export**, then ask:
    **"Analyze this export. Separate recorded denials, potential/report-only
@@ -323,14 +311,14 @@ and registrations remain explicitly unknown rather than confirmed failures.
 Use Node.js 22+ and the client/OS configuration from the
 [live MCP setup page](https://policyanalyzer.conditionalaccess.tech/mcp/).
 For a repeatable test, replace the package argument with
-`capolicyanalyzer-mcp@1.3.4` on both devices, restart each server and approve trust.
+`capolicyanalyzer-mcp@1.3.6` on both devices, restart each server and approve trust.
 No repository clone or manual package installation is required.
 
 Ask the assistant to **call the tools**, not answer from general model knowledge:
 
 | Check | Expected result |
 | --- | --- |
-| `get_engine_status` | MCP/knowledge 1.3.4, engine 2.3.0; identical `sourceHashes` on both devices |
+| `get_engine_status` | MCP/knowledge 1.3.6, engine 2.3.2; identical `sourceHashes` on both devices |
 | `search_history`, query `Report Only`, year `2019` | Report-only mode, with a speaker-recollection caveat |
 | `search_history`, empty query, year `2023` | Four engine-catalogue entries |
 | `search_rules`, query `terms-of-use`, limit `50` | The implemented ToU checks with Microsoft Learn sources |
@@ -654,6 +642,7 @@ Examples of checks sourced from Microsoft Learn documentation:
 | Identity verification - Client apps | High | Unconfigured, all-client, or unsupported client types in identity verification policies |
 | Account onboarding and recovery | Info/High | Recovery grant and location checks, plus a review of the global exclusion state when available |
 | Authentication strength + MFA | High | Unsupported combination of both grant controls in one policy |
+| Legacy custom controls | Info | Custom-control IDs in standalone policies, regardless of state or identity scope; migration requires review |
 | Passkeys and identity verification | Info | Profiles, attestation, client support, eligibility, recovery enablement and Android work-profile prerequisites |
 | GSA deployment | Info | Traffic/security profiles, tunnel-compliance recovery, Explicit Forward Proxy and conditional Intune enrollment exclusions |
 | User Actions - Report-only | Info | Report-only does not evaluate User Actions or validate their journeys |
@@ -924,6 +913,28 @@ npm run build    # Outputs static site to ./out
 ```
 
 The GitHub Actions workflow in `.github/workflows/deploy-pages.yml` automatically builds and deploys to GitHub Pages on every push to `main`.
+
+### Preparing an MCP release
+
+When shared engine behavior, MCP code, templates, or bundled guidance changes,
+prepare and validate a local package from the repository root:
+
+```bash
+npm run export:engine
+npm run check:mcp
+npx tsc --noEmit
+version=$(node -p "require('./packages/mcp/package.json').version")
+tarball="public/mcp/capolicyanalyzer-mcp-$version.tgz"
+tar -tzf "$tarball"
+printf 'npm login\nnpm publish %s --access public\nnpx tsx scripts/check-mcp.ts --published\n' "$tarball"
+```
+
+The tarball is a local candidate, not an uploaded or pending npm release.
+After reviewing it and authorizing publication, run the printed commands to
+publish that exact tarball and validate the registry package. Do not rebuild it
+between review and publication. The website continues advertising the previous
+published MCP until post-publication validation passes and its release metadata
+is updated. See the [MCP release procedure](docs/capolicyanalyzer-mcp.md).
 
 ### Architecture
 

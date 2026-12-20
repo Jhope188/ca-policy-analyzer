@@ -35,12 +35,12 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | --- | ---: | --- |
 | [docs/conditional-access-five-year-audit.md](../docs/conditional-access-five-year-audit.md) | 10507 | `3e94632aeb98ccf88d558de7d2646560ee64b74f9a239da4cacdba1c4a93987d` |
 | [docs/conditional-access-history-source.md](../docs/conditional-access-history-source.md) | 51155 | `1165b99cacdab5c9de2307fd7e1a7f592b852cb7ddd5f8320e73165382421f83` |
-| [docs/conditional-access-learn-coverage.md](../docs/conditional-access-learn-coverage.md) | 44390 | `e7c43e4f0f566d6b72d6a13168946e5f9fe04c68da67e0ff5a89ebee5d9328bd` |
+| [docs/conditional-access-learn-coverage.md](../docs/conditional-access-learn-coverage.md) | 44761 | `80276b8735609de6a579cbc47891d75084bed6c8d22fe42b1f2e9f7dcfacae4b` |
 | [docs/conditional-access-terms-of-use-source.md](../docs/conditional-access-terms-of-use-source.md) | 12233 | `625ad0156ac8aa022b939341b48d487daf390ea976d5e9dba511496c0e4502f5` |
 | [docs/conditional-access-terms-of-use.md](../docs/conditional-access-terms-of-use.md) | 9482 | `f93088ef3b51c8a7d0cc9b14bc26f68b4afbce2172e3b08c731014e10b8e1acb` |
 | [docs/conditional-access-timeline-source.md](../docs/conditional-access-timeline-source.md) | 10136 | `09a8ebc6cc19185fbc63b1c6d4e65f67a5ebb79fe9c7c8601d3d800b096e6e70` |
 | [docs/conditional-access-timeline.md](../docs/conditional-access-timeline.md) | 2705 | `3bfa319e28724b32981ef9e853bd998cc07aaaa48a119055f1e4d68e07e99517` |
-| [package.json](../package.json) | 1802 | `a00ba935787d062db7c82116511303bb0d08ea8b07eeff1aa2aab787ff4908ef` |
+| [package.json](../package.json) | 1802 | `f64aa23a8aa2b0cc0b47485ae353495673d535847aabb3d5be9ebfed6bcbacba` |
 | [scripts/export-analyzer-engine.ts](../scripts/export-analyzer-engine.ts) | 13483 | `4e5da2b4065ce12e16ed2e6747b260dbdea45ca7a8f475968576c03f8ef207b1` |
 | [src/data/app-descriptions.ts](../src/data/app-descriptions.ts) | 19204 | `9b2e8fe15d07aa4998d860f290e99692df6c3904f2e71b06a003bb8bf242a622` |
 | [src/data/ca-bypass-database.ts](../src/data/ca-bypass-database.ts) | 20419 | `b465a0d907a2edad5635915820dab96d669554246f56616662821ba14b75e5e0` |
@@ -49,11 +49,11 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [src/data/conditional-access-history.ts](../src/data/conditional-access-history.ts) | 2000 | `e3ef99802fb049d2e791a5908818d2c22c0cfc0ac8d58940697dd222902a9776` |
 | [src/data/first-party-apps.ts](../src/data/first-party-apps.ts) | 6919 | `dfdb060790aab0c54359df39b40e3c1a845150e0fb06fcfb1ebf79d4c6e330fb` |
 | [src/data/foci-families.ts](../src/data/foci-families.ts) | 13378 | `ba5ab58d3765984cc39dea9a4e43f524d3ee2079807d3f31ea8cf1023784cdd7` |
-| [src/data/known-exclusions.ts](../src/data/known-exclusions.ts) | 109789 | `b99406f805609d245c5624fb261d1aca3e608dac0cd326347227bcad954929b3` |
+| [src/data/known-exclusions.ts](../src/data/known-exclusions.ts) | 109993 | `de0659dfcfcc1d1330e7018ae1f84a1e6d3681e82a88ef4ebd30e6154f220489` |
 | [src/data/microsoft-managed-policies.ts](../src/data/microsoft-managed-policies.ts) | 2967 | `cae94ce7ff96455a9cb232f1695d9642045a3d5f54730ee0ad8af229a046b717` |
 | [src/data/policy-templates.ts](../src/data/policy-templates.ts) | 107086 | `4d40ffb69e33f7f1b32a2c31f0d60678c561f9e756715f31e1e81dc424c54731` |
 | [src/lib/analysis-export.ts](../src/lib/analysis-export.ts) | 1310 | `2a64cadefb70428d0885db905c2354435e0c4923f85b7914551020cbd0239d81` |
-| [src/lib/analyzer.ts](../src/lib/analyzer.ts) | 207035 | `3788a8edda348e4e10bf5e046a93f77b6572962c21f4a5647b1d6e952e76abfc` |
+| [src/lib/analyzer.ts](../src/lib/analyzer.ts) | 207011 | `e634b3f51e8c45f70ba4251cc2aeca65d3625e141d7e0317a78141e601e423ba` |
 | [src/lib/baseline-gap.ts](../src/lib/baseline-gap.ts) | 11179 | `72505885fbdb02496a6fcb82344bbfaa0285f9217051977eee7dcfde05f9c7f4` |
 | [src/lib/condition-labels.ts](../src/lib/condition-labels.ts) | 2865 | `00fc69f66b8077c31d76199eb1cb4c5415c14b9951ef51df7b0a1f938a625f9e` |
 | [src/lib/deployment-plan.ts](../src/lib/deployment-plan.ts) | 18147 | `fa9338ff0bd199c5dcb14e78d5f7ca285768d893d88d8a29e18ba38551d1ab48` |
@@ -545,10 +545,10 @@ These are live `DOCUMENTED_EXCLUSIONS` metadata. Detection bodies and core non-c
 
 - **Title:** Legacy custom controls - review External MFA migration
 - **Severity:** info
-- **Applies when:** Active human-user policy uses custom authentication factors
-- **Requirement:** New or edited custom controls are no longer allowed from September 2026; full retirement is scheduled for early 2027. Custom controls do not satisfy the standard Require MFA grant.
+- **Applies when:** Any policy contains custom authentication factor references
+- **Requirement:** Custom controls are deprecated, creation and editing are restricted, and retirement is planned for 2027. Published dates differ; verify current Microsoft and tenant notices. Custom controls do not satisfy the standard Require MFA grant.
 - **Source:** https://learn.microsoft.com/en-us/entra/identity/conditional-access/how-to-migrate-custom-controls-external-mfa
-- **Remediation:** Configure and consent the external MFA provider, register a test group, and test a separate Require MFA policy. Avoid overlapping custom-control and MFA test groups, which can cause duplicate provider challenges. Preserve existing protection until the replacement is validated.
+- **Remediation:** Inventory the referenced controls and confirm the policy state and subject. For supported human-user policies, evaluate External MFA with a separate Require MFA policy and a test group; avoid overlapping test groups. For non-human or uncertain scope, verify supported controls before choosing a replacement. Preserve existing protection until the replacement is validated; do not enable a disabled policy to test it.
 
 ### sms-voice-retirement-strength-review
 
@@ -956,8 +956,12 @@ collection can fail; a successful live read returning no SKUs is distinct.
   authentication-strength configuration alone cannot establish readiness.
 - [Migrate custom controls to external MFA](https://learn.microsoft.com/en-us/entra/identity/conditional-access/how-to-migrate-custom-controls-external-mfa):
   creation/editing restrictions start September 2026; current Learn guidance
-  describes full retirement as early 2027. Inventory custom-control policies,
-  configure the external MFA method, test users, and migrate deliberately.
+  describes full retirement as early 2027. A tenant portal banner observed in
+  December 2026 stated end of November for creation/editing restrictions;
+  [MC1422061](https://deltapulse.app/item/MC1422061) instead names September
+  2026 and May 2027 retirement. Verify current notices; the dates differ.
+  Inventory custom-control policies, configure the external MFA method for
+  supported user scenarios, test users, and migrate deliberately.
 - [Migrate approved client app to app protection](https://learn.microsoft.com/en-us/entra/identity/conditional-access/migrate-approved-client-app):
   the date was extended from March to **June 30, 2026**. Current Learn guidance
   says existing enabled policies continue to enforce after moving to read-only;
@@ -1102,7 +1106,7 @@ Implementation references: [core analyzer](../src/lib/analyzer.ts),
 | MC1472591 | Outlook attachment operations use a separate application configuration and can inherit Exchange/Office policy requirements. | **Partial.** Missing-principal discovery and resource-aware sign-in evidence can assist. No dedicated attachment-inheritance check exists. Retain `OwaDownloadAttachments` from the supplied message without inventing an app ID or automatically creating/excluding a principal; confirm actual resources and failures using [resource guidance][resource-targeting]. |
 | 568784 | Defender unified identity timeline adds correlated activity and CA context. | **Manual.** [Identity inventory integration][identity-inventory] is a complementary investigation source. Analyzer log integration is not a Defender timeline collector, and absence of this feature is not a CA policy gap. |
 | MC1434269 | Completion notice for improved enforcement of All resources policies with resource exclusions. | **Existing.** Baseline-scope assessment uses settings and sampled policy evidence. [Enforcement semantics][resource-exclusions] are documented; a completion notice in this snapshot is not proof of current enforcement in another tenant. |
-| MC1422061 | Custom Controls retirement and migration to External MFA. | **Partial.** A non-scoring custom-control retirement review identifies active human-user policies with custom factors. Provider setup, consent, registration and migration completion are not collected. [Current migration guidance][custom-controls] is documented; the CSV's precise May 2027 date is not independently confirmed by the article. |
+| MC1422061 | Custom Controls retirement and migration to External MFA. | **Partial.** A non-scoring review identifies custom-factor IDs in collected standalone policies regardless of state or identity scope. Unreferenced definitions and plan rules are not inventoried; provider setup, consent, registration and migration completion are not collected. [Current migration guidance][custom-controls] is documented; the notice's precise May 2027 date is not independently confirmed by the article. |
 | MC1417884 | Upcoming resource-exclusion enforcement notice. | **Existing.** Same baseline-scope behavior as MC1434269; use [current enforcement guidance][resource-exclusions], tenant settings and sign-in evidence rather than inferring rollout from a historical upcoming notice. |
 | MC1395007 | New Conditional Access for Agents and ID Protection for Agents service plans in Agent 365 / Microsoft 365 E7. | **Partial.** Existing Agent 365/E7 entitlement checks apply. The supplied plan names `ENTRA_CONDITIONAL_ACCESS_FOR_AGENTS` and `ENTRA_ID_PROTECTION_FOR_AGENTS` are documented, but separate feature-plan provisioning and individual assignments are not verified. Consult [agent licensing][agent-licensing] and [published plan identifiers][license-plans]. |
 | MC1326253 | Register security information policies now affect Windows Hello for Business and macOS Platform SSO setup. | **Existing.** Credential-registration checks review grants, locations, device requirements and provisioning constraints. [User-action targeting][resource-targeting] and [grant support][grant-controls] remain the reference; device enrollment state and actual registration success still require testing. |
@@ -6980,27 +6984,29 @@ export const DOCUMENTED_EXCLUSIONS: DocumentedExclusion[] = [
   {
     id: "custom-controls-retirement",
     title: "Legacy custom controls - review External MFA migration",
-    appliesWhen: "Active human-user policy uses custom authentication factors",
+    appliesWhen: "Any policy contains custom authentication factor references",
     requirement:
-      "New or edited custom controls are no longer allowed from September 2026; full retirement is scheduled " +
-      "for early 2027. Custom controls do not satisfy the standard Require MFA grant.",
+      "Custom controls are deprecated, creation and editing are restricted, and retirement is planned for 2027. " +
+      "Published dates differ; verify current Microsoft and tenant notices. Custom controls do not satisfy the standard Require MFA grant.",
     detect: (policy) => {
-      if (!isActivePolicy(policy) || !policyTargetsUsers(policy)) return null;
-      const factors = policy.grantControls?.customAuthenticationFactors ?? [];
-      if (!factors.some((factor) => factor.trim().length > 0)) return null;
+      const factors = (policy.grantControls?.customAuthenticationFactors ?? [])
+        .map((factor) => factor.trim()).filter(Boolean);
+      if (!factors.length) return null;
+      const state = policy.state === "enabled" ? "enabled" :
+        policy.state === "enabledForReportingButNotEnforced" ? "report-only" : "disabled";
       return {
-        detail: `Policy "${policy.displayName}" uses legacy custom authentication factors. ` +
-          "Inventory these policies and migrate deliberately to External MFA with the standard Require MFA grant. " +
-          "Provider configuration, consent, registration and migration completion are not collected; " +
-          "the presence of a custom control alone does not prove a recorded sign-in block.",
+        detail: `This ${state} policy references deprecated custom authentication factors: ${factors.join(", ")}. ` +
+          "These are collected IDs, not verified provider names or proof of enforcement. " +
+          "Provider configuration, consent, registration and migration completion are not collected.",
       };
     },
     severity: "info",
     docUrl: "https://learn.microsoft.com/en-us/entra/identity/conditional-access/how-to-migrate-custom-controls-external-mfa",
     remediation:
-      "Configure and consent the external MFA provider, register a test group, and test a separate Require MFA policy. " +
-      "Avoid overlapping custom-control and MFA test groups, which can cause duplicate provider challenges. " +
-      "Preserve existing protection until the replacement is validated.",
+      "Inventory the referenced controls and confirm the policy state and subject. For supported human-user policies, " +
+      "evaluate External MFA with a separate Require MFA policy and a test group; avoid overlapping test groups. " +
+      "For non-human or uncertain scope, verify supported controls before choosing a replacement. " +
+      "Preserve existing protection until the replacement is validated; do not enable a disabled policy to test it.",
   },
   {
     id: "sms-voice-retirement-strength-review",
@@ -10556,8 +10562,7 @@ export function analyzeAllPolicies(context: TenantContext): AnalysisResult {
     checkPolicyExclusions(p, context.authStrengthPolicies, context.eamState, context)
   );
 
-  // Convert critical/high exclusion findings into the main findings list AND
-  // into the per-policy findings so they appear inline on the policy card.
+  // Promote high-impact findings and selected informational reviews.
   for (const ef of exclusionFindings) {
     // The "All resources" low-privilege scope change is already surfaced once by
     // the tenant-wide Low-Privilege Scope Enforcement check; don't also promote
@@ -10565,7 +10570,8 @@ export function analyzeAllPolicies(context: TenantContext): AnalysisResult {
     // the exclusion-findings view).
     if (ef.exclusion.id === "all-resources-exclusion-change") continue;
     if (ef.exclusion.severity === "critical" || ef.exclusion.severity === "high" ||
-        ef.exclusion.id === "assistive-agent-context-review") {
+        ef.exclusion.id === "assistive-agent-context-review" ||
+        ef.exclusion.id === "custom-controls-retirement") {
       const promoted: Finding = {
         id: nextFindingId(),
         policyId: ef.policyId,
@@ -23732,7 +23738,7 @@ export function buildZeroTrustScorecard(
 ```json
 {
   "name": "ca-policy-analyzer",
-  "version": "2.3.1",
+  "version": "2.3.2",
   "private": true,
   "workspaces": [
     "packages/mcp"

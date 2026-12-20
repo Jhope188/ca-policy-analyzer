@@ -187,8 +187,12 @@ collection can fail; a successful live read returning no SKUs is distinct.
   authentication-strength configuration alone cannot establish readiness.
 - [Migrate custom controls to external MFA](https://learn.microsoft.com/en-us/entra/identity/conditional-access/how-to-migrate-custom-controls-external-mfa):
   creation/editing restrictions start September 2026; current Learn guidance
-  describes full retirement as early 2027. Inventory custom-control policies,
-  configure the external MFA method, test users, and migrate deliberately.
+  describes full retirement as early 2027. A tenant portal banner observed in
+  December 2026 stated end of November for creation/editing restrictions;
+  [MC1422061](https://deltapulse.app/item/MC1422061) instead names September
+  2026 and May 2027 retirement. Verify current notices; the dates differ.
+  Inventory custom-control policies, configure the external MFA method for
+  supported user scenarios, test users, and migrate deliberately.
 - [Migrate approved client app to app protection](https://learn.microsoft.com/en-us/entra/identity/conditional-access/migrate-approved-client-app):
   the date was extended from March to **June 30, 2026**. Current Learn guidance
   says existing enabled policies continue to enforce after moving to read-only;
@@ -333,7 +337,7 @@ Implementation references: [core analyzer](../src/lib/analyzer.ts),
 | MC1472591 | Outlook attachment operations use a separate application configuration and can inherit Exchange/Office policy requirements. | **Partial.** Missing-principal discovery and resource-aware sign-in evidence can assist. No dedicated attachment-inheritance check exists. Retain `OwaDownloadAttachments` from the supplied message without inventing an app ID or automatically creating/excluding a principal; confirm actual resources and failures using [resource guidance][resource-targeting]. |
 | 568784 | Defender unified identity timeline adds correlated activity and CA context. | **Manual.** [Identity inventory integration][identity-inventory] is a complementary investigation source. Analyzer log integration is not a Defender timeline collector, and absence of this feature is not a CA policy gap. |
 | MC1434269 | Completion notice for improved enforcement of All resources policies with resource exclusions. | **Existing.** Baseline-scope assessment uses settings and sampled policy evidence. [Enforcement semantics][resource-exclusions] are documented; a completion notice in this snapshot is not proof of current enforcement in another tenant. |
-| MC1422061 | Custom Controls retirement and migration to External MFA. | **Partial.** A non-scoring custom-control retirement review identifies active human-user policies with custom factors. Provider setup, consent, registration and migration completion are not collected. [Current migration guidance][custom-controls] is documented; the CSV's precise May 2027 date is not independently confirmed by the article. |
+| MC1422061 | Custom Controls retirement and migration to External MFA. | **Partial.** A non-scoring review identifies custom-factor IDs in collected standalone policies regardless of state or identity scope. Unreferenced definitions and plan rules are not inventoried; provider setup, consent, registration and migration completion are not collected. [Current migration guidance][custom-controls] is documented; the notice's precise May 2027 date is not independently confirmed by the article. |
 | MC1417884 | Upcoming resource-exclusion enforcement notice. | **Existing.** Same baseline-scope behavior as MC1434269; use [current enforcement guidance][resource-exclusions], tenant settings and sign-in evidence rather than inferring rollout from a historical upcoming notice. |
 | MC1395007 | New Conditional Access for Agents and ID Protection for Agents service plans in Agent 365 / Microsoft 365 E7. | **Partial.** Existing Agent 365/E7 entitlement checks apply. The supplied plan names `ENTRA_CONDITIONAL_ACCESS_FOR_AGENTS` and `ENTRA_ID_PROTECTION_FOR_AGENTS` are documented, but separate feature-plan provisioning and individual assignments are not verified. Consult [agent licensing][agent-licensing] and [published plan identifiers][license-plans]. |
 | MC1326253 | Register security information policies now affect Windows Hello for Business and macOS Platform SSO setup. | **Existing.** Credential-registration checks review grants, locations, device requirements and provisioning constraints. [User-action targeting][resource-targeting] and [grant support][grant-controls] remain the reference; device enrollment state and actual registration success still require testing. |

@@ -294,8 +294,7 @@ export function analyzeAllPolicies(context: TenantContext): AnalysisResult {
     checkPolicyExclusions(p, context.authStrengthPolicies, context.eamState, context)
   );
 
-  // Convert critical/high exclusion findings into the main findings list AND
-  // into the per-policy findings so they appear inline on the policy card.
+  // Promote high-impact findings and selected informational reviews.
   for (const ef of exclusionFindings) {
     // The "All resources" low-privilege scope change is already surfaced once by
     // the tenant-wide Low-Privilege Scope Enforcement check; don't also promote
@@ -303,7 +302,8 @@ export function analyzeAllPolicies(context: TenantContext): AnalysisResult {
     // the exclusion-findings view).
     if (ef.exclusion.id === "all-resources-exclusion-change") continue;
     if (ef.exclusion.severity === "critical" || ef.exclusion.severity === "high" ||
-        ef.exclusion.id === "assistive-agent-context-review") {
+        ef.exclusion.id === "assistive-agent-context-review" ||
+        ef.exclusion.id === "custom-controls-retirement") {
       const promoted: Finding = {
         id: nextFindingId(),
         policyId: ef.policyId,

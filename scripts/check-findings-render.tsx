@@ -747,19 +747,20 @@ const checks: Array<[string, () => void]> = [
     },
   ],
   [
-    "legacy custom controls receive migration review without confusing External MFA or agent scopes",
+    "custom control references are inventoried across states and scopes without confusing External MFA",
     () => {
       const policy = {
         ...platformPolicy,
-        grantControls: { ...platformPolicy.grantControls!, customAuthenticationFactors: ["provider-id"] },
+        grantControls: { ...platformPolicy.grantControls!, customAuthenticationFactors: ["provider-id", "second-provider-id"] },
       };
       const finding = checkPolicyExclusions(policy).find((entry) => entry.exclusion.id === "custom-controls-retirement");
       assert.ok(finding);
       assert.equal(finding.exclusion.severity, "info");
-      assert.match(finding.result.detail, /standard Require MFA/);
-      for (const changed of [
+      assert.match(finding.result.detail, /enabled.*provider-id, second-provider-id/);
+      assert.match(finding.exclusion.remediation, /human-user.*External MFA/);
+      const variants: ConditionalAccessPolicy[] = [
         { ...policy, state: "disabled" as const },
-        { ...policy, grantControls: { ...policy.grantControls, customAuthenticationFactors: [" "] } },
+        { ...policy, state: "enabledForReportingButNotEnforced" as const },
         {
           ...policy,
           conditions: {
@@ -768,10 +769,37 @@ const checks: Array<[string, () => void]> = [
             clientApplications: { includeServicePrincipals: ["All"], excludeServicePrincipals: [] },
           },
         },
-      ]) {
-        assert.equal(checkPolicyExclusions(changed).some((entry) =>
-          entry.exclusion.id === "custom-controls-retirement"), false);
+        {
+          ...policy,
+          conditions: {
+            ...policy.conditions,
+            users: { ...policy.conditions.users, includeUsers: ["None"] },
+            clientApplications: {
+              includeServicePrincipals: [], excludeServicePrincipals: [], includeAgentIdServicePrincipals: ["All"],
+            },
+          },
+        },
+      ];
+      for (const [index, changed] of variants.entries()) {
+        const review = checkPolicyExclusions(changed).find((entry) =>
+          entry.exclusion.id === "custom-controls-retirement");
+        assert.ok(review);
+        assert.match(review.result.detail, index === 0 ? /disabled/ : index === 1 ? /report-only/ : /enabled/);
       }
+      const empty = { ...policy, grantControls: { ...policy.grantControls, customAuthenticationFactors: [" "] } };
+      assert.equal(checkPolicyExclusions(empty).some((entry) =>
+        entry.exclusion.id === "custom-controls-retirement"), false);
+      const result = analyzeAllPolicies(buildTenantContextFromOfflineExport({
+        ...payload, conditionalAccessPolicies: [{ ...policy, state: "disabled" }],
+      }));
+      const promoted = result.findings.find((entry) => entry.title === finding.exclusion.title);
+      assert.equal(promoted?.severity, "info");
+      assert.match(promoted?.description ?? "", /disabled.*provider-id/);
+      assert.ok(result.policyResults[0].findings.some((entry) => entry.id === promoted?.id));
+      const noCustomControl = analyzeAllPolicies(buildTenantContextFromOfflineExport({
+        ...payload, conditionalAccessPolicies: [{ ...empty, state: "disabled" }],
+      }));
+      assert.equal(result.overallScore, noCustomControl.overallScore);
     },
   ],
   [

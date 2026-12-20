@@ -1653,27 +1653,29 @@ export const DOCUMENTED_EXCLUSIONS: DocumentedExclusion[] = [
   {
     id: "custom-controls-retirement",
     title: "Legacy custom controls - review External MFA migration",
-    appliesWhen: "Active human-user policy uses custom authentication factors",
+    appliesWhen: "Any policy contains custom authentication factor references",
     requirement:
-      "New or edited custom controls are no longer allowed from September 2026; full retirement is scheduled " +
-      "for early 2027. Custom controls do not satisfy the standard Require MFA grant.",
+      "Custom controls are deprecated, creation and editing are restricted, and retirement is planned for 2027. " +
+      "Published dates differ; verify current Microsoft and tenant notices. Custom controls do not satisfy the standard Require MFA grant.",
     detect: (policy) => {
-      if (!isActivePolicy(policy) || !policyTargetsUsers(policy)) return null;
-      const factors = policy.grantControls?.customAuthenticationFactors ?? [];
-      if (!factors.some((factor) => factor.trim().length > 0)) return null;
+      const factors = (policy.grantControls?.customAuthenticationFactors ?? [])
+        .map((factor) => factor.trim()).filter(Boolean);
+      if (!factors.length) return null;
+      const state = policy.state === "enabled" ? "enabled" :
+        policy.state === "enabledForReportingButNotEnforced" ? "report-only" : "disabled";
       return {
-        detail: `Policy "${policy.displayName}" uses legacy custom authentication factors. ` +
-          "Inventory these policies and migrate deliberately to External MFA with the standard Require MFA grant. " +
-          "Provider configuration, consent, registration and migration completion are not collected; " +
-          "the presence of a custom control alone does not prove a recorded sign-in block.",
+        detail: `This ${state} policy references deprecated custom authentication factors: ${factors.join(", ")}. ` +
+          "These are collected IDs, not verified provider names or proof of enforcement. " +
+          "Provider configuration, consent, registration and migration completion are not collected.",
       };
     },
     severity: "info",
     docUrl: "https://learn.microsoft.com/en-us/entra/identity/conditional-access/how-to-migrate-custom-controls-external-mfa",
     remediation:
-      "Configure and consent the external MFA provider, register a test group, and test a separate Require MFA policy. " +
-      "Avoid overlapping custom-control and MFA test groups, which can cause duplicate provider challenges. " +
-      "Preserve existing protection until the replacement is validated.",
+      "Inventory the referenced controls and confirm the policy state and subject. For supported human-user policies, " +
+      "evaluate External MFA with a separate Require MFA policy and a test group; avoid overlapping test groups. " +
+      "For non-human or uncertain scope, verify supported controls before choosing a replacement. " +
+      "Preserve existing protection until the replacement is validated; do not enable a disabled policy to test it.",
   },
   {
     id: "sms-voice-retirement-strength-review",
