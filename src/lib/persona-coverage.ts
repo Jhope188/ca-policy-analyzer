@@ -154,13 +154,7 @@ function hasGrantCompliantDevice(p: ConditionalAccessPolicy): boolean {
 }
 
 function hasSignInRisk(p: ConditionalAccessPolicy): boolean {
-  // Standard sign-in risk levels (all user types)
-  if ((p.conditions.signInRiskLevels?.length ?? 0) > 0) return true;
-  // Agent identity risk (Graph API preview field - agentIdRiskLevels is a
-  // string like "high" rather than an array, set alongside
-  // clientApplications.includeAgentIdServicePrincipals for agent CA policies).
-  if (p.conditions.agentIdRiskLevels) return true;
-  return false;
+  return (p.conditions.signInRiskLevels?.length ?? 0) > 0;
 }
 
 function hasUserRisk(p: ConditionalAccessPolicy): boolean {

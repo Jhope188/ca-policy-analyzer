@@ -109,8 +109,9 @@ from macOS; Windows instructions follow documented schemas and `cmd /c`.
 
 1. Update the shared engine, evidence-based tests, Microsoft sources and docs.
 2. Version application/engine and MCP independently: the repository uses
-   engine 2.3.0; published MCP 1.3.4 bundles engine 2.3.0. Website deployment
-   and npm publication are separate steps.
+   working-tree engine 2.3.1; the published MCP 1.3.4 still bundles engine
+   2.3.0, while the local 1.3.5 candidate bundles engine 2.3.1. Website
+   deployment and npm publication are separate steps.
    For the engine, use the middle component for new policy guidance/major policy
    changes and the final component for minor adjustments. MCP versions follow
    tool/input/output compatibility. Knowledge snapshots are tied to the MCP

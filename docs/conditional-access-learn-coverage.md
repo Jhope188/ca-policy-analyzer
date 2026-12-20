@@ -272,7 +272,11 @@ collection can fail; a successful live read returning no SKUs is distinct.
   agent identities support Agent Risk and Block. Agent-user accounts are a
   distinct scope with different supported controls and execution-environment
   signals; All users does not include them. Do not generalize identity-only
-  restrictions to agent-user accounts.
+  restrictions to agent-user accounts. Agent risk is a condition, not an
+  assignment: agent-identity analysis requires a recognized selector from
+  `clientApplications.includeAgentIdServicePrincipals` or
+  `agentIdServicePrincipalFilter`. If the selector is absent, subject scope is
+  informational/unknown rather than inferred from `agentIdRiskLevels`.
 - [Grant controls](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-grant):
   supported grant combinations and identity-verification boundaries.
 - [Policy plans](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-policy-plans):

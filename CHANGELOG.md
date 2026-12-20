@@ -12,6 +12,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Open affected policies directly from Findings and MS Learn without changing analysis results.
 - Use the new Policy Analyzer graphic on the PowerPoint cover.
 
+### Fixed
+- Require explicit agent-identity selectors for agent-specific classification;
+  agent risk alone no longer implies an agent identity or assistive-agent scope.
+- Correct high-risk and approved-agent policy drafts, add scope-verification
+  findings, and keep agent risk out of human sign-in-risk coverage.
+- Include agent selectors, agent risk/context and target resources in policy-plan
+  structural conflict matching.
+
 ## [Engine 2.3.0 / MCP 1.3.4] - 2026-12-17
 
 - Grade missing service principals by sign-in evidence and export their details to Excel.

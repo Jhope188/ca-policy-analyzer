@@ -29,18 +29,18 @@ Relative source links use this document's docs/ location. Embedded sources make 
 
 ## Source manifest
 
-**34 transitive first-party modules**, **48 documented rules**, **23 CIS/supplementary controls**, **54 policy templates**.
+**34 transitive first-party modules**, **50 documented rules**, **23 CIS/supplementary controls**, **54 policy templates**.
 
 | Path | UTF-8 bytes | SHA-256 |
 | --- | ---: | --- |
 | [docs/conditional-access-five-year-audit.md](../docs/conditional-access-five-year-audit.md) | 10507 | `3e94632aeb98ccf88d558de7d2646560ee64b74f9a239da4cacdba1c4a93987d` |
 | [docs/conditional-access-history-source.md](../docs/conditional-access-history-source.md) | 51155 | `1165b99cacdab5c9de2307fd7e1a7f592b852cb7ddd5f8320e73165382421f83` |
-| [docs/conditional-access-learn-coverage.md](../docs/conditional-access-learn-coverage.md) | 44074 | `054517d20dec97377a3ada8f14b180563604702e6fb0fe41ca64fb8b31825437` |
+| [docs/conditional-access-learn-coverage.md](../docs/conditional-access-learn-coverage.md) | 44390 | `e7c43e4f0f566d6b72d6a13168946e5f9fe04c68da67e0ff5a89ebee5d9328bd` |
 | [docs/conditional-access-terms-of-use-source.md](../docs/conditional-access-terms-of-use-source.md) | 12233 | `625ad0156ac8aa022b939341b48d487daf390ea976d5e9dba511496c0e4502f5` |
 | [docs/conditional-access-terms-of-use.md](../docs/conditional-access-terms-of-use.md) | 9482 | `f93088ef3b51c8a7d0cc9b14bc26f68b4afbce2172e3b08c731014e10b8e1acb` |
 | [docs/conditional-access-timeline-source.md](../docs/conditional-access-timeline-source.md) | 10136 | `09a8ebc6cc19185fbc63b1c6d4e65f67a5ebb79fe9c7c8601d3d800b096e6e70` |
 | [docs/conditional-access-timeline.md](../docs/conditional-access-timeline.md) | 2705 | `3bfa319e28724b32981ef9e853bd998cc07aaaa48a119055f1e4d68e07e99517` |
-| [package.json](../package.json) | 1802 | `423a083b6506692f77d44fb6675b10bd0b6745bdc784825fd993708f5b017778` |
+| [package.json](../package.json) | 1802 | `a00ba935787d062db7c82116511303bb0d08ea8b07eeff1aa2aab787ff4908ef` |
 | [scripts/export-analyzer-engine.ts](../scripts/export-analyzer-engine.ts) | 13483 | `4e5da2b4065ce12e16ed2e6747b260dbdea45ca7a8f475968576c03f8ef207b1` |
 | [src/data/app-descriptions.ts](../src/data/app-descriptions.ts) | 19204 | `9b2e8fe15d07aa4998d860f290e99692df6c3904f2e71b06a003bb8bf242a622` |
 | [src/data/ca-bypass-database.ts](../src/data/ca-bypass-database.ts) | 20419 | `b465a0d907a2edad5635915820dab96d669554246f56616662821ba14b75e5e0` |
@@ -49,11 +49,11 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [src/data/conditional-access-history.ts](../src/data/conditional-access-history.ts) | 2000 | `e3ef99802fb049d2e791a5908818d2c22c0cfc0ac8d58940697dd222902a9776` |
 | [src/data/first-party-apps.ts](../src/data/first-party-apps.ts) | 6919 | `dfdb060790aab0c54359df39b40e3c1a845150e0fb06fcfb1ebf79d4c6e330fb` |
 | [src/data/foci-families.ts](../src/data/foci-families.ts) | 13378 | `ba5ab58d3765984cc39dea9a4e43f524d3ee2079807d3f31ea8cf1023784cdd7` |
-| [src/data/known-exclusions.ts](../src/data/known-exclusions.ts) | 106635 | `b45bcde7b81fa4b75126f3332764088f33591c9f5a7b3d3f673cd3cc87930cf2` |
+| [src/data/known-exclusions.ts](../src/data/known-exclusions.ts) | 109789 | `b99406f805609d245c5624fb261d1aca3e608dac0cd326347227bcad954929b3` |
 | [src/data/microsoft-managed-policies.ts](../src/data/microsoft-managed-policies.ts) | 2967 | `cae94ce7ff96455a9cb232f1695d9642045a3d5f54730ee0ad8af229a046b717` |
-| [src/data/policy-templates.ts](../src/data/policy-templates.ts) | 105057 | `ec5271f3f0b7c80d51617d3567a1340fe0f51d0e11b519d1563bc24d4d50d9f9` |
+| [src/data/policy-templates.ts](../src/data/policy-templates.ts) | 107086 | `4d40ffb69e33f7f1b32a2c31f0d60678c561f9e756715f31e1e81dc424c54731` |
 | [src/lib/analysis-export.ts](../src/lib/analysis-export.ts) | 1310 | `2a64cadefb70428d0885db905c2354435e0c4923f85b7914551020cbd0239d81` |
-| [src/lib/analyzer.ts](../src/lib/analyzer.ts) | 206777 | `7fad32eea66a7c9e63357bd262c760de651479fe2821c0176bf33b9b06880551` |
+| [src/lib/analyzer.ts](../src/lib/analyzer.ts) | 207035 | `3788a8edda348e4e10bf5e046a93f77b6572962c21f4a5647b1d6e952e76abfc` |
 | [src/lib/baseline-gap.ts](../src/lib/baseline-gap.ts) | 11179 | `72505885fbdb02496a6fcb82344bbfaa0285f9217051977eee7dcfde05f9c7f4` |
 | [src/lib/condition-labels.ts](../src/lib/condition-labels.ts) | 2865 | `00fc69f66b8077c31d76199eb1cb4c5415c14b9951ef51df7b0a1f938a625f9e` |
 | [src/lib/deployment-plan.ts](../src/lib/deployment-plan.ts) | 18147 | `fa9338ff0bd199c5dcb14e78d5f7ca285768d893d88d8a29e18ba38551d1ab48` |
@@ -61,19 +61,19 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [src/lib/location-analyzer.ts](../src/lib/location-analyzer.ts) | 19214 | `8b6535f050d45347a47dd25aa1a405ea5558185b44bbd14c7293165276ef1bc2` |
 | [src/lib/msal-config.ts](../src/lib/msal-config.ts) | 3712 | `4f5006e0ab419514d25b8ec124d3e54ad6cd71653098f7a8278bcb832a031b04` |
 | [src/lib/offline-import.ts](../src/lib/offline-import.ts) | 26135 | `f1f706d8aa7f34464eaf52fdd6456f11d056f16e693f7be80a56007ec91109ed` |
-| [src/lib/persona-coverage.ts](../src/lib/persona-coverage.ts) | 17145 | `a903c35c3cb5f64d3597838c9ac5b79bae22ca85f6af7ee6f523a565a16d0849` |
+| [src/lib/persona-coverage.ts](../src/lib/persona-coverage.ts) | 16802 | `1fd524264041c3a72aa6caa1de3988db18bbca90cb819adce35185da5dae5424` |
 | [src/lib/personas.ts](../src/lib/personas.ts) | 14100 | `2a4731bc55cfc72b73d2af74ee64b0421eca7271b4babc38880213d9d76a2a09` |
 | [src/lib/phishing-resistant.ts](../src/lib/phishing-resistant.ts) | 2355 | `c9f6dc2ed28f99106813f39b58c0d98edd0f911a4a88b167f33d67eea78450a9` |
-| [src/lib/policy-app-impact.ts](../src/lib/policy-app-impact.ts) | 13070 | `fddfd7ae4baa8176406c71316a691bf001aedc1e6848087e1a2cd5fc1dfe0f77` |
-| [src/lib/policy-plan-conflict-detector.ts](../src/lib/policy-plan-conflict-detector.ts) | 18427 | `593a5ce2c3e91f86b0cf4bfefe72f727a7a349193b93ece19243cea5fc2a2c1d` |
-| [src/lib/policy-plan-migration-recommender.ts](../src/lib/policy-plan-migration-recommender.ts) | 55775 | `c33a16de93139771b5bfffda8395ba267e7d67845532495463b311c352b23189` |
+| [src/lib/policy-app-impact.ts](../src/lib/policy-app-impact.ts) | 13061 | `285909b2084642e683a09d26b517b57039508ce0b0198b240d2d2f3ca84c32e3` |
+| [src/lib/policy-plan-conflict-detector.ts](../src/lib/policy-plan-conflict-detector.ts) | 20122 | `0747caa7f6e722aced1202ae7a50eeb73042973c2f43c6653ad6f87004f71fba` |
+| [src/lib/policy-plan-migration-recommender.ts](../src/lib/policy-plan-migration-recommender.ts) | 55712 | `acf98d417d8175db3ba65560a8831bc7e2c1a1f08a81f25e519d189f488dfa62` |
 | [src/lib/policy-plan-naming.ts](../src/lib/policy-plan-naming.ts) | 3309 | `ea18efd0989ad91ceed502246ceca36ea542358cfdac3a74d4f3c1aaeffa77cb` |
 | [src/lib/policy-plan-visualizer.ts](../src/lib/policy-plan-visualizer.ts) | 13198 | `8e31b8d9df388fe65382e50a70fa76b57b3a358402414418c4275ed6e8568bae` |
-| [src/lib/policy-scope.ts](../src/lib/policy-scope.ts) | 1115 | `0f33dc7dbae7632c4ef722105b99b22e668a935aa332e6c3ad4e49e227f7de50` |
+| [src/lib/policy-scope.ts](../src/lib/policy-scope.ts) | 1062 | `28b943b6a7809f811428192e5b4ade592da857683e5cf4598ff19117b06ee915` |
 | [src/lib/role-names.ts](../src/lib/role-names.ts) | 5813 | `3eb5ce4ecc460e8d192d1a7eb771cbe22008a2b1af5598316361c20103248ab1` |
 | [src/lib/run-steps.ts](../src/lib/run-steps.ts) | 1839 | `1db8f0de63c32863036a8697cfc2e2682cf1390695d84ab625802aea01e1d160` |
 | [src/lib/signin-app-gap.ts](../src/lib/signin-app-gap.ts) | 28221 | `f0a52f6df7fc04834133c5e68834e86c7295f73c7dc3e75afef76e8cb2a54dba` |
-| [src/lib/template-matcher.ts](../src/lib/template-matcher.ts) | 25372 | `c4ec6376e8a9c113ef46fdcb2c2180bb62b240e8accb10e4cb7378dcded3e7b8` |
+| [src/lib/template-matcher.ts](../src/lib/template-matcher.ts) | 25969 | `dbd1b370024d7b5e2252d13d39b95bda1c3d2cc6fb42349747af87421aa9ed0a` |
 | [src/lib/user-actions.ts](../src/lib/user-actions.ts) | 609 | `b86ab535eaeb7ba59fbb9fb0faf7f6f99ee8c8d1ca5d75b8306bcabca7c285dd` |
 | [src/lib/zero-trust-scorecard.ts](../src/lib/zero-trust-scorecard.ts) | 19368 | `d5dbd2467ef2d94dfb49554161840930af9669578cbbcb0f9a02c60e8700ec0b` |
 | [tsconfig.json](../tsconfig.json) | 670 | `5c51df4c59f4510d8c7dadf07a5c32132228826a3b331da5e286207b4df7ef9c` |
@@ -198,6 +198,24 @@ These are live `DOCUMENTED_EXCLUSIONS` metadata. Detection bodies and core non-c
 - **Requirement:** Assistive agents use a human user's delegated identity. Agent-context values and effective coverage require verification.
 - **Source:** https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-assistive-agents
 - **Remediation:** Confirm the assistive-agent setting and intended human users and resources in Entra. Microsoft's example blocks high agent risk; test in report-only, verify Agent 365/P1 and risk-based P2 prerequisites, and retain user policies. For local Windows agents, verify Agent ID, process association and WAM. Device-code and browser SSO lack agent context; blocking device code is separate and does not resolve browser SSO.
+
+### agent-risk-subject-unverified
+
+- **Title:** Agent risk: Policy subject or scope needs verification
+- **Severity:** info
+- **Applies when:** An active policy has an agent-risk condition but no recognized agent-identity assignment
+- **Requirement:** Agent risk is a condition, not proof that the policy targets an agent identity or supported assistive-agent flow.
+- **Source:** https://learn.microsoft.com/en-us/entra/identity/conditional-access/agent-id
+- **Remediation:** Verify the policy's identity assignment and assistive-agent protection setting in Entra and inspect a current beta export. Do not classify agent risk as an agent-identity assignment or claim assistive-agent coverage from the risk field alone.
+
+### agent-identity-user-assignment-review
+
+- **Title:** Agent identity policy: Review user assignment fields
+- **Severity:** info
+- **Applies when:** An active agent-identity policy also contains user assignment or exclusion fields
+- **Requirement:** Agent identity and agent-user access patterns need explicit, separate targeting; human user fields are not a substitute for agent-user targeting.
+- **Source:** https://learn.microsoft.com/en-us/entra/identity/conditional-access/howto-target-agent-identities
+- **Remediation:** Review the policy's serialized assignment in Entra. For an agent-identity-only policy, use the agent assignment and remove unintended user fields; create a separate agent-user policy when the token subject is an agent user.
 
 ### agent365-license-missing
 
@@ -1023,7 +1041,11 @@ collection can fail; a successful live read returning no SKUs is distinct.
   agent identities support Agent Risk and Block. Agent-user accounts are a
   distinct scope with different supported controls and execution-environment
   signals; All users does not include them. Do not generalize identity-only
-  restrictions to agent-user accounts.
+  restrictions to agent-user accounts. Agent risk is a condition, not an
+  assignment: agent-identity analysis requires a recognized selector from
+  `clientApplications.includeAgentIdServicePrincipals` or
+  `agentIdServicePrincipalFilter`. If the selector is absent, subject scope is
+  informational/unknown rather than inferred from `agentIdRiskLevels`.
 - [Grant controls](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-grant):
   supported grant combinations and identity-verification boundaries.
 - [Policy plans](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-policy-plans):
@@ -5416,6 +5438,18 @@ function targetsAllUsers(policy: ConditionalAccessPolicy): boolean {
   return policy.conditions.users.includeUsers.includes("All");
 }
 
+function hasExplicitUserAssignment(policy: ConditionalAccessPolicy): boolean {
+  const users = policy.conditions.users;
+  return users.includeUsers.some((id) => id.trim().toLowerCase() !== "none") ||
+    users.excludeUsers.length > 0 ||
+    users.includeGroups.length > 0 ||
+    users.excludeGroups.length > 0 ||
+    users.includeRoles.length > 0 ||
+    users.excludeRoles.length > 0 ||
+    users.includeGuestsOrExternalUsers !== undefined ||
+    users.excludeGuestsOrExternalUsers !== undefined;
+}
+
 function targetsAllApps(policy: ConditionalAccessPolicy): boolean {
   return policy.conditions.applications.includeApplications.includes("All");
 }
@@ -5651,6 +5685,47 @@ export const DOCUMENTED_EXCLUSIONS: DocumentedExclusion[] = [
       "test in report-only, verify Agent 365/P1 and risk-based P2 prerequisites, and retain user policies. " +
       "For local Windows agents, verify Agent ID, process association and WAM. Device-code and browser SSO lack agent context; " +
       "blocking device code is separate and does not resolve browser SSO.",
+  },
+  {
+    id: "agent-risk-subject-unverified",
+    title: "Agent risk: Policy subject or scope needs verification",
+    appliesWhen: "An active policy has an agent-risk condition but no recognized agent-identity assignment",
+    requirement: "Agent risk is a condition, not proof that the policy targets an agent identity or supported assistive-agent flow.",
+    detect: (policy) => {
+      if (!isActivePolicy(policy) || !policy.conditions.agentIdRiskLevels ||
+          targetsAgentIdentities(policy) || (hasAgentContext(policy) && policyTargetsUsers(policy))) return null;
+      return {
+        detail:
+          `This policy has agent risk set to ${policy.conditions.agentIdRiskLevels}, but the export has no recognized ` +
+          "agent-identity assignment. The policy may be user-scoped, or its agent assignment/context may be missing from " +
+          "the export. Agent risk alone does not establish agent-identity coverage or assistive-agent filtering.",
+      };
+    },
+    severity: "info",
+    docUrl: "https://learn.microsoft.com/en-us/entra/identity/conditional-access/agent-id",
+    remediation:
+      "Verify the policy's identity assignment and assistive-agent protection setting in Entra and inspect a current beta export. " +
+      "Do not classify agent risk as an agent-identity assignment or claim assistive-agent coverage from the risk field alone.",
+  },
+  {
+    id: "agent-identity-user-assignment-review",
+    title: "Agent identity policy: Review user assignment fields",
+    appliesWhen: "An active agent-identity policy also contains user assignment or exclusion fields",
+    requirement: "Agent identity and agent-user access patterns need explicit, separate targeting; human user fields are not a substitute for agent-user targeting.",
+    detect: (policy) => {
+      if (!isActivePolicy(policy) || !targetsAgentIdentities(policy) || !hasExplicitUserAssignment(policy)) return null;
+      return {
+        detail:
+          "The policy has an explicit agent-identity selector and non-empty user assignment or exclusion fields. " +
+          "This does not prove a human-access leak, but the effective subject is ambiguous from this export; All users " +
+          "does not cover agent-user accounts.",
+      };
+    },
+    severity: "info",
+    docUrl: "https://learn.microsoft.com/en-us/entra/identity/conditional-access/howto-target-agent-identities",
+    remediation:
+      "Review the policy's serialized assignment in Entra. For an agent-identity-only policy, use the agent assignment " +
+      "and remove unintended user fields; create a separate agent-user policy when the token subject is an agent user.",
   },
   {
     id: "agent365-license-missing",
@@ -7297,6 +7372,10 @@ export interface TemplateFingerprint {
   agentIdRiskLevels?: string[];
   /** Policy targets agent identities via clientApplications.includeAgentIdServicePrincipals */
   targetsAgentIdentities?: boolean;
+  /** The template requires the All agent identities target, not a selected subset. */
+  targetsAllAgentIdentities?: boolean;
+  /** Requires an agent-identity filter that excludes approved identities. */
+  requiresAgentApprovalFilter?: boolean;
   /** Location-based (uses named locations) */
   usesLocationCondition?: boolean;
   /** Targets guests/external users */
@@ -7325,6 +7404,13 @@ export interface DeploymentPolicy {
       includeUserActions: string[];
     };
     clientAppTypes: string[];
+    clientApplications?: {
+      includeServicePrincipals?: string[];
+      excludeServicePrincipals?: string[];
+      includeAgentIdServicePrincipals?: string[];
+      excludeAgentIdServicePrincipals?: string[];
+      agentIdServicePrincipalFilter?: { mode: "include" | "exclude"; rule: string };
+    };
     platforms?: {
       includePlatforms: string[];
       excludePlatforms: string[];
@@ -9066,16 +9152,21 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
     category: "agent",
     controlType: "BLOCK",
     priority: "optional",
-    summary: "Block high-risk AI agents and service principals",
+    summary: "Block high-risk agent identities",
     rationale:
       "As organizations adopt AI agents, controlling their access is critical. Block agents flagged as high-risk by Identity Protection. " +
-      "Microsoft now supports Conditional Access for Agent Identities (Preview) with agent risk conditions and scoping by agent blueprints or custom security attributes. " +
+      "The policy explicitly targets all agent identities; an agent-risk condition alone does not establish agent targeting. " +
+      "Risk-based Conditional Access requires Agent 365 plus Entra ID P2 or Microsoft 365 E5, or Microsoft 365 E7. " +
       "See: https://learn.microsoft.com/entra/identity/conditional-access/agent-id",
-    licenseRequirement: "entraIdP2",
+    licenseRequirement: "agent365",
+    prerequisites:
+      "Agent-risk Conditional Access additionally requires Agent 365 plus Entra ID P2 or Microsoft 365 E5, or Microsoft 365 E7. " +
+      "Review Report-only results before enforcement.",
     fingerprint: {
       includeApps: ["All"],
       grantControls: ["block"],
       targetsAgentIdentities: true,
+      targetsAllAgentIdentities: true,
       agentIdRiskLevels: ["high"],
     },
     deploymentJson: {
@@ -9096,6 +9187,12 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
           excludeApplications: [],
           includeUserActions: [],
         },
+        clientApplications: {
+          includeServicePrincipals: [],
+          excludeServicePrincipals: [],
+          includeAgentIdServicePrincipals: ["All"],
+          excludeAgentIdServicePrincipals: [],
+        },
         clientAppTypes: ["all"],
         agentIdRiskLevels: "high",
       },
@@ -9113,20 +9210,27 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
     priority: "recommended",
     summary: "Block agent identities that are not explicitly approved via security attributes",
     rationale:
-      "Enforces an allowlist model for agent identities. Only agents with the SecurityAttribute AgentApproved=true are permitted to authenticate. " +
-      "Blocks rogue, misconfigured, or unapproved agents from accessing resources. " +
+      "Uses a default-deny allow-list: include all agent identities, then exclude only identities matching an approved custom security attribute. " +
+      "Unlabeled agents remain in the block scope. Review the attribute schema and filter behavior before enforcement. " +
       "Leverage the enhanced object picker in Conditional Access to scope by agent blueprints and individual agent identities. " +
-      "See: https://learn.microsoft.com/entra/identity/conditional-access/policy-agent-block-high-risk",
+      "See: https://learn.microsoft.com/entra/identity/conditional-access/policy-autonomous-agents",
+    prerequisites:
+      "Create the AgentAttributes_AgentApprovalStatus custom security attribute as a String collection with predefined values. " +
+      "Replace PLACEHOLDER_APPROVED_AGENT_STATUS with an approved value and verify that untagged agents remain in scope. " +
+      "Test in Report-only; attribute permissions and effective assignment are not verified here.",
     fingerprint: {
       includeApps: ["All"],
       grantControls: ["block"],
+      targetsAgentIdentities: true,
+      targetsAllAgentIdentities: true,
+      requiresAgentApprovalFilter: true,
     },
     deploymentJson: {
       displayName: "YOURORG - AGENT - BLOCK - NonTrustedAgents",
       state: "disabled",
       conditions: {
         users: {
-          includeUsers: ["All"],
+          includeUsers: ["None"],
           excludeUsers: [],
           includeGroups: [],
           excludeGroups: [],
@@ -9137,6 +9241,16 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
           includeApplications: ["All"],
           excludeApplications: [],
           includeUserActions: [],
+        },
+        clientApplications: {
+          includeServicePrincipals: [],
+          excludeServicePrincipals: [],
+          includeAgentIdServicePrincipals: ["All"],
+          excludeAgentIdServicePrincipals: [],
+          agentIdServicePrincipalFilter: {
+            mode: "exclude",
+            rule: 'CustomSecurityAttribute.AgentAttributes_AgentApprovalStatus -contains "PLACEHOLDER_APPROVED_AGENT_STATUS"',
+          },
         },
         clientAppTypes: ["all"],
       },
@@ -10364,8 +10478,13 @@ export function analyzeAllPolicies(context: TenantContext): AnalysisResult {
 
   // Tenant-wide checks
   findings.push(...checkTenantWideGaps(context));
-  if ((context.licenses.hasAgent365 === true || context.policies.some((p) => Boolean(p.conditions.agentIdRiskLevels))) &&
-      !context.policies.some((p) => p.state !== "disabled" && hasAgentContext(p))) {
+  const hasAssistiveUserRiskPolicy = context.policies.some((policy) =>
+    policy.state !== "disabled" && policyTargetsUsers(policy) && Boolean(policy.conditions.agentIdRiskLevels)
+  );
+  const hasUserScopedAssistivePolicy = context.policies.some((policy) =>
+    policy.state !== "disabled" && policyTargetsUsers(policy) && hasAgentContext(policy)
+  );
+  if ((context.licenses.hasAgent365 === true || hasAssistiveUserRiskPolicy) && !hasUserScopedAssistivePolicy) {
     findings.push({
       id: nextFindingId(),
       policyId: "tenant-wide",
@@ -18346,13 +18465,7 @@ function hasGrantCompliantDevice(p: ConditionalAccessPolicy): boolean {
 }
 
 function hasSignInRisk(p: ConditionalAccessPolicy): boolean {
-  // Standard sign-in risk levels (all user types)
-  if ((p.conditions.signInRiskLevels?.length ?? 0) > 0) return true;
-  // Agent identity risk (Graph API preview field - agentIdRiskLevels is a
-  // string like "high" rather than an array, set alongside
-  // clientApplications.includeAgentIdServicePrincipals for agent CA policies).
-  if (p.conditions.agentIdRiskLevels) return true;
-  return false;
+  return (p.conditions.signInRiskLevels?.length ?? 0) > 0;
 }
 
 function hasUserRisk(p: ConditionalAccessPolicy): boolean {
@@ -19279,7 +19392,7 @@ function collectGates(
     gates.push(`Insider risk must be: ${c.insiderRiskLevels}`);
   }
   if (c.agentIdRiskLevels) {
-    gates.push(`Agent identity risk must be: ${c.agentIdRiskLevels}`);
+    gates.push(`Agent risk must be: ${c.agentIdRiskLevels}`);
   }
   if (c.agentContext && (c.agentContext.includeAgentContexts.length || c.agentContext.excludeAgentContexts.length)) {
     gates.push("Agent context condition is configured; applicability to this sign-in is unverified");
@@ -19652,14 +19765,42 @@ function canonicalSet(values: string[] | undefined, defaultAll = false): string 
   return defaultAll && (normalized.length === 0 || normalized.includes("all")) ? "all" : normalized.join(",");
 }
 
+function filterKey(filter: { mode: string; rule: string } | undefined): string {
+  return filter ? `${filter.mode.toLowerCase()}:${filter.rule.trim().toLowerCase()}` : "";
+}
+
+function agentRiskKey(levels: string | undefined): string {
+  return canonicalSet(levels?.split(","));
+}
+
+function clientApplicationsKey(conditions: ConditionalAccessConditionSet["clientApplications"]): string {
+  if (!conditions) return "";
+  return [
+    canonicalSet(conditions.includeServicePrincipals),
+    canonicalSet(conditions.excludeServicePrincipals),
+    filterKey(conditions.servicePrincipalFilter),
+    canonicalSet(conditions.includeAgentIdServicePrincipals),
+    canonicalSet(conditions.excludeAgentIdServicePrincipals),
+    filterKey(conditions.agentIdServicePrincipalFilter),
+  ].join("|");
+}
+
 function definingConditionsMatch(rule: ConditionalAccessConditionSet, policy: ConditionalAccessPolicy["conditions"]): boolean {
   return canonicalSet(rule.clientAppTypes, true) === canonicalSet(policy.clientAppTypes, true) &&
     authFlowsKey(rule.authenticationFlows) === authFlowsKey(policy.authenticationFlows) &&
     canonicalSet(rule.platforms?.includePlatforms, true) === canonicalSet(policy.platforms?.includePlatforms, true) &&
     canonicalSet(rule.platforms?.excludePlatforms) === canonicalSet(policy.platforms?.excludePlatforms) &&
+    canonicalSet(rule.applications?.includeApplications, true) === canonicalSet(policy.applications.includeApplications, true) &&
+    canonicalSet(rule.applications?.excludeApplications) === canonicalSet(policy.applications.excludeApplications) &&
+    canonicalSet(rule.applications?.includeUserActions) === canonicalSet(policy.applications.includeUserActions) &&
+    filterKey(rule.applications?.applicationFilter) === filterKey(policy.applications.applicationFilter) &&
     canonicalSet(rule.userRiskLevels) === canonicalSet(policy.userRiskLevels) &&
     canonicalSet(rule.signInRiskLevels) === canonicalSet(policy.signInRiskLevels) &&
-    canonicalSet(rule.servicePrincipalRiskLevels) === canonicalSet(policy.servicePrincipalRiskLevels);
+    canonicalSet(rule.servicePrincipalRiskLevels) === canonicalSet(policy.servicePrincipalRiskLevels) &&
+    agentRiskKey(rule.agentIdRiskLevels) === agentRiskKey(policy.agentIdRiskLevels) &&
+    canonicalSet(rule.agentContext?.includeAgentContexts) === canonicalSet(policy.agentContext?.includeAgentContexts) &&
+    canonicalSet(rule.agentContext?.excludeAgentContexts) === canonicalSet(policy.agentContext?.excludeAgentContexts) &&
+    clientApplicationsKey(rule.clientApplications) === clientApplicationsKey(policy.clientApplications);
 }
 
 function jaccard(a: Set<string>, b: Set<string>): number {
@@ -19971,6 +20112,7 @@ import {
 import { Persona, PERSONA_META, PERSONA_ORDER, detectPersona } from "./personas";
 import { isMicrosoftManagedPolicy } from "@/data/microsoft-managed-policies";
 import { ALL_INTERNET_GSA_APP_ID } from "@/data/first-party-apps";
+import { hasAgentContext, targetsAgentIdentities } from "./policy-scope";
 import { detectTenantPrefix, buildPlanName, toTierToken } from "./policy-plan-naming";
 import { DECOMMISSION_DOC_URL, detectPlanRulePolicyConflicts, type PlanRulePolicyConflict } from "./policy-plan-conflict-detector";
 import type { GuidResolverMaps } from "./role-names";
@@ -20016,20 +20158,18 @@ function includesAll(values: string[] | undefined): boolean {
 }
 
 function isAgentPolicy(policy: ConditionalAccessPolicy): boolean {
-  const c = policy.conditions;
-  return !!c.agentIdRiskLevels ||
-    (c.clientApplications?.includeAgentIdServicePrincipals?.length ?? 0) > 0 ||
-    !!c.clientApplications?.agentIdServicePrincipalFilter ||
-    /(?:^|[^a-z0-9])(?:(?:ai|copilot)[\s_-]*)?agents?(?:[\s_-]*(?:id|identit(?:y|ies)|users?|risk|principals?))?(?=$|[^a-z0-9])/i.test(policy.displayName);
+  return targetsAgentIdentities(policy);
 }
 
 function isWorkloadPolicy(policy: ConditionalAccessPolicy): boolean {
   const c = policy.conditions;
+  const mentionsAgent = /(?:^|[^a-z0-9])(?:ai[\s_-]*)?agents?(?=$|[^a-z0-9])/i.test(policy.displayName);
   return (c.servicePrincipalRiskLevels?.length ?? 0) > 0 ||
     (c.clientApplications?.includeServicePrincipals?.length ?? 0) > 0 ||
     !!c.clientApplications?.servicePrincipalFilter ||
     /(?:^|[^a-z0-9])workloads?(?:$|[^a-z0-9])/i.test(policy.displayName) ||
-    (detectPersona(policy.displayName) === "workloadidentities" && !isAgentPolicy(policy));
+    (detectPersona(policy.displayName) === "workloadidentities" &&
+      !isAgentPolicy(policy) && !hasAgentContext(policy) && !mentionsAgent);
 }
 
 function isGsaNetworkPolicy(
@@ -20205,7 +20345,7 @@ export const MIGRATION_ARCHETYPES: MigrationArchetype[] = [
     id: "agent-identities",
     tierToken: "Agents",
     shortLabel: "Agents",
-    rationale: "Policies targeting or explicitly describing agent identities, including agent risk, are grouped separately. Review each identity and resource scope.",
+    rationale: "Policies with explicit agent-identity selectors are grouped separately. Agent risk or policy names alone do not prove agent targeting; review each identity and resource scope.",
     matches: isAgentPolicy,
   },
   {
@@ -21489,12 +21629,10 @@ export function hasAgentContext(policy: ConditionalAccessPolicy): boolean {
 }
 
 export function targetsAgentIdentities(policy: ConditionalAccessPolicy): boolean {
-  const conditions = policy.conditions;
-  const clientApplications = conditions.clientApplications;
+  const clientApplications = policy.conditions.clientApplications;
 
   return Boolean(
-    (conditions.agentIdRiskLevels && !hasAgentContext(policy)) ||
-      clientApplications?.includeAgentIdServicePrincipals?.length ||
+    clientApplications?.includeAgentIdServicePrincipals?.some((id) => id.trim() && id.toLowerCase() !== "none") ||
       clientApplications?.agentIdServicePrincipalFilter
   );
 }
@@ -22407,7 +22545,7 @@ import {
  ADMIN_ROLE_IDS,
 } from "@/data/policy-templates";
 import { ROLE_NAME_MAP } from "@/lib/role-names";
-import { hasAgentContext } from "@/lib/policy-scope";
+import { hasAgentContext, targetsAgentIdentities } from "@/lib/policy-scope";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -22453,6 +22591,13 @@ function scorePolicyMatch(
  policy: ConditionalAccessPolicy,
  fingerprint: TemplateFingerprint
 ): { score: number; differences: string[] } {
+ if (fingerprint.targetsAgentIdentities && !targetsAgentIdentities(policy)) {
+  return {
+   score: 0,
+   differences: ["Agents: template requires an explicit agent-identity assignment"],
+  };
+ }
+
  let totalWeight = 0;
  let matchedWeight = 0;
  const differences: string[] = [];
@@ -22574,20 +22719,27 @@ function scorePolicyMatch(
  // ── Agent identity targeting (weight: 15) ─────────────────────────
  if (fingerprint.targetsAgentIdentities) {
  totalWeight += 15;
- const clientApps = (policy.conditions as Record<string, unknown>).clientApplications as
- | { includeAgentIdServicePrincipals?: string[] }
- | null | undefined;
- const agentPrincipals = clientApps?.includeAgentIdServicePrincipals ?? [];
- const agentsBlock = (policy.conditions as Record<string, unknown>).agents as
- | { includeAgentUsers?: string[] }
- | null | undefined;
- const agentUsers = agentsBlock?.includeAgentUsers ?? [];
- if (agentPrincipals.length > 0 || agentUsers.length > 0) {
+ const clientApplications = policy.conditions.clientApplications;
+ const agentPrincipals = clientApplications?.includeAgentIdServicePrincipals ?? [];
+ const targetsAllAgents = agentPrincipals.some((id) => id.toLowerCase() === "all");
+ if (targetsAgentIdentities(policy) && (!fingerprint.targetsAllAgentIdentities || targetsAllAgents)) {
  matchedWeight += 15;
  } else {
- differences.push(
- "Principal: template targets agent identities (includeAgentIdServicePrincipals), not found in policy"
- );
+ differences.push(fingerprint.targetsAllAgentIdentities
+ ? "Agents: template targets All agent identities, not found in policy"
+ : "Agents: template requires an explicit agent-identity assignment, not found in policy");
+ }
+ }
+
+ if (fingerprint.requiresAgentApprovalFilter) {
+ totalWeight += 15;
+ const filter = policy.conditions.clientApplications?.agentIdServicePrincipalFilter;
+ if (filter?.mode === "exclude" &&
+   /CustomSecurityAttribute\./i.test(filter.rule) &&
+   /-contains\s+"[^"]+"/i.test(filter.rule)) {
+ matchedWeight += 15;
+ } else {
+ differences.push("Agents: template requires an exclude filter for an approved custom security attribute");
  }
  }
 
@@ -23580,7 +23732,7 @@ export function buildZeroTrustScorecard(
 ```json
 {
   "name": "ca-policy-analyzer",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "private": true,
   "workspaces": [
     "packages/mcp"

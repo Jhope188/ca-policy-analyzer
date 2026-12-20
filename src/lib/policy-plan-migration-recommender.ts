@@ -44,6 +44,7 @@ import {
 import { Persona, PERSONA_META, PERSONA_ORDER, detectPersona } from "./personas";
 import { isMicrosoftManagedPolicy } from "@/data/microsoft-managed-policies";
 import { ALL_INTERNET_GSA_APP_ID } from "@/data/first-party-apps";
+import { hasAgentContext, targetsAgentIdentities } from "./policy-scope";
 import { detectTenantPrefix, buildPlanName, toTierToken } from "./policy-plan-naming";
 import { DECOMMISSION_DOC_URL, detectPlanRulePolicyConflicts, type PlanRulePolicyConflict } from "./policy-plan-conflict-detector";
 import type { GuidResolverMaps } from "./role-names";
@@ -89,20 +90,18 @@ function includesAll(values: string[] | undefined): boolean {
 }
 
 function isAgentPolicy(policy: ConditionalAccessPolicy): boolean {
-  const c = policy.conditions;
-  return !!c.agentIdRiskLevels ||
-    (c.clientApplications?.includeAgentIdServicePrincipals?.length ?? 0) > 0 ||
-    !!c.clientApplications?.agentIdServicePrincipalFilter ||
-    /(?:^|[^a-z0-9])(?:(?:ai|copilot)[\s_-]*)?agents?(?:[\s_-]*(?:id|identit(?:y|ies)|users?|risk|principals?))?(?=$|[^a-z0-9])/i.test(policy.displayName);
+  return targetsAgentIdentities(policy);
 }
 
 function isWorkloadPolicy(policy: ConditionalAccessPolicy): boolean {
   const c = policy.conditions;
+  const mentionsAgent = /(?:^|[^a-z0-9])(?:ai[\s_-]*)?agents?(?=$|[^a-z0-9])/i.test(policy.displayName);
   return (c.servicePrincipalRiskLevels?.length ?? 0) > 0 ||
     (c.clientApplications?.includeServicePrincipals?.length ?? 0) > 0 ||
     !!c.clientApplications?.servicePrincipalFilter ||
     /(?:^|[^a-z0-9])workloads?(?:$|[^a-z0-9])/i.test(policy.displayName) ||
-    (detectPersona(policy.displayName) === "workloadidentities" && !isAgentPolicy(policy));
+    (detectPersona(policy.displayName) === "workloadidentities" &&
+      !isAgentPolicy(policy) && !hasAgentContext(policy) && !mentionsAgent);
 }
 
 function isGsaNetworkPolicy(
@@ -278,7 +277,7 @@ export const MIGRATION_ARCHETYPES: MigrationArchetype[] = [
     id: "agent-identities",
     tierToken: "Agents",
     shortLabel: "Agents",
-    rationale: "Policies targeting or explicitly describing agent identities, including agent risk, are grouped separately. Review each identity and resource scope.",
+    rationale: "Policies with explicit agent-identity selectors are grouped separately. Agent risk or policy names alone do not prove agent targeting; review each identity and resource scope.",
     matches: isAgentPolicy,
   },
   {

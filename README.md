@@ -36,8 +36,9 @@ then select macOS or Windows. No manual package download or global installation:
 }
 ```
 
-This repository uses analyzer engine **2.3.0**. The published MCP **1.3.4**
-bundles the same engine.
+This worktree uses analyzer engine **2.3.1**. The current published MCP
+**1.3.4** bundles engine **2.3.0**; the local MCP **1.3.5** candidate bundles
+engine **2.3.1**. MCP releases are published separately.
 The MCP bundles its engine; it does not fetch the website's latest logic at
 runtime. Restart your MCP client after updating and verify `get_engine_status`.
 Node.js 22+ with npm/npx is required. The MCP runs locally; npm obtains the
@@ -106,6 +107,16 @@ This fixture intentionally includes edge cases that previously caused offline/li
 ## Recent Changes
 
 The latest updates are summarized below. See [CHANGELOG.md](CHANGELOG.md) for the full history.
+
+### Engine 2.3.1 / MCP 1.3.5 candidate - Agent identity scope
+
+- Require explicit agent-identity selectors instead of inferring the policy
+  subject from agent risk or policy names. Keep agent risk separate from user
+  sign-in risk and report ambiguous scope without asserting missing coverage.
+- Correct the high-risk and approved-agent drafts; add an approved-attribute
+  filter and surface user-assignment fields that need review.
+- Include agent selector, risk, agent context, and target-resource differences
+  in policy-plan overlap checks.
 
 ### Engine 2.3.0 / MCP 1.3.4 - Outcome-based reviews
 
@@ -412,7 +423,7 @@ Device-code block reviews inspect included and excluded user groups and flag whe
 For Teams shared-device passwordless migration and device-code policy considerations,
 see the [saved Microsoft guidance and engine review notes](docs/conditional-access-learn-coverage.md#teams-device-code-and-passwordless-resource-accounts).
 
-Assistive-agent reviews preserve beta agent-context selectors and report their values for user-scoped policies. The Graph reference does not yet document their meanings, so the analyzer cannot prove assistive-agent targeting or coverage from them; missing selectors in older exports do not prove the feature is absent. Agent-context policies do not count as general-user template, CIS, or persona coverage until their scope is understood. Confirm the setting in Entra and test supported sign-ins in report-only. Policy Plans, agent registration, local process association, authentication path, per-user licensing, and actual enforcement are not verified by this check.
+Assistive-agent reviews preserve beta agent-context selectors and report their values for user-scoped policies. Agent-risk conditions alone do not establish agent-identity targeting; recognized identity selectors are required for agent-identity checks, while missing or ambiguous scope produces an informational review. Agent-context policies do not count as general-user template, CIS, or persona coverage until their scope is understood. Confirm the setting in Entra and test supported sign-ins in report-only. Policy Plans, agent registration, local process association, authentication path, per-user licensing, and actual enforcement are not verified by this check.
 
 Identity verification checks cover unsupported client-app selections. Policies targeting `urn:user:accountrecovery` receive an onboarding and recovery review, including grant controls, GPS locations, and emergency-access exclusions. The review reports the global All resources recovery exclusion as enabled, disabled, report-only, or unverified when available from Microsoft Graph beta. This exclusion does not exempt policies targeting the user action itself. Review its tenant-wide impact before enabling it.
 
@@ -444,7 +455,7 @@ Plan rules don't yet feed the Findings, Templates, CIS, or scoring logic, and of
 
 Select **Auto**, **By Tier**, or **By Persona** to change the grouping. Expand a draft to inspect its rules and suggested rollout. For a new-plan candidate, **Copy Graph API JSON** copies draft request bodies for review; it does not create a plan.
 
-1. Group agent-identity policies (including agent risk), workload-identity policies (including service-principal risk), and GSA policies in separate plans. Identity signals take precedence when a policy also has GSA signals. GSA candidates require an explicit GSA or compliant-network policy name, a recognized GSA resource target, or a reference to a compliant-network named location. A country or ordinary trusted/IP location, including AllTrusted, does not by itself indicate GSA. Recognizing resource targets depends on their names being available, and name-based matches require review; missing metadata may prevent detection.
+1. Group policies with explicit agent-identity selectors, workload-identity policies (including service-principal risk), and GSA policies in separate plans. An agent-risk condition or policy name alone does not prove agent-identity targeting. Identity signals take precedence when a policy also has GSA signals. GSA candidates require an explicit GSA or compliant-network policy name, a recognized GSA resource target, or a reference to a compliant-network named location. A country or ordinary trusted/IP location, including AllTrusted, does not by itself indicate GSA. Recognizing resource targets depends on their names being available, and name-based matches require review; missing metadata may prevent detection.
 2. Group remaining policies carrying user/sign-in risk conditions or an explicit P2 category together, then keep explicitly named ZTCA policies together.
 3. Group admin-targeted MFA and authentication-strength policies in Admins. Group core all-resource Foundation scenarios separately: general MFA for all users, legacy authentication, authentication-flow blocks and country-named location blocks. Specialized authentication-strength and location scenarios do not become Foundation solely because they target all users and apps. A Foundation name only qualifies when the policy targets all users and all cloud apps.
 4. Use unambiguous exact-name matches in recognized existing plans, then explicit Baseline names, persona naming and structural fallbacks. An existing GSA rule match alone does not classify a policy as GSA. The **By Tier** and **By Persona** modes also keep the identity, GSA, risk, ZTCA and Foundation groups separate from their remaining groups.
@@ -647,6 +658,8 @@ Examples of checks sourced from Microsoft Learn documentation:
 | GSA deployment | Info | Traffic/security profiles, tunnel-compliance recovery, Explicit Forward Proxy and conditional Intune enrollment exclusions |
 | User Actions - Report-only | Info | Report-only does not evaluate User Actions or validate their journeys |
 | Agent 365 licensing | Info/High | Unknown agent licensing remains informational; available inventory flags missing Agent 365 or its Entra P1/P2 prerequisite |
+| Agent risk subject scope | Info | Agent risk without a recognized agent-identity selector is not treated as proof of agent targeting |
+| Agent identity user-assignment fields | Info | Review non-empty user assignment/exclusion fields alongside an explicit agent-identity selector |
 | Surface Hub - MFA | Medium | MFA/compliance policies without Surface Hub exclusion |
 | Teams Rooms - MFA | Medium | MFA/auth strength policies without Teams Rooms exclusion |
 | Teams Rooms - Sign-in frequency | Medium | Sign-in frequency causing periodic sign-outs |

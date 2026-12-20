@@ -111,6 +111,18 @@ function targetsAllUsers(policy: ConditionalAccessPolicy): boolean {
   return policy.conditions.users.includeUsers.includes("All");
 }
 
+function hasExplicitUserAssignment(policy: ConditionalAccessPolicy): boolean {
+  const users = policy.conditions.users;
+  return users.includeUsers.some((id) => id.trim().toLowerCase() !== "none") ||
+    users.excludeUsers.length > 0 ||
+    users.includeGroups.length > 0 ||
+    users.excludeGroups.length > 0 ||
+    users.includeRoles.length > 0 ||
+    users.excludeRoles.length > 0 ||
+    users.includeGuestsOrExternalUsers !== undefined ||
+    users.excludeGuestsOrExternalUsers !== undefined;
+}
+
 function targetsAllApps(policy: ConditionalAccessPolicy): boolean {
   return policy.conditions.applications.includeApplications.includes("All");
 }
@@ -346,6 +358,47 @@ export const DOCUMENTED_EXCLUSIONS: DocumentedExclusion[] = [
       "test in report-only, verify Agent 365/P1 and risk-based P2 prerequisites, and retain user policies. " +
       "For local Windows agents, verify Agent ID, process association and WAM. Device-code and browser SSO lack agent context; " +
       "blocking device code is separate and does not resolve browser SSO.",
+  },
+  {
+    id: "agent-risk-subject-unverified",
+    title: "Agent risk: Policy subject or scope needs verification",
+    appliesWhen: "An active policy has an agent-risk condition but no recognized agent-identity assignment",
+    requirement: "Agent risk is a condition, not proof that the policy targets an agent identity or supported assistive-agent flow.",
+    detect: (policy) => {
+      if (!isActivePolicy(policy) || !policy.conditions.agentIdRiskLevels ||
+          targetsAgentIdentities(policy) || (hasAgentContext(policy) && policyTargetsUsers(policy))) return null;
+      return {
+        detail:
+          `This policy has agent risk set to ${policy.conditions.agentIdRiskLevels}, but the export has no recognized ` +
+          "agent-identity assignment. The policy may be user-scoped, or its agent assignment/context may be missing from " +
+          "the export. Agent risk alone does not establish agent-identity coverage or assistive-agent filtering.",
+      };
+    },
+    severity: "info",
+    docUrl: "https://learn.microsoft.com/en-us/entra/identity/conditional-access/agent-id",
+    remediation:
+      "Verify the policy's identity assignment and assistive-agent protection setting in Entra and inspect a current beta export. " +
+      "Do not classify agent risk as an agent-identity assignment or claim assistive-agent coverage from the risk field alone.",
+  },
+  {
+    id: "agent-identity-user-assignment-review",
+    title: "Agent identity policy: Review user assignment fields",
+    appliesWhen: "An active agent-identity policy also contains user assignment or exclusion fields",
+    requirement: "Agent identity and agent-user access patterns need explicit, separate targeting; human user fields are not a substitute for agent-user targeting.",
+    detect: (policy) => {
+      if (!isActivePolicy(policy) || !targetsAgentIdentities(policy) || !hasExplicitUserAssignment(policy)) return null;
+      return {
+        detail:
+          "The policy has an explicit agent-identity selector and non-empty user assignment or exclusion fields. " +
+          "This does not prove a human-access leak, but the effective subject is ambiguous from this export; All users " +
+          "does not cover agent-user accounts.",
+      };
+    },
+    severity: "info",
+    docUrl: "https://learn.microsoft.com/en-us/entra/identity/conditional-access/howto-target-agent-identities",
+    remediation:
+      "Review the policy's serialized assignment in Entra. For an agent-identity-only policy, use the agent assignment " +
+      "and remove unintended user fields; create a separate agent-user policy when the token subject is an agent user.",
   },
   {
     id: "agent365-license-missing",

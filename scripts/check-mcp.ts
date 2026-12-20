@@ -74,8 +74,12 @@ assert.throws(() => analyzeExport({ policies: [{ id: "bad", displayName: "Invali
 const agent = {
   id: "agent-policy", displayName: "Agent-only policy", state: "enabled",
   conditions: {
-    users: { includeUsers: ["All"], excludeUsers: [], includeGroups: [], excludeGroups: [], includeRoles: [], excludeRoles: [] },
+    users: { includeUsers: ["None"], excludeUsers: [], includeGroups: [], excludeGroups: [], includeRoles: [], excludeRoles: [] },
     applications: { includeApplications: ["All"], excludeApplications: [], includeUserActions: [] },
+    clientApplications: {
+      includeServicePrincipals: [], excludeServicePrincipals: [],
+      includeAgentIdServicePrincipals: ["All"], excludeAgentIdServicePrincipals: [],
+    },
     clientAppTypes: ["all"], agentIdRiskLevels: "high",
   },
   grantControls: { operator: "OR", builtInControls: ["block"] },
@@ -112,6 +116,8 @@ const assistiveAnalysis = analyzeExport({
     id: "assistive-policy",
     conditions: {
       ...agent.conditions,
+      users: { ...agent.conditions.users, includeUsers: ["All"] },
+      clientApplications: undefined,
       agentContext: { includeAgentContexts: ["allAgentAssistedFlows"], excludeAgentContexts: [] },
     },
   }],
@@ -125,7 +131,8 @@ const deviceCodePolicy = {
   conditions: {
     ...agent.conditions,
     agentIdRiskLevels: undefined,
-    users: { ...agent.conditions.users, excludeGroups: ["teams-group"] },
+    users: { ...agent.conditions.users, includeUsers: ["All"], excludeGroups: ["teams-group"] },
+    clientApplications: undefined,
     authenticationFlows: { transferMethods: "deviceCodeFlow" },
   },
 };
@@ -134,7 +141,7 @@ const platformBlockPolicy = {
   id: "unknown-platforms",
   conditions: {
     ...deviceCodePolicy.conditions,
-    users: { ...deviceCodePolicy.conditions.users, excludeGroups: [] },
+    users: { ...deviceCodePolicy.conditions.users, includeUsers: ["All"], excludeGroups: [] },
     authenticationFlows: undefined,
     platforms: { includePlatforms: ["all"], excludePlatforms: ["android", "linux"] },
   },
@@ -183,6 +190,8 @@ const adminPortalPolicy = {
   conditions: {
     ...agent.conditions,
     agentIdRiskLevels: undefined,
+    users: { ...agent.conditions.users, includeUsers: ["All"] },
+    clientApplications: undefined,
     applications: {
       includeApplications: ["MicrosoftAdminPortals"],
       excludeApplications: ["00000002-0000-0000-c000-000000000000"],
@@ -230,7 +239,11 @@ const guestRiskPolicy = {
   ...agent,
   id: "guest-risk-remediation",
   conditions: {
-    ...agent.conditions, agentIdRiskLevels: undefined, userRiskLevels: ["high"],
+    ...agent.conditions,
+    users: { ...agent.conditions.users, includeUsers: ["All"] },
+    clientApplications: undefined,
+    agentIdRiskLevels: undefined,
+    userRiskLevels: ["high"],
   },
   grantControls: { operator: "AND", builtInControls: ["riskRemediation"] },
 };
@@ -239,7 +252,12 @@ assert.equal(analyzeExport({ ...payload, policies: [guestRiskPolicy] }).analysis
 
 const termsPayload = {
   ...payload,
-  policies: [{ ...agent, conditions: { ...agent.conditions, agentIdRiskLevels: undefined },
+  policies: [{ ...agent, conditions: {
+    ...agent.conditions,
+    users: { ...agent.conditions.users, includeUsers: ["All"] },
+    clientApplications: undefined,
+    agentIdRiskLevels: undefined,
+  },
     grantControls: { operator: "AND", builtInControls: [], termsOfUse: ["TERMS-ID"] } }],
   termsOfUseAgreements: [{ id: "terms-id", isPerDeviceAcceptanceRequired: true }],
 };

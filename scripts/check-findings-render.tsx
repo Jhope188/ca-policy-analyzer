@@ -573,10 +573,19 @@ const checks: Array<[string, () => void]> = [
     },
   ],
   [
-    "ToU detects unsupported non-human scope without human break-glass recommendations",
+    "ToU detects unsupported explicit non-human scope without human break-glass recommendations",
     () => {
+      const riskOnlyPolicy = {
+        ...termsPolicy,
+        conditions: { ...termsPolicy.conditions, agentIdRiskLevels: "high" },
+      };
+      const riskOnlyFindings = termsFindings(riskOnlyPolicy);
+      assert.equal(riskOnlyFindings.some((entry) =>
+        entry.exclusion.id === "terms-of-use-unsupported-identities"), false);
+      assert.ok(riskOnlyFindings.some((entry) =>
+        entry.exclusion.id === "agent-risk-subject-unverified"));
+
       for (const conditions of [
-        { ...termsPolicy.conditions, agentIdRiskLevels: "high" },
         { ...termsPolicy.conditions, clientApplications: {
           includeServicePrincipals: [], excludeServicePrincipals: [], includeAgentIdServicePrincipals: ["All"],
         } },

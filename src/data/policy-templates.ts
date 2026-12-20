@@ -95,6 +95,10 @@ export interface TemplateFingerprint {
   agentIdRiskLevels?: string[];
   /** Policy targets agent identities via clientApplications.includeAgentIdServicePrincipals */
   targetsAgentIdentities?: boolean;
+  /** The template requires the All agent identities target, not a selected subset. */
+  targetsAllAgentIdentities?: boolean;
+  /** Requires an agent-identity filter that excludes approved identities. */
+  requiresAgentApprovalFilter?: boolean;
   /** Location-based (uses named locations) */
   usesLocationCondition?: boolean;
   /** Targets guests/external users */
@@ -123,6 +127,13 @@ export interface DeploymentPolicy {
       includeUserActions: string[];
     };
     clientAppTypes: string[];
+    clientApplications?: {
+      includeServicePrincipals?: string[];
+      excludeServicePrincipals?: string[];
+      includeAgentIdServicePrincipals?: string[];
+      excludeAgentIdServicePrincipals?: string[];
+      agentIdServicePrincipalFilter?: { mode: "include" | "exclude"; rule: string };
+    };
     platforms?: {
       includePlatforms: string[];
       excludePlatforms: string[];
@@ -1864,16 +1875,21 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
     category: "agent",
     controlType: "BLOCK",
     priority: "optional",
-    summary: "Block high-risk AI agents and service principals",
+    summary: "Block high-risk agent identities",
     rationale:
       "As organizations adopt AI agents, controlling their access is critical. Block agents flagged as high-risk by Identity Protection. " +
-      "Microsoft now supports Conditional Access for Agent Identities (Preview) with agent risk conditions and scoping by agent blueprints or custom security attributes. " +
+      "The policy explicitly targets all agent identities; an agent-risk condition alone does not establish agent targeting. " +
+      "Risk-based Conditional Access requires Agent 365 plus Entra ID P2 or Microsoft 365 E5, or Microsoft 365 E7. " +
       "See: https://learn.microsoft.com/entra/identity/conditional-access/agent-id",
-    licenseRequirement: "entraIdP2",
+    licenseRequirement: "agent365",
+    prerequisites:
+      "Agent-risk Conditional Access additionally requires Agent 365 plus Entra ID P2 or Microsoft 365 E5, or Microsoft 365 E7. " +
+      "Review Report-only results before enforcement.",
     fingerprint: {
       includeApps: ["All"],
       grantControls: ["block"],
       targetsAgentIdentities: true,
+      targetsAllAgentIdentities: true,
       agentIdRiskLevels: ["high"],
     },
     deploymentJson: {
@@ -1894,6 +1910,12 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
           excludeApplications: [],
           includeUserActions: [],
         },
+        clientApplications: {
+          includeServicePrincipals: [],
+          excludeServicePrincipals: [],
+          includeAgentIdServicePrincipals: ["All"],
+          excludeAgentIdServicePrincipals: [],
+        },
         clientAppTypes: ["all"],
         agentIdRiskLevels: "high",
       },
@@ -1911,20 +1933,27 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
     priority: "recommended",
     summary: "Block agent identities that are not explicitly approved via security attributes",
     rationale:
-      "Enforces an allowlist model for agent identities. Only agents with the SecurityAttribute AgentApproved=true are permitted to authenticate. " +
-      "Blocks rogue, misconfigured, or unapproved agents from accessing resources. " +
+      "Uses a default-deny allow-list: include all agent identities, then exclude only identities matching an approved custom security attribute. " +
+      "Unlabeled agents remain in the block scope. Review the attribute schema and filter behavior before enforcement. " +
       "Leverage the enhanced object picker in Conditional Access to scope by agent blueprints and individual agent identities. " +
-      "See: https://learn.microsoft.com/entra/identity/conditional-access/policy-agent-block-high-risk",
+      "See: https://learn.microsoft.com/entra/identity/conditional-access/policy-autonomous-agents",
+    prerequisites:
+      "Create the AgentAttributes_AgentApprovalStatus custom security attribute as a String collection with predefined values. " +
+      "Replace PLACEHOLDER_APPROVED_AGENT_STATUS with an approved value and verify that untagged agents remain in scope. " +
+      "Test in Report-only; attribute permissions and effective assignment are not verified here.",
     fingerprint: {
       includeApps: ["All"],
       grantControls: ["block"],
+      targetsAgentIdentities: true,
+      targetsAllAgentIdentities: true,
+      requiresAgentApprovalFilter: true,
     },
     deploymentJson: {
       displayName: "YOURORG - AGENT - BLOCK - NonTrustedAgents",
       state: "disabled",
       conditions: {
         users: {
-          includeUsers: ["All"],
+          includeUsers: ["None"],
           excludeUsers: [],
           includeGroups: [],
           excludeGroups: [],
@@ -1935,6 +1964,16 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
           includeApplications: ["All"],
           excludeApplications: [],
           includeUserActions: [],
+        },
+        clientApplications: {
+          includeServicePrincipals: [],
+          excludeServicePrincipals: [],
+          includeAgentIdServicePrincipals: ["All"],
+          excludeAgentIdServicePrincipals: [],
+          agentIdServicePrincipalFilter: {
+            mode: "exclude",
+            rule: 'CustomSecurityAttribute.AgentAttributes_AgentApprovalStatus -contains "PLACEHOLDER_APPROVED_AGENT_STATUS"',
+          },
         },
         clientAppTypes: ["all"],
       },

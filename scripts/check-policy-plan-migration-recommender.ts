@@ -196,6 +196,43 @@ const checks: Array<[string, () => void]> = [
     },
   ],
   [
+    "agent and assistive policies with the same risk and controls are not structurally equated",
+    () => {
+      const assistive = policy("User-scoped agent risk", {
+        users: { includeUsers: ["All"] },
+        conditions: {
+          agentIdRiskLevels: "high",
+          agentContext: { includeAgentContexts: ["allAgentAssistedFlows"], excludeAgentContexts: [] },
+        },
+        grantControls: { builtInControls: ["block"] },
+      });
+      const agentConditions: ConditionalAccessPolicy["conditions"] = {
+        ...assistive.conditions,
+        users: { ...assistive.conditions.users, includeUsers: ["None"] },
+        agentContext: undefined,
+        clientApplications: {
+          includeServicePrincipals: [],
+          excludeServicePrincipals: [],
+          includeAgentIdServicePrincipals: ["All"],
+          excludeAgentIdServicePrincipals: [],
+        },
+      };
+      const agentRule: ConditionalAccessPolicyRule = {
+        id: "agent-rule",
+        displayName: "Agent risk rule",
+        state: "enabled",
+        conditions: agentConditions,
+        controls: { grantControls: assistive.grantControls },
+      };
+      const plan: ConditionalAccessPolicyPlanWithRules = {
+        id: "agent-plan",
+        displayName: "Agent plan",
+        rules: [agentRule],
+      };
+      assert.deepEqual(detectPlanRulePolicyConflicts([plan], [assistive]), []);
+    },
+  ],
+  [
     "policy and plan displays show guest targets, flows, terms and resolved plan identities",
     () => {
       const guest = { guestOrExternalUserTypes: "b2bCollaborationGuest", externalTenants: { membershipKind: "all" } };
@@ -337,7 +374,8 @@ const checks: Array<[string, () => void]> = [
         conditions: { agentIdRiskLevels: "high" },
         grantControls: { builtInControls: ["block"] },
       });
-      assert.deepEqual(membersOf([tierWithPersonaWord], "agent-identities").map((p) => p.id), [tierWithPersonaWord.id]);
+      assert.deepEqual(membersOf([tierWithPersonaWord], "agent-identities").map((p) => p.id), []);
+      assert.deepEqual(membersOf([tierWithPersonaWord], "risk-based").map((p) => p.id), [tierWithPersonaWord.id]);
       const kenneth = policy("CAD001-O365 Grant macOS access for All users when Compliant", {
         users: { includeUsers: ["All"] },
         grantControls: { builtInControls: ["compliantDevice"] },
@@ -349,8 +387,17 @@ const checks: Array<[string, () => void]> = [
     "agent, workload, network and user risk policies stay in separate plans in every mode",
     () => {
       const agentRisk = policy("IAC - AGENT - BLOCK - AgentRisk", {
-        users: { includeUsers: ["All"], excludeGroups: ["agent-exclusion"] },
-        conditions: { agentIdRiskLevels: "high", servicePrincipalRiskLevels: ["high"] },
+        users: { includeUsers: ["None"], excludeGroups: ["agent-exclusion"] },
+        conditions: {
+          agentIdRiskLevels: "high",
+          servicePrincipalRiskLevels: ["high"],
+          clientApplications: {
+            includeServicePrincipals: [],
+            excludeServicePrincipals: [],
+            includeAgentIdServicePrincipals: ["All"],
+            excludeAgentIdServicePrincipals: [],
+          },
+        },
         grantControls: { builtInControls: ["block"] },
       });
       const agentPrincipal = policy("Contoso - GSA - Protect identity", {
@@ -367,7 +414,13 @@ const checks: Array<[string, () => void]> = [
         } },
         grantControls: { builtInControls: ["block"] },
       });
-      const copilotAgent = policy("CA501-CopilotAgents-Block", { grantControls: { builtInControls: ["block"] } });
+      const copilotAgent = policy("CA501-CopilotAgents-Block", {
+        conditions: { clientApplications: {
+          includeServicePrincipals: [], excludeServicePrincipals: [],
+          includeAgentIdServicePrincipals: ["All"], excludeAgentIdServicePrincipals: [],
+        } },
+        grantControls: { builtInControls: ["block"] },
+      });
       const workloadRisk = policy("IAC - P2 - Block service principal risk", {
         conditions: { servicePrincipalRiskLevels: ["high"] }, grantControls: { builtInControls: ["block"] },
       });

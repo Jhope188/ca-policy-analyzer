@@ -216,8 +216,13 @@ export function analyzeAllPolicies(context: TenantContext): AnalysisResult {
 
   // Tenant-wide checks
   findings.push(...checkTenantWideGaps(context));
-  if ((context.licenses.hasAgent365 === true || context.policies.some((p) => Boolean(p.conditions.agentIdRiskLevels))) &&
-      !context.policies.some((p) => p.state !== "disabled" && hasAgentContext(p))) {
+  const hasAssistiveUserRiskPolicy = context.policies.some((policy) =>
+    policy.state !== "disabled" && policyTargetsUsers(policy) && Boolean(policy.conditions.agentIdRiskLevels)
+  );
+  const hasUserScopedAssistivePolicy = context.policies.some((policy) =>
+    policy.state !== "disabled" && policyTargetsUsers(policy) && hasAgentContext(policy)
+  );
+  if ((context.licenses.hasAgent365 === true || hasAssistiveUserRiskPolicy) && !hasUserScopedAssistivePolicy) {
     findings.push({
       id: nextFindingId(),
       policyId: "tenant-wide",

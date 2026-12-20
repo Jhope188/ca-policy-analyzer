@@ -6,12 +6,10 @@ export function hasAgentContext(policy: ConditionalAccessPolicy): boolean {
 }
 
 export function targetsAgentIdentities(policy: ConditionalAccessPolicy): boolean {
-  const conditions = policy.conditions;
-  const clientApplications = conditions.clientApplications;
+  const clientApplications = policy.conditions.clientApplications;
 
   return Boolean(
-    (conditions.agentIdRiskLevels && !hasAgentContext(policy)) ||
-      clientApplications?.includeAgentIdServicePrincipals?.length ||
+    clientApplications?.includeAgentIdServicePrincipals?.some((id) => id.trim() && id.toLowerCase() !== "none") ||
       clientApplications?.agentIdServicePrincipalFilter
   );
 }

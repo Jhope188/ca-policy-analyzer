@@ -3,7 +3,9 @@
 Local stdio MCP for Conditional Access troubleshooting and policy drafts using
 the actual Policy Analyzer engine. Requires Node.js 22+.
 
-The MCP 1.3.4 candidate bundles engine 2.3.0, including evidence-based missing
+The MCP 1.3.5 candidate bundles engine 2.3.1, including explicit agent-identity
+assignment checks, corrected agent policy drafts, and safeguards against
+confusing agent risk with the policy subject. It also includes evidence-based missing
 service principal grading, guest allow-list reviews, Authenticator registration
 guidance and outcome-based phishing-resistant strength checks.
 It also includes corrected FOCI exclusion reviews and

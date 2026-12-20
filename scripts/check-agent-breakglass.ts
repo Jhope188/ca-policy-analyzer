@@ -83,6 +83,14 @@ function context(policies: ConditionalAccessPolicy[]): TenantContext {
 }
 
 const agentPolicy = policy("agent", {
+  users: {
+    includeUsers: ["None"],
+    excludeUsers: [],
+    includeGroups: [],
+    excludeGroups: [],
+    includeRoles: [],
+    excludeRoles: [],
+  },
   clientApplications: {
     includeServicePrincipals: [],
     excludeServicePrincipals: [],
@@ -140,12 +148,64 @@ const checks: Array<[string, () => void]> = [
       assert.ok(!analyzeAllPolicies({ ...imported, policies: [disabled] }).findings.some((finding) => finding.title === review?.title));
       const report = { ...p, state: "enabledForReportingButNotEnforced" as const };
       assert.match(analyzeAllPolicies({ ...imported, policies: [report] }).findings.find((finding) => finding.title === review?.title)?.description ?? "", /report-only/);
-      const explicitAgent = { ...p, conditions: { ...p.conditions, clientApplications: agentPolicy.conditions.clientApplications } };
+      const explicitAgent = {
+        ...p,
+        conditions: {
+          ...p.conditions,
+          clientApplications: {
+            includeServicePrincipals: [],
+            excludeServicePrincipals: [],
+            includeAgentIdServicePrincipals: ["agent-principal"],
+            excludeAgentIdServicePrincipals: [],
+          },
+        },
+      };
       assert.equal(targetsAgentIdentities(explicitAgent), true);
       assert.equal(policyTargetsUsers(explicitAgent), false);
+      assert.equal(targetsAgentIdentities(p), false, "agent risk alone is not an agent-identity assignment");
       const noContext = { ...p, conditions: { ...p.conditions, agentContext: undefined } };
       const missing = analyzeAllPolicies({ ...imported, policies: [noContext] }).findings;
       assert.match(missing.find((finding) => finding.title === "Assistive-agent protection: coverage unverified")?.description ?? "", /does not prove.*absent/i);
+
+      const riskOnly = policy("risk-only-agent-field", {
+        users: { ...agentPolicy.conditions.users, includeUsers: ["None"] },
+        agentIdRiskLevels: "high",
+      });
+      const riskOnlyChecks = checkPolicyExclusions(riskOnly);
+      assert.ok(riskOnlyChecks.some((finding) => finding.exclusion.id === "agent-risk-subject-unverified"));
+      assert.ok(!riskOnlyChecks.some((finding) => finding.exclusion.id === "agent365-license-missing"));
+
+      const humanAgentRisk = policy("user-scoped-agent-risk", { agentIdRiskLevels: "high" });
+      assert.equal(targetsAgentIdentities(humanAgentRisk), false);
+      assert.equal(policyTargetsUsers(humanAgentRisk), true);
+      assert.ok(checkPolicyExclusions(humanAgentRisk)
+        .some((finding) => finding.exclusion.id === "agent-risk-subject-unverified"));
+
+      const explicitlyTargetedRiskAgent = policy("explicit-risk-agent", {
+        users: { ...agentPolicy.conditions.users },
+        clientApplications: {
+          includeServicePrincipals: [],
+          excludeServicePrincipals: [],
+          includeAgentIdServicePrincipals: ["All"],
+          excludeAgentIdServicePrincipals: [],
+        },
+        agentIdRiskLevels: "high",
+      });
+      explicitlyTargetedRiskAgent.grantControls!.builtInControls = ["block"];
+      humanAgentRisk.grantControls!.builtInControls = ["block"];
+      const templateContext = context([explicitlyTargetedRiskAgent, humanAgentRisk]);
+      templateContext.licenses.hasAgent365 = true;
+      const agentTemplateMatch = analyzeTemplates(templateContext).matches
+        .find((match) => match.template.id === "agent-block-high-risk");
+      assert.equal(agentTemplateMatch?.status, "present");
+      assert.deepEqual(agentTemplateMatch?.matchingPolicies.map((match) => match.policy.id), [explicitlyTargetedRiskAgent.id]);
+
+      const mixedAssignment = policy("agent-with-user-fields", {
+        users: { ...agentPolicy.conditions.users, includeUsers: ["All"] },
+        clientApplications: agentPolicy.conditions.clientApplications,
+      });
+      assert.ok(checkPolicyExclusions(mixedAssignment)
+        .some((finding) => finding.exclusion.id === "agent-identity-user-assignment-review"));
     },
   ],
   [
@@ -162,7 +222,11 @@ const checks: Array<[string, () => void]> = [
     () => {
       for (const conditions of [
         agentPolicy.conditions,
-        { agentIdRiskLevels: "high" },
+        {
+          users: { ...agentPolicy.conditions.users, includeUsers: ["None"] },
+          agentIdRiskLevels: "high",
+          clientApplications: agentPolicy.conditions.clientApplications,
+        },
         { clientApplications: { includeServicePrincipals: [], excludeServicePrincipals: [], agentIdServicePrincipalFilter: { mode: "include", rule: "test" } } },
         { users: { ...agentPolicy.conditions.users, includeUsers: ["None"] }, clientApplications: { includeServicePrincipals: ["All"], excludeServicePrincipals: [] } },
         {
@@ -293,7 +357,11 @@ const checks: Array<[string, () => void]> = [
       const source = context([]);
       source.licenses.hasAgent365 = false;
       for (const conditions of [
-        { agentIdRiskLevels: "high" },
+        {
+          users: { ...agentPolicy.conditions.users, includeUsers: ["None"] },
+          agentIdRiskLevels: "high",
+          clientApplications: agentPolicy.conditions.clientApplications,
+        },
         { clientApplications: { includeServicePrincipals: [], excludeServicePrincipals: [], agentIdServicePrincipalFilter: { mode: "include", rule: "test" } } },
       ]) {
         const findings = checkPolicyExclusions(policy("agent-scope", conditions), undefined, undefined, source);

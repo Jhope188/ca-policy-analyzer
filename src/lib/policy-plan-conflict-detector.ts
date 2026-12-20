@@ -152,14 +152,42 @@ function canonicalSet(values: string[] | undefined, defaultAll = false): string 
   return defaultAll && (normalized.length === 0 || normalized.includes("all")) ? "all" : normalized.join(",");
 }
 
+function filterKey(filter: { mode: string; rule: string } | undefined): string {
+  return filter ? `${filter.mode.toLowerCase()}:${filter.rule.trim().toLowerCase()}` : "";
+}
+
+function agentRiskKey(levels: string | undefined): string {
+  return canonicalSet(levels?.split(","));
+}
+
+function clientApplicationsKey(conditions: ConditionalAccessConditionSet["clientApplications"]): string {
+  if (!conditions) return "";
+  return [
+    canonicalSet(conditions.includeServicePrincipals),
+    canonicalSet(conditions.excludeServicePrincipals),
+    filterKey(conditions.servicePrincipalFilter),
+    canonicalSet(conditions.includeAgentIdServicePrincipals),
+    canonicalSet(conditions.excludeAgentIdServicePrincipals),
+    filterKey(conditions.agentIdServicePrincipalFilter),
+  ].join("|");
+}
+
 function definingConditionsMatch(rule: ConditionalAccessConditionSet, policy: ConditionalAccessPolicy["conditions"]): boolean {
   return canonicalSet(rule.clientAppTypes, true) === canonicalSet(policy.clientAppTypes, true) &&
     authFlowsKey(rule.authenticationFlows) === authFlowsKey(policy.authenticationFlows) &&
     canonicalSet(rule.platforms?.includePlatforms, true) === canonicalSet(policy.platforms?.includePlatforms, true) &&
     canonicalSet(rule.platforms?.excludePlatforms) === canonicalSet(policy.platforms?.excludePlatforms) &&
+    canonicalSet(rule.applications?.includeApplications, true) === canonicalSet(policy.applications.includeApplications, true) &&
+    canonicalSet(rule.applications?.excludeApplications) === canonicalSet(policy.applications.excludeApplications) &&
+    canonicalSet(rule.applications?.includeUserActions) === canonicalSet(policy.applications.includeUserActions) &&
+    filterKey(rule.applications?.applicationFilter) === filterKey(policy.applications.applicationFilter) &&
     canonicalSet(rule.userRiskLevels) === canonicalSet(policy.userRiskLevels) &&
     canonicalSet(rule.signInRiskLevels) === canonicalSet(policy.signInRiskLevels) &&
-    canonicalSet(rule.servicePrincipalRiskLevels) === canonicalSet(policy.servicePrincipalRiskLevels);
+    canonicalSet(rule.servicePrincipalRiskLevels) === canonicalSet(policy.servicePrincipalRiskLevels) &&
+    agentRiskKey(rule.agentIdRiskLevels) === agentRiskKey(policy.agentIdRiskLevels) &&
+    canonicalSet(rule.agentContext?.includeAgentContexts) === canonicalSet(policy.agentContext?.includeAgentContexts) &&
+    canonicalSet(rule.agentContext?.excludeAgentContexts) === canonicalSet(policy.agentContext?.excludeAgentContexts) &&
+    clientApplicationsKey(rule.clientApplications) === clientApplicationsKey(policy.clientApplications);
 }
 
 function jaccard(a: Set<string>, b: Set<string>): number {

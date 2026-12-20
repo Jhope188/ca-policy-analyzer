@@ -15,7 +15,7 @@ import {
  ADMIN_ROLE_IDS,
 } from "@/data/policy-templates";
 import { ROLE_NAME_MAP } from "@/lib/role-names";
-import { hasAgentContext } from "@/lib/policy-scope";
+import { hasAgentContext, targetsAgentIdentities } from "@/lib/policy-scope";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -61,6 +61,13 @@ function scorePolicyMatch(
  policy: ConditionalAccessPolicy,
  fingerprint: TemplateFingerprint
 ): { score: number; differences: string[] } {
+ if (fingerprint.targetsAgentIdentities && !targetsAgentIdentities(policy)) {
+  return {
+   score: 0,
+   differences: ["Agents: template requires an explicit agent-identity assignment"],
+  };
+ }
+
  let totalWeight = 0;
  let matchedWeight = 0;
  const differences: string[] = [];
@@ -182,20 +189,27 @@ function scorePolicyMatch(
  // ── Agent identity targeting (weight: 15) ─────────────────────────
  if (fingerprint.targetsAgentIdentities) {
  totalWeight += 15;
- const clientApps = (policy.conditions as Record<string, unknown>).clientApplications as
- | { includeAgentIdServicePrincipals?: string[] }
- | null | undefined;
- const agentPrincipals = clientApps?.includeAgentIdServicePrincipals ?? [];
- const agentsBlock = (policy.conditions as Record<string, unknown>).agents as
- | { includeAgentUsers?: string[] }
- | null | undefined;
- const agentUsers = agentsBlock?.includeAgentUsers ?? [];
- if (agentPrincipals.length > 0 || agentUsers.length > 0) {
+ const clientApplications = policy.conditions.clientApplications;
+ const agentPrincipals = clientApplications?.includeAgentIdServicePrincipals ?? [];
+ const targetsAllAgents = agentPrincipals.some((id) => id.toLowerCase() === "all");
+ if (targetsAgentIdentities(policy) && (!fingerprint.targetsAllAgentIdentities || targetsAllAgents)) {
  matchedWeight += 15;
  } else {
- differences.push(
- "Principal: template targets agent identities (includeAgentIdServicePrincipals), not found in policy"
- );
+ differences.push(fingerprint.targetsAllAgentIdentities
+ ? "Agents: template targets All agent identities, not found in policy"
+ : "Agents: template requires an explicit agent-identity assignment, not found in policy");
+ }
+ }
+
+ if (fingerprint.requiresAgentApprovalFilter) {
+ totalWeight += 15;
+ const filter = policy.conditions.clientApplications?.agentIdServicePrincipalFilter;
+ if (filter?.mode === "exclude" &&
+   /CustomSecurityAttribute\./i.test(filter.rule) &&
+   /-contains\s+"[^"]+"/i.test(filter.rule)) {
+ matchedWeight += 15;
+ } else {
+ differences.push("Agents: template requires an exclude filter for an approved custom security attribute");
  }
  }
 
