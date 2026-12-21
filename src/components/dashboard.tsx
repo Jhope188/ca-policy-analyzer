@@ -199,7 +199,7 @@ export function Dashboard({
       return next;
     });
   const scoreTone = tone(m.score);
-  const [next, ...rest] = m.fix;
+  const next = m.fix[0];
   const sev = Object.fromEntries(m.sevRows.map((r) => [r.key, r.n]));
   const actionable = m.sevRows.filter((r) => r.key !== "info");
   const notEnforced = m.statusRows.filter((r) => r.key !== "on" && r.n > 0);
@@ -228,8 +228,11 @@ export function Dashboard({
         </section>
 
         <section aria-labelledby="dash-next" className="flex flex-col gap-3 rounded-2xl bg-soft p-6">
-          <h2 id="dash-next" className="text-[13px] text-muted">
-            Next step
+          <h2 id="dash-next" className="flex items-center gap-2 text-[13px] text-muted">
+            {next && (
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-acc text-[11px] font-bold text-onacc">1</span>
+            )}
+            Next step{m.fix.length > 1 ? `, 1 of ${m.fix.length}` : ""}
           </h2>
           {next ? (
             <>
@@ -299,13 +302,13 @@ export function Dashboard({
         )}
       </div>
 
-      {rest.length > 0 && (
+      {m.fix.length > 1 && (
         <section aria-labelledby="dash-plan" className={card}>
           <h2 id="dash-plan" className="px-5 pb-1 pt-5 text-[15px] font-semibold">
             Fix plan
           </h2>
           <ol className="px-2 pb-2">
-            {rest.map((f, i) => (
+            {m.fix.map((f, i) => (
               <li key={f.kind + f.key}>
                 <button
                   type="button"
@@ -313,10 +316,18 @@ export function Dashboard({
                   aria-label={`${f.title}: ${fixAction(f.kind, f.key)}`}
                   className="flex min-h-12 w-full items-center gap-3 rounded-lg px-3 text-left hover:bg-raised"
                 >
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line2 text-xs font-bold">
-                    {i + 2}
+                  <span
+                    className={cn(
+                      "flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-bold",
+                      i === 0 ? "border-acc bg-acc text-onacc" : "border-line2"
+                    )}
+                  >
+                    {i + 1}
                   </span>
-                  <span className="min-w-0 flex-1 text-sm">{f.title}</span>
+                  <span className="min-w-0 flex-1 text-sm">
+                    {f.title}
+                    {i === 0 && <span className="ml-2 rounded-full bg-soft px-2 py-0.5 text-[11px] font-semibold text-acc">Next</span>}
+                  </span>
                   <span className="whitespace-nowrap text-[13px] font-semibold tabular-nums text-acc">
                     +{plural(f.gain, "point")}
                   </span>
