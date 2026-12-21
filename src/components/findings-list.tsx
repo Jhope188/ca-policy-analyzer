@@ -214,7 +214,7 @@ function ExcludedAppBadge({ risk }: { risk: string }) {
   return (
     <span
       className={cn(
-        "text-[10px] font-medium rounded px-1.5 py-0.5 uppercase",
+        "text-[10px] font-medium rounded px-1.5 py-0.5",
         colors[risk] ?? colors.low
       )}
     >
@@ -242,13 +242,13 @@ function ExcludedAppRow({ app }: { app: ExcludedAppDetail }) {
       {open && (
         <div className="border-t border-gray-800/50 p-2.5 space-y-1.5">
           <div>
-            <span className="text-[10px] font-medium uppercase text-gray-500">
+            <span className="text-[10px] font-medium text-gray-500">
               What it does
             </span>
             <p className="text-xs text-gray-400">{app.purpose}</p>
           </div>
           <div>
-            <span className="text-[10px] font-medium uppercase text-gray-500">
+            <span className="text-[10px] font-medium text-gray-500">
               Why it&apos;s excluded
             </span>
             <p className="text-xs text-gray-400">{app.exclusionReason}</p>
@@ -299,7 +299,7 @@ function MetaField({ label, value }: { label: string; value?: string | number })
   if (value === undefined || value === null || value === "") return null;
   return (
     <div>
-      <span className="text-[10px] font-medium uppercase text-gray-500">
+      <span className="text-[10px] font-medium text-gray-500">
         {label}
       </span>
       <p className="text-xs text-gray-400 break-words">{value}</p>
@@ -420,7 +420,7 @@ function DiscoveredAppRow({ app }: { app: DiscoveredAppDetail }) {
 
           {observed && (
             <div className="space-y-1.5">
-              <span className="text-[10px] font-medium uppercase text-gray-500">
+              <span className="text-[10px] font-medium text-gray-500">
                 Recorded on that sign-in
               </span>
               <p className="text-[11px] text-gray-500">
@@ -464,7 +464,7 @@ function DiscoveredAppRow({ app }: { app: DiscoveredAppDetail }) {
           )}
 
           <div className="space-y-1.5">
-            <span className="text-[10px] font-medium uppercase text-gray-500">
+            <span className="text-[10px] font-medium text-gray-500">
               Policy scope preview (not observed impact)
             </span>
             {!app.resourceId && (
@@ -766,7 +766,7 @@ export function DiscoveredAppsBlock({
       <div className="space-y-2">
         <div className="flex items-center gap-1.5">
           <PlugZap className="h-3.5 w-3.5 text-gray-500" />
-          <span className="text-xs font-medium uppercase text-gray-500">
+          <span className="text-xs font-medium text-gray-500">
             Apps without a service principal ({apps.length})
           </span>
         </div>
@@ -803,49 +803,28 @@ function FindingGroupCard({
   const policyCount = group.policies.length;
 
   return (
-    <div
-      className={cn(
-        "rounded-lg border border-gray-800 bg-gray-900/50 transition-colors hover:border-gray-700",
-        group.severity === "critical" &&
-          "border-red-500/30 hover:border-red-500/50",
-        group.severity === "high" &&
-          "border-orange-500/20 hover:border-orange-500/40"
-      )}
-    >
+    <div>
       <button
         type="button"
         aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
-        className="flex w-full items-start gap-3 p-4 text-left"
+        className="flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-raised"
       >
-        <div className="mt-0.5">
-          <ChevronRight aria-hidden="true" className={cn("h-4 w-4 text-gray-500 transition-transform", expanded && "rotate-90")} />
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="flex flex-wrap items-center gap-2 mb-1">
-            <SeverityBadge severity={group.severity} />
-            {group.isCoverage && (
-              <span className="rounded bg-emerald-500/10 px-2 py-0.5 text-xs text-emerald-400">
-                Coverage
-              </span>
-            )}
-            {!isTenantWide && policyCount > 0 && (
-              <span className="rounded bg-gray-800 px-2 py-0.5 text-xs text-gray-400">
-                {policyCount} {policyCount === 1 ? "policy" : "policies"}
-              </span>
-            )}
-            {isTenantWide && (
-              <span className="rounded bg-blue-500/10 px-2 py-0.5 text-xs text-blue-400">
-                Tenant-wide
-              </span>
-            )}
-          </div>
-          <h4 className="text-sm font-medium text-gray-200">{plain(group.title)}</h4>
-        </div>
+        <ChevronRight aria-hidden="true" className={cn("h-4 w-4 shrink-0 text-gray-500 transition-transform", expanded && "rotate-90")} />
+        <span className="w-[5.5rem] shrink-0">
+          <SeverityBadge severity={group.severity} />
+        </span>
+        <h4 className="min-w-0 flex-1 text-sm text-gray-200">
+          {plain(group.title)}
+          {group.isCoverage && <span className="ml-2 text-xs text-emerald-400">Coverage</span>}
+        </h4>
+        <span className="hidden shrink-0 whitespace-nowrap text-xs text-gray-500 sm:block">
+          {isTenantWide ? "Tenant-wide" : `${policyCount} ${policyCount === 1 ? "policy" : "policies"}`}
+        </span>
       </button>
 
       {expanded && (
-        <div className="border-t border-gray-800 px-4 pb-4 pt-3 space-y-3">
+        <div className="space-y-3 px-4 pb-4 pl-11 pt-1">
           <IssueFix description={group.description} recommendation={group.recommendation} isCoverage={group.isCoverage} />
 
           {group.documentationUrl && (
@@ -863,7 +842,7 @@ function FindingGroupCard({
           {/* Affected policies */}
           {policyCount > 0 && (
             <div className="space-y-1.5">
-              <span className="text-xs font-medium text-gray-500 uppercase">
+              <span className="text-xs font-medium text-gray-500">
                 {group.isCoverage ? "Covered" : "Affected"} policies ({policyCount})
               </span>
               <div className="flex flex-wrap gap-1.5">
@@ -893,7 +872,7 @@ function FindingGroupCard({
             <div className="space-y-2">
               <div className="flex items-center gap-1.5">
                 <ShieldAlert className="h-3.5 w-3.5 text-gray-500" />
-                <span className="text-xs font-medium text-gray-500 uppercase">
+                <span className="text-xs font-medium text-gray-500">
                   Excluded apps ({group.excludedApps.length})
                 </span>
               </div>
@@ -954,17 +933,15 @@ function CategorySection({
         <span className="text-sm font-semibold text-gray-300 group-hover:text-white transition-colors">
           {categoryGroup.category}
         </span>
-        <span className="text-xs text-gray-500">
-          {findingGroupCountLabel(categoryGroup.groups)} ·{" "}
+        <span className="text-xs tabular-nums text-gray-500">
           {categoryGroup.totalFindings}{" "}
           {coverageOnly
             ? categoryGroup.totalFindings === 1 ? "covered policy" : "covered policies"
             : categoryGroup.totalFindings === 1 ? "finding" : "findings"}
         </span>
-        <SeverityBadge severity={categoryGroup.severity} />
       </button>
       {open && (
-        <div className="space-y-2 ml-2">
+        <div className="divide-y divide-gray-800 overflow-hidden rounded-xl border border-gray-800">
           {categoryGroup.groups.map((g) => (
             <FindingGroupCard
               key={g.key}
@@ -989,24 +966,28 @@ export function FindingsList({
   title,
   tenantDisplayName,
   tenantId,
-  initialSeverity = "all",
+  initialSeverity = "actionable",
   policyIds,
   onOpenPolicy,
 }: {
   findings: Finding[];
   title: string;
   /** Severity filter to open with (dashboard deep links). */
-  initialSeverity?: Severity | "all";
+  initialSeverity?: Severity | "all" | "actionable";
   /** Only stamps the generated remediation script header. */
   tenantDisplayName?: string;
   tenantId?: string;
   policyIds?: Set<string>;
   onOpenPolicy?: (policyId: string) => void;
 }) {
-  const [filter, setFilter] = useState<Severity | "all">(initialSeverity);
+  const [filter, setFilter] = useState<Severity | "all" | "actionable">(initialSeverity);
 
   const filtered =
-    filter === "all" ? findings : findings.filter((f) => f.severity === filter);
+    filter === "all"
+      ? findings
+      : filter === "actionable"
+        ? findings.filter((f) => f.severity !== "info")
+        : findings.filter((f) => f.severity === filter);
 
   const findingGroups = useMemo(() => groupFindings(filtered), [filtered]);
   const categories = useMemo(
@@ -1026,16 +1007,9 @@ export function FindingsList({
     <Card>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
-          <h3 className="text-lg font-semibold text-white">
-            {title}{" "}
-            <span className="text-gray-500 font-normal">
-              ({findingGroupCountLabel(findingGroups)})
-            </span>
-          </h3>
-          <p className="text-xs text-gray-500 mt-0.5">
-            {findings.length} total across {categories.length}{" "}
-            {categories.length === 1 ? "category" : "categories"} · grouped by
-            type, showing affected policies
+          <h2 className="text-lg font-semibold text-white">{title}</h2>
+          <p className="mt-0.5 text-xs text-gray-500">
+            {filtered.length} {filtered.length === 1 ? "finding" : "findings"} in {findingGroupCountLabel(findingGroups)}
           </p>
         </div>
         <Chips
@@ -1043,10 +1017,11 @@ export function FindingsList({
           value={filter}
           onChange={setFilter}
           options={[
-            ["all", "All"],
+            ["actionable", `Needs action (${findings.length - severityCounts.info})`],
             ...(["critical", "high", "medium", "low", "info"] as const)
               .filter((k) => severityCounts[k] > 0)
               .map((k) => [k, `${k[0].toUpperCase()}${k.slice(1)} (${severityCounts[k]})`] as const),
+            ["all", `All (${findings.length})`],
           ]}
         />
       </div>
@@ -1056,7 +1031,7 @@ export function FindingsList({
           No findings match the selected filter.
         </p>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-5">
           {categories.map((cat) => (
             <CategorySection
               key={cat.category}

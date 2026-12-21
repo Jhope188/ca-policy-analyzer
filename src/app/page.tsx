@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useMemo, useEffect } from "react";
+import { useState, useCallback, useMemo, useEffect, useRef } from "react";
 import { useIsAuthenticated, useMsal } from "@azure/msal-react";
 import { loadTenantContext, TenantContext, POLICY_SIGNIN_WINDOW_DAYS } from "@/lib/graph-client";
 import { analyzeAllPolicies, AnalysisResult, calculateCompositeScore, CompositeScoreResult, withExtraFindings } from "@/lib/analyzer";
@@ -339,6 +339,18 @@ export default function Home() {
     }
   }, [executeAnalysis, setAppMode]);
 
+  // Dev-only bypass: /?mock runs a mock tenant through the offline import, so the UI
+  // can be worked on without signing in. NODE_ENV is inlined, so prod builds drop this.
+  const mockLoaded = useRef(false);
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "development" || mockLoaded.current) return;
+    if (!new URLSearchParams(window.location.search).has("mock")) return;
+    mockLoaded.current = true;
+    void import("@/dev/mock-tenant.json").then((m) =>
+      handleOfflineImport(new File([JSON.stringify(m.default)], "mock-tenant.json"))
+    );
+  }, [handleOfflineImport]);
+
   const exportResults = useCallback(() => {
     if (!result) return;
     const exportData = buildAnalysisExport(
@@ -367,6 +379,7 @@ export default function Home() {
   );
 
   const btn = "inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-panel px-4 text-[13px] font-semibold text-ink transition-colors hover:border-line2 disabled:opacity-60";
+  const menuItem = "flex min-h-10 items-center gap-2 rounded-lg px-3 text-left text-[13px] font-semibold text-ink hover:bg-raised";
   const fileFocus = "peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-acc";
   const btnPrimary = "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-acc px-5 text-[13px] font-semibold text-onacc transition-colors hover:bg-acc2 disabled:opacity-60";
   const errorBox = error && (
@@ -381,41 +394,27 @@ export default function Home() {
   // so the two steps sit side by side in reading order.
   const offlineBlock = (inputId: string) => (
     <>
-      <div className="my-6 flex items-center gap-3 text-xs font-medium uppercase tracking-[0.12em] text-muted">
+      <div className="my-6 flex items-center gap-3 text-xs font-medium text-muted">
         <span aria-hidden="true" className="h-px flex-1 bg-line" />
-        or work offline
+        Or work offline
         <span aria-hidden="true" className="h-px flex-1 bg-line" />
       </div>
-      <ol className="grid gap-3 sm:grid-cols-2">
-        {([
-          ["1", "Export", "Run the PowerShell script against your tenant. It only reads."],
-          ["2", "Import", "Upload the JSON file it creates (up to 20MB)."],
-        ] as const).map(([n, title, text]) => (
-          <li key={n} className="flex flex-col rounded-xl border border-line bg-panel p-4 text-left">
-            <span className="flex items-center gap-2 text-sm font-semibold">
-              <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded-full bg-raised text-[11px] tabular-nums text-muted">
-                {n}
-              </span>
-              {title}
-            </span>
-            <p className="mb-3 mt-1 text-[13px] leading-relaxed text-muted">{text}</p>
-            {n === "1" ? (
-              <ScriptDialog className={cn(btn, "mt-auto justify-center")} />
-            ) : (
-              <>
-                {importInput(inputId)}
-                <label htmlFor={inputId} className={cn(btn, fileFocus, "mt-auto cursor-pointer justify-center")}>
-                  <Upload className="h-4 w-4" aria-hidden="true" />
-                  Upload export
-                </label>
-              </>
-            )}
-          </li>
-        ))}
-      </ol>
-      <p className="mt-3 text-center text-[13px] leading-relaxed text-muted">
-        Default mode for least privilege and fully offline analysis.
-      </p>
+      <div className="rounded-xl border border-line bg-panel p-4 text-left">
+        <ol className="space-y-1 text-[13px] leading-relaxed text-ink2">
+          <li>1. Run the read-only PowerShell script against your tenant.</li>
+          <li>2. Upload the JSON file it creates, up to 20 MB.</li>
+        </ol>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          <ScriptDialog className={cn(btn, "justify-center")} />
+          <span>
+            {importInput(inputId)}
+            <label htmlFor={inputId} className={cn(btn, fileFocus, "w-full cursor-pointer justify-center")}>
+              <Upload className="h-4 w-4" aria-hidden="true" />
+              Upload export
+            </label>
+          </span>
+        </div>
+      </div>
     </>
   );
 
@@ -433,22 +432,22 @@ export default function Home() {
         <Image src={brandLogo} alt="conditionalaccess.tech" width={96} height={96} priority className="mx-auto -mb-2" />
         <h1 className="text-center text-[34px] font-semibold leading-tight tracking-[-0.045em]">Policy Analyzer</h1>
         <p className="mx-auto mt-2 max-w-[34ch] text-center text-[15px] leading-relaxed text-muted">
-          Analyze Conditional Access policies for best practices, FOCI token-sharing risks, and known bypasses.
+          Checks Conditional Access policies against best practice, FOCI token-sharing risks and known bypasses.
         </p>
 
         <div className="mt-8">
-          <SignInScanToggle checked={includeSignInLogs} onChange={toggleSignInLogs} />
-          <button type="button" onClick={handleLogin} className={cn(btnPrimary, "mt-3 w-full justify-center")}>
+          <button type="button" onClick={handleLogin} className={cn(btnPrimary, "w-full justify-center")}>
             <LogIn className="h-4 w-4" aria-hidden="true" />
-            Connect Tenant
+            Connect tenant
           </button>
+          <SignInScanToggle checked={includeSignInLogs} onChange={toggleSignInLogs} />
           <details className="group mt-2 text-[13px] text-muted">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center gap-1.5 font-medium hover:text-ink [&::-webkit-details-marker]:hidden">
               Read-only, {scopesFor(includeSignInLogs).length} permissions
               <ChevronDown aria-hidden="true" className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
             </summary>
             <p className="leading-relaxed">
-              Connect live to Microsoft Graph for real-time reads using delegated permissions. Requires{" "}
+              Reads live from Microsoft Graph with delegated permissions:{" "}
               <code className="font-mono text-ink2">Policy.Read.All</code>, <code className="font-mono text-ink2">Policy.Read.ConditionalAccess</code>,{" "}
               <code className="font-mono text-ink2">Application.Read.All</code> and <code className="font-mono text-ink2">Directory.Read.All</code>
               {includeSignInLogs && (
@@ -456,7 +455,7 @@ export default function Home() {
                   , plus <code className="font-mono text-ink2">AuditLog.Read.All</code> for the sign-in log scan
                 </>
               )}
-              . All read-only; administrator consent may be required.
+              . An administrator may need to consent.
             </p>
           </details>
         </div>
@@ -465,16 +464,15 @@ export default function Home() {
         {error && <div className="mt-6">{errorBox}</div>}
 
         <p className="mt-10 text-center text-xs text-muted">
-          Built on research by{" "}
+          Research by{" "}
           <a href="https://www.entrascopes.com" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold text-acc underline underline-offset-2 hover:text-acc2">
-            Fabian Bader / EntraScopes
+            Fabian Bader, EntraScopes
           </a>
-        </p>
-        <p className="text-center text-xs text-muted">
-          UI enhanced experience by{" "}
+          . Interface by{" "}
           <a href="https://rksolutions.nl" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold text-acc underline underline-offset-2 hover:text-acc2">
             Roy Klooster
           </a>
+          .
         </p>
       </>
     );
@@ -486,24 +484,21 @@ export default function Home() {
     return column(
       <>
         <p className="text-center text-sm font-semibold text-acc">Connected as {accounts[0]?.name ?? accounts[0]?.username}</p>
-        <h1 className="mt-1 text-center text-[34px] font-semibold leading-tight tracking-[-0.045em]">Ready to Analyze</h1>
+        <h1 className="mt-1 text-center text-[34px] font-semibold leading-tight tracking-[-0.045em]">Ready to analyze</h1>
         <p className="mx-auto mt-2 max-w-[36ch] text-center text-[15px] leading-relaxed text-muted">
-          Read your CA policies via Microsoft Graph and run the best-practice analysis.
+          Reads your Conditional Access policies through Microsoft Graph and checks them against best practice.
         </p>
         {error && <div className="mt-6">{errorBox}</div>}
         <div className="mt-8">
-          <SignInScanToggle checked={includeSignInLogs} onChange={toggleSignInLogs} />
-          <button type="button" onClick={() => runAnalysis(includeSignInLogs)} className={cn(btnPrimary, "mt-3 w-full justify-center")}>
+          <button type="button" onClick={() => runAnalysis(includeSignInLogs)} className={cn(btnPrimary, "w-full justify-center")}>
             <Play className="h-4 w-4" aria-hidden="true" />
-            {includeSignInLogs ? "Run Analysis with sign-in logs" : "Run Analysis"}
+            {includeSignInLogs ? "Run analysis with sign-in logs" : "Run analysis"}
           </button>
-          <p className="mt-3 text-center text-[13px] text-muted">
-            {includeSignInLogs ? "Results appear after the sign-in log scan finishes" : "Run time: fastest - no audit log queries"}
-          </p>
+          <SignInScanToggle checked={includeSignInLogs} onChange={toggleSignInLogs} />
           {includeSignInLogs && (
-            <p className="mt-1 text-center text-[13px] text-muted">
-              If this session has not granted <code className="font-mono text-ink2">AuditLog.Read.All</code> yet, Microsoft asks for consent
-              once before the scan starts.
+            <p className="mt-1 text-[13px] text-muted">
+              Results appear after the scan finishes. Microsoft asks for <code className="font-mono text-ink2">AuditLog.Read.All</code> consent
+              once if this session has not granted it.
             </p>
           )}
         </div>
@@ -526,8 +521,8 @@ export default function Home() {
     { key: "cis", label: "CIS" },
     { key: "locations", label: "Locations" },
     { key: "personas", label: "Personas" },
-    { key: "ms-learn", label: "MS Learn" },
-    { key: "policyPlans", label: "Policy plans (preview)" },
+    { key: "ms-learn", label: "Exclusions" },
+    { key: "policyPlans", label: "Policy plans" },
   ];
 
   // ── Results View ──────────────────────────────────────────────────────
@@ -573,6 +568,10 @@ export default function Home() {
               )}
             >
               {tab.label}
+              {tab.key === "policyPlans" && (" ")}
+              {tab.key === "policyPlans" && (
+                <span className="ml-1.5 rounded-full bg-raised px-1.5 py-0.5 text-[11px] font-semibold text-muted">Preview</span>
+              )}
               {activeTab === tab.key && (
                 <span aria-hidden="true" className="absolute inset-x-3.5 -bottom-px h-[3px] rounded-t-[3px] bg-acc" />
               )}
@@ -583,8 +582,8 @@ export default function Home() {
 
       <div className="mx-auto w-full min-w-0 max-w-[1600px] flex-1 space-y-6 px-4 pb-10 pt-6 sm:px-8">
         {activeTab !== "dashboard" && (
-          <h1 className="text-sm font-semibold text-acc">
-            {tenantName} · {activeLabel}
+          <h1 className="sr-only">
+            {tenantName}: {activeLabel}
           </h1>
         )}
 
@@ -619,7 +618,7 @@ export default function Home() {
           <FindingsList
             key={navKey}
             findings={result.findings}
-            title="All Findings"
+            title="Findings"
             tenantDisplayName={tenantName}
             tenantId={tenantId}
             policyIds={policyIds}
@@ -664,17 +663,24 @@ export default function Home() {
             {tenantName}
             {tenantId && <span className="font-mono text-xs"> · Tenant ID: {tenantId}</span>}
           </span>
-          <button type="button" onClick={exportResults} className={btn}>
+          <details className="group relative">
+            <summary className={cn(btn, "cursor-pointer list-none [&::-webkit-details-marker]:hidden")}>
+              <Download className="h-4 w-4" aria-hidden="true" />
+              Export
+              <ChevronDown aria-hidden="true" className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
+            </summary>
+            <div className="absolute bottom-full right-0 z-50 mb-2 flex w-44 flex-col rounded-xl border border-line bg-panel p-1.5 shadow-[0_12px_32px_-12px_rgb(0_0_0/0.45)]">
+          <button type="button" onClick={exportResults} className={menuItem}>
             <Download className="h-4 w-4" aria-hidden="true" />
-            JSON
+            JSON data
           </button>
           <button
             type="button"
             onClick={() => result && exportToExcel(result, cisResult, compositeScore, { hideMicrosoftPolicies: hideMicrosoft, tenantDisplayName: tenantName, tenantId, resolverMaps: context ? { directoryObjects: context.directoryObjects, servicePrincipals: context.servicePrincipals } : undefined })}
-            className={btn}
+            className={menuItem}
           >
             <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
-            Excel
+            Excel workbook
           </button>
           <button
             type="button"
@@ -697,11 +703,13 @@ export default function Home() {
                 baselineGap: baselineGapResult,
               });
             }}
-            className={btn}
+            className={menuItem}
           >
             <Presentation className="h-4 w-4" aria-hidden="true" />
-            PPTX
+            PowerPoint deck
           </button>
+            </div>
+          </details>
           {/* Only when the scan didn't run - otherwise plain Re-scan already is
               the full run and this would be a second button doing the same. */}
           {isAuthenticated && !context?.unregisteredSignInApps && (
@@ -740,10 +748,7 @@ function SignInScanToggle({ checked, onChange }: { checked: boolean; onChange: (
       role="switch"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className={cn(
-        "flex min-h-11 w-full items-start gap-3 rounded-xl border px-3.5 py-3 text-left transition-colors",
-        checked ? "border-acc/40 bg-soft" : "border-line bg-panel hover:border-line2"
-      )}
+      className="mt-3 flex min-h-11 w-full items-start gap-3 rounded-xl px-1 py-2 text-left"
     >
       <span
         className={cn(
@@ -759,17 +764,10 @@ function SignInScanToggle({ checked, onChange }: { checked: boolean; onChange: (
         />
       </span>
       <span>
-        <span className="flex flex-wrap items-center gap-2 text-sm font-medium text-ink">
-          Scan sign-in logs
-          <span className="rounded-full bg-amber-500/12 px-2 py-0.5 text-[11px] font-semibold text-amber-400">
-            slower
-          </span>
-        </span>
-        <span className="mt-1 block text-xs leading-relaxed text-muted">
-          Samples policy matches and finds apps without a service principal. The
-          analysis waits while available sign-ins from the last {POLICY_SIGNIN_WINDOW_DAYS} days are scanned.
-          Needs <code className="font-mono text-ink2">AuditLog.Read.All</code> (admin
-          consent) and Entra ID P1.
+        <span className="block text-sm font-medium text-ink">Scan sign-in logs</span>
+        <span className="mt-0.5 block text-xs leading-relaxed text-muted">
+          Finds apps without a service principal in the last {POLICY_SIGNIN_WINDOW_DAYS} days of sign-ins. Takes
+          longer and needs <code className="font-mono text-ink2">AuditLog.Read.All</code> and Entra ID P1.
         </span>
       </span>
     </button>

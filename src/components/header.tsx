@@ -74,7 +74,7 @@ export default function Header() {
             className="inline-flex min-h-11 items-center gap-2 rounded-full bg-acc px-4 text-[13px] font-semibold text-onacc hover:bg-acc2"
           >
             <LogIn className="h-4 w-4" aria-hidden="true" />
-            Connect Tenant
+            Connect tenant
           </button>
         ) : null}
       </div>

@@ -98,11 +98,11 @@ const expected: [string, CISStatus | "all", number][] = [
   ["Pass", "pass", result.passCount],
   ["Fail", "fail", result.failCount],
   ["Manual", "manual", result.manualCount],
-  ["N/A", "not-applicable", result.notApplicableCount],
+  ["Not licensed", "not-applicable", result.notApplicableCount],
 ];
 for (const [label, status, n] of expected) {
   const extra = supplementary.filter((c) => status === "all" || c.result.status === status).length;
-  const chip = extra ? `${label} (${n}) +${extra} , ${extra} not scored` : `${label} (${n})`;
+  const chip = extra ? `${label} (${n}) +${extra} unscored` : `${label} (${n})`;
   assert.ok(out.includes(chip), `chip "${chip}" missing in: ${out.slice(0, 400)}`);
 }
 

@@ -89,6 +89,8 @@ const findingsHtml = renderToString(
     title: "All Findings",
     tenantDisplayName: ctx.tenantDisplayName,
     tenantId: ctx.tenantId,
+    // Info findings are hidden by default; this check renders them.
+    initialSeverity: "all",
   })
 );
 const blockHtml = renderToString(
@@ -856,7 +858,7 @@ const checks: Array<[string, () => void]> = [
           .filter((finding) => finding.kind === "coverage"),
         coverage
       );
-      const html = renderToString(React.createElement(FindingsList, { findings: coverage, title: "All Findings" }));
+      const html = renderToString(React.createElement(FindingsList, { findings: coverage, title: "All Findings", initialSeverity: "all" }));
       assert.match(text(html), /Platform Coverage/);
       assert.match(text(html), /1 coverage confirmation/);
       assert.match(text(html), /1 covered policy/);
@@ -874,8 +876,9 @@ const checks: Array<[string, () => void]> = [
           ...coverage[0], kind: "issue", category: "User-Agent Bypass", severity: "high", title: "Uncovered platform",
         }],
         title: "All Findings",
+        initialSeverity: "all",
       }));
-      assert.match(text(mixed), /All Findings \(1 issue · 1 coverage confirmation\)/);
+      assert.match(text(mixed), /2 findings in 1 issue · 1 coverage confirmation/);
       assert.doesNotMatch(text(mixed), /2 (?:unique )?issues/);
     },
   ],

@@ -38,6 +38,8 @@ import { describeUserAction, targetsAccountRecovery } from "./user-actions";
 import { describeAuthenticationFlows, describeTermsOfUse, summarizeGuestsOrExternalUsers } from "./condition-labels";
 import { hasAgentContext, policyTargetsUsers, targetsAgentIdentities } from "./policy-scope";
 
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
 // ─── Finding Types ───────────────────────────────────────────────────────────
 
 export type Severity = "critical" | "high" | "medium" | "low" | "info";
@@ -887,7 +889,7 @@ function checkServicePrincipalExclusions(
     policyName: policy.displayName,
     severity: hasHighRisk ? "high" : "medium",
     category: "App Exclusion",
-    title: `${appDetails.length} app(s) excluded from this policy${highRiskApps.length > 0 ? ` (${highRiskApps.length} high-risk)` : ""}`,
+    title: `${plural(appDetails.length, "app")} excluded from this policy${highRiskApps.length > 0 ? ` (${highRiskApps.length} high-risk)` : ""}`,
     description:
       `This policy targets and excludes: ${appDetails.map((a) => a.displayName).join(", ")}. ` +
       `These exclusions remove the resources from this policy's scope; other policies may still apply. ` +
@@ -1283,7 +1285,7 @@ function checkLocationConditions(
         policyName: policy.displayName,
         severity: "high",
         category: "Location Configuration",
-        title: `Policy uses "All trusted locations" but ${untrusted.length} location(s) are NOT trusted`,
+        title: `Policy uses "All trusted locations", and ${plural(untrusted.length, "location")} ${untrusted.length === 1 ? "is" : "are"} not trusted`,
         description:
           `This policy conditions on "All trusted locations" but the following named location(s) ` +
           `are not marked as trusted and will be EXCLUDED from the trusted set: ${names}. ` +
@@ -1804,7 +1806,7 @@ function checkPrivilegedRoleExclusions(
     policyName: policy.displayName,
     severity,
     category: "Privileged Role Exclusion",
-    title: `${excludedHighPriv.length} privileged role(s) excluded${hasCritical ? " - includes critical admin roles" : ""}${coveringPolicy ? " (covered by separate policy)" : ""}`,
+    title: `${plural(excludedHighPriv.length, "privileged role")} excluded${hasCritical ? ", including critical admin roles" : ""}${coveringPolicy ? " (covered by separate policy)" : ""}`,
     description: attackScenario + coveredNote,
     recommendation: coveringPolicy
       ? `The excluded admin roles appear covered by **${coveringPolicy.displayName}**. ` +
@@ -3249,7 +3251,7 @@ function checkTenantWideGaps(context: TenantContext): Finding[] {
       policyName: "Tenant-Wide Analysis",
       severity: "high",
       category: "Guest/External User Coverage",
-      title: `${guestExcludingPolicies.length} policy(ies) exclude guests but no guest-specific MFA policy exists`,
+      title: `${plural(guestExcludingPolicies.length, "policy", "policies")} ${guestExcludingPolicies.length === 1 ? "excludes" : "exclude"} guests, and no guest-specific MFA policy exists`,
       description:
         `${guestExcludingPolicies.length} enabled policy(ies) exclude guest/external users, and no dedicated ` +
         `policy was found requiring MFA specifically for guests. Guest accounts are a common lateral ` +
@@ -3284,7 +3286,7 @@ function checkTenantWideGaps(context: TenantContext): Finding[] {
       policyName: "Tenant-Wide Analysis",
       severity: "critical",
       category: "Privileged Role Exclusion",
-      title: `${policiesExcludingCritRoles.length} policy(ies) exclude critical admin roles (Global Admin, Privileged Role Admin, etc.)`,
+      title: `${plural(policiesExcludingCritRoles.length, "policy", "policies")} ${policiesExcludingCritRoles.length === 1 ? "excludes" : "exclude"} critical admin roles such as Global Administrator`,
       description:
         `${policiesExcludingCritRoles.length} enabled policy(ies) exclude one or more critical admin roles from ` +
         `their controls: ${affectedNames.join(", ")}. Global Administrators and Privileged Role Administrators ` +
@@ -3480,7 +3482,7 @@ function checkTenantWideGaps(context: TenantContext): Finding[] {
       policyName: "Tenant-Wide Analysis",
       severity: criticalApps.length > 0 ? "critical" : "high",
       category: "Application Coverage",
-      title: `${unprotectedHighValueApps.length} high-value application(s) lack MFA/blocking policies${criticalApps.length > 0 ? ` (${criticalApps.length} critical)` : ""}`,
+      title: `${plural(unprotectedHighValueApps.length, "high-value application")} ${unprotectedHighValueApps.length === 1 ? "lacks" : "lack"} an MFA or block policy${criticalApps.length > 0 ? ` (${criticalApps.length} critical)` : ""}`,
       description:
         `${unprotectedHighValueApps.length} high-value Microsoft application(s) do not have Conditional Access ` +
         `policies requiring MFA, authentication strength, or blocking access. These applications provide ` +
@@ -3585,7 +3587,7 @@ function checkTenantWideGaps(context: TenantContext): Finding[] {
       policyName: "Tenant-Wide Analysis",
       severity: "info",
       category: "Microsoft-Managed Policies",
-      title: `${managedPolicies.length} Microsoft-managed CA policy(ies) detected`,
+      title: `${plural(managedPolicies.length, "Microsoft-managed policy", "Microsoft-managed policies")} detected`,
       description: detail,
       recommendation:
         "Review Microsoft-managed policies alongside your custom policies for overlap. " +
@@ -3623,7 +3625,7 @@ function checkTenantWideGaps(context: TenantContext): Finding[] {
       policyName: "Tenant-Wide Analysis",
       severity: "info",
       category: "Low-Privilege Scope Enforcement",
-      title: `${policiesWithResourceExclusions.length} "All resources" policy(ies) with exclusions - review baseline-scope impact`,
+      title: `${plural(policiesWithResourceExclusions.length, "\"All resources\" policy", "\"All resources\" policies")} with exclusions: review baseline scope impact`,
       description:
         `**${policiesWithResourceExclusions.length} enabled policy(ies) target "All resources" with a combined ` +
         `${totalExclusions} app exclusion(s):** ${policyNames}.\n\n` +
@@ -3735,7 +3737,7 @@ function checkTenantWideGaps(context: TenantContext): Finding[] {
         policyName: "Tenant-Wide Analysis",
         severity: "high",
         category: "Application Coverage",
-        title: `${uncoveredExclusions.length} app(s) excluded from "All resources" policies with no alternative CA coverage`,
+        title: `${plural(uncoveredExclusions.length, "app")} excluded from "All resources" policies with no other Conditional Access coverage`,
         description:
           `**${uncoveredExclusions.length} application(s) are excluded from your "All resources" Conditional Access ` +
           `policies and have no dedicated policy covering them - they receive zero CA enforcement:**\n\n` +

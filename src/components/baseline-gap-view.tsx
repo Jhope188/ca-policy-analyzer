@@ -39,7 +39,7 @@ const KIND_META: Record<
     bg: "bg-amber-500/10",
   },
   "tenant-only": {
-    label: "Tenant-only",
+    label: "Tenant only",
     tone: "text-sky-400",
     bg: "bg-sky-500/10",
   },
@@ -62,40 +62,27 @@ function GapEntryRow({ entry }: { entry: BaselineGapEntry }) {
   const meta = KIND_META[entry.kind];
   const fact = entry.templateId ? facts.get(entry.templateId) : undefined;
   return (
-    <div className="rounded-lg bg-gray-950">
+    <div>
       <button
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="flex w-full items-start gap-3 px-3 py-2.5 text-left"
+        className="flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-raised"
       >
-        <ChevronRight aria-hidden="true" className={cn("mt-1 h-3.5 w-3.5 shrink-0 text-gray-500 transition-transform", open && "rotate-90")} />
-        <span className="min-w-0 flex-1">
-          <span className="flex flex-wrap items-center gap-2">
-            <span data-added="kind-label" className={cn("rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider", meta.bg, meta.tone)}>{meta.label}</span>
-            {fact?.summary && (
-              <span data-added="template-summary" className="text-sm font-medium text-gray-100">{fact.summary}</span>
-            )}
-          </span>
-          <span className={cn("mt-0.5 block", fact?.summary ? "font-mono text-[11px] text-gray-500" : "text-sm font-medium text-gray-100")}>
-            {entry.label}
-          </span>
-          <span className="mt-0.5 block text-xs text-gray-400">{entry.summary}</span>
-          {entry.kind === "drift" && fact && (
-            <span data-added="match-meter" className="mt-1.5 flex items-center gap-2 text-[11px] text-gray-500">
-              <span className="h-1 w-24 overflow-hidden rounded-full bg-gray-800">
-                <span className="block h-1 bg-amber-500" style={{ width: `${fact.confidence}%` }} />
-              </span>
-              {fact.confidence}% match
-            </span>
-          )}
-        </span>
-        <span className={cn("shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider", SEVERITY_TONE[entry.severity])}>
+        <ChevronRight aria-hidden="true" className={cn("h-4 w-4 shrink-0 text-gray-500 transition-transform", open && "rotate-90")} />
+        <span data-added="kind-label" className={cn("w-[5.5rem] shrink-0 text-xs font-semibold", meta.tone)}>{meta.label}</span>
+        <span data-added="template-summary" className="min-w-0 flex-1 text-sm text-gray-100">{fact?.summary ?? entry.label}</span>
+        {entry.kind === "drift" && fact && (
+          <span data-added="match-meter" className="hidden shrink-0 text-xs tabular-nums text-gray-500 sm:block">{fact.confidence}% match</span>
+        )}
+        <span className={cn("shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold capitalize", SEVERITY_TONE[entry.severity])}>
           {entry.severity}
         </span>
       </button>
-      {open && entry.details.length > 0 && (
-        <div className="pb-3 pl-9 pr-3">
-          <DiffList items={entry.details} />
+      {open && (
+        <div className="space-y-2 px-4 pb-4 pl-11">
+          {fact?.summary && <p className="font-mono text-[11px] text-gray-500">{entry.label}</p>}
+          <p className="text-xs text-gray-400">{entry.summary}</p>
+          {entry.details.length > 0 && <DiffList items={entry.details} />}
         </div>
       )}
     </div>
@@ -114,41 +101,30 @@ function PersonaBucketCard({
   if (visible.length === 0) return null;
 
   return (
-    <div className="rounded-xl border border-gray-800 bg-gray-900">
+    <div className="overflow-hidden rounded-xl border border-gray-800 bg-gray-900">
       <button
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="flex w-full flex-wrap items-center justify-between gap-3 px-4 py-3 text-left"
+        className="flex w-full flex-wrap items-center justify-between gap-3 px-4 py-3 text-left hover:bg-raised"
       >
         <div className="flex items-center gap-3">
           <ChevronRight aria-hidden="true" className={cn("h-4 w-4 text-gray-500 transition-transform", open && "rotate-90")} />
           <div>
             <h3 className="text-sm font-semibold text-white">{bucket.label}</h3>
-            <p className="text-xs text-gray-500">
-              {visible.length} gap{visible.length === 1 ? "" : "s"} for this persona
-            </p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          {bucket.missingCount > 0 && (
-            <span className="rounded bg-rose-500/10 px-2 py-0.5 text-rose-300">
-              {bucket.missingCount} missing
-            </span>
-          )}
-          {bucket.driftCount > 0 && (
-            <span className="rounded bg-amber-500/10 px-2 py-0.5 text-amber-300">
-              {bucket.driftCount} drift
-            </span>
-          )}
-          {bucket.tenantOnlyCount > 0 && (
-            <span className="rounded bg-sky-500/10 px-2 py-0.5 text-sky-300">
-              {bucket.tenantOnlyCount} tenant-only
-            </span>
-          )}
-        </div>
+        <span className="text-xs tabular-nums text-gray-500">
+          {[
+            bucket.missingCount > 0 && `${bucket.missingCount} missing`,
+            bucket.driftCount > 0 && `${bucket.driftCount} drift`,
+            bucket.tenantOnlyCount > 0 && `${bucket.tenantOnlyCount} tenant only`,
+          ]
+            .filter(Boolean)
+            .join(", ")}
+        </span>
       </button>
       {open && (
-        <div className="space-y-1.5 px-3 pb-3">
+        <div className="divide-y divide-gray-800 border-t border-gray-800">
           {visible.map((e) => (
             <GapEntryRow key={e.id} entry={e} />
           ))}
@@ -193,18 +169,11 @@ export function BaselineGapView({ result, baselineLabel, templateResult }: Props
     <div className="space-y-6">
       <PageSummary
         score={result.coverageScore}
-        title="Baseline Gap Analysis"
+        title="Baseline gap"
         sub={
           <p className="max-w-2xl">
-            Tenant policies compared against{" "}
-            <span className="font-medium text-gray-200">
-              {baselineLabel ?? "the loaded baseline"}
-            </span>
-            . <span className="text-rose-400">Missing</span> = the baseline
-            has it, the tenant doesn&apos;t.{" "}
-            <span className="text-amber-400">Drift</span> = both have it but
-            they differ. <span className="text-sky-400">Tenant-only</span> =
-            an enabled tenant policy with no baseline equivalent.
+            {result.tenantPolicyCount} tenant policies against {result.baselineTemplateCount} templates in{" "}
+            <span className="font-medium text-gray-200">{baselineLabel ?? "the loaded baseline"}</span>
           </p>
         }
         actions={
@@ -255,8 +224,8 @@ export function BaselineGapView({ result, baselineLabel, templateResult }: Props
               </button>
             ))}
           </div>
-          <p className="text-xs text-gray-500">
-            <span className="tabular-nums">{result.baselineTemplateCount}</span> Baseline templates · {result.tenantPolicyCount} tenant policies
+          <p className="max-w-xl text-xs text-gray-500">
+            Missing: in the baseline, not in the tenant. Drift: in both, with differences. Tenant only: an enabled policy with no baseline match.
           </p>
         </div>
       </PageSummary>
