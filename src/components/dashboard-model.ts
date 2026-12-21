@@ -390,6 +390,11 @@ export function buildDashboard(input: DashInput) {
     personaMini,
     personaScore: personas?.overallScore ?? null,
     baseline: B ? { missing: B.missing, drift: B.drift, tenantOnly: B.tenantOnly, top: baseTop } : null,
+    cisCounts: cis ? { pass: cis.passCount, fail: cis.failCount, scored: cis.totalControls - cis.notApplicableCount } : null,
+    templateCounts: T
+      ? { present: T.presentCount, missing: T.missingCount, partial: T.partialCount, scored: T.presentCount + T.partialCount + T.missingCount }
+      : null,
+    exclusionChecks: learnChecks,
     licenses: licenseLights(input),
     licenseSourceLabel: input.licenseSource ? LICENSE_SOURCE_LABEL[input.licenseSource] : null,
   };
