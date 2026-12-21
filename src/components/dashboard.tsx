@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { plural, tone, type DashLink, type DashModel } from "./dashboard-model";
+import { pct, plural, tone, type DashLink, type DashModel } from "./dashboard-model";
 
 const TONE_FILL = { good: "bg-fill-good", warn: "bg-fill-warn", bad: "bg-fill-bad" } as const;
 // Large numbers count as large text (3:1), so they take the brighter fill colors.
@@ -201,6 +201,7 @@ export function Dashboard({
   const scoreTone = tone(m.score);
   const [next, ...rest] = m.fix;
   const sev = Object.fromEntries(m.sevRows.map((r) => [r.key, r.n]));
+  const actionable = m.sevRows.filter((r) => r.key !== "info");
   const notEnforced = m.statusRows.filter((r) => r.key !== "on" && r.n > 0);
   const urgent = [sev.critical && `${sev.critical} critical`, sev.high && `${sev.high} high`].filter(Boolean).join(", ");
 
@@ -269,13 +270,13 @@ export function Dashboard({
           onClick={() => onNavigate({ tab: "policies" })}
         />
         <Tile
-          title="Findings"
-          value={String(m.findingTotal)}
+          title="Findings needing action"
+          value={String(actionable.reduce((n, r) => n + r.n, 0))}
           sub={urgent || "No critical or high"}
           bar={
             <Bar
-              label={m.sevRows.map((r) => `${r.n} ${r.key}`).join(", ")}
-              parts={m.sevRows.map((r) => ({ key: r.key, pct: r.pct, fill: SEV_FILL[r.key] }))}
+              label={actionable.map((r) => `${r.n} ${r.key}`).join(", ")}
+              parts={actionable.map((r) => ({ key: r.key, pct: pct(r.n, actionable.reduce((n, x) => n + x.n, 0)), fill: SEV_FILL[r.key] }))}
             />
           }
           onClick={() => onNavigate({ tab: "findings" })}

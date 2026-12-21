@@ -131,7 +131,7 @@ function PolicyRefRow({ ref: r }: { ref: PolicyReference }) {
       <span className="text-gray-300 min-w-0 flex-1">{r.policyName}</span>
       <span
         className={cn(
-          "rounded px-1.5 py-0.5 text-[10px] font-medium uppercase",
+          "rounded px-1.5 py-0.5 text-[10px] font-medium",
           r.usage === "include"
             ? "bg-blue-500/10 text-blue-400"
             : "bg-purple-500/10 text-purple-400"
@@ -276,7 +276,7 @@ function LocationCard({ analysis }: { analysis: LocationAnalysis }) {
           {/* Warnings */}
           {hasWarnings && (
             <div className="space-y-2">
-              <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <h4 className="text-xs font-medium text-gray-500">
                 Warnings ({analysis.warnings.length})
               </h4>
               {analysis.warnings.map((w, i) => (
@@ -287,7 +287,7 @@ function LocationCard({ analysis }: { analysis: LocationAnalysis }) {
 
           {/* Location details */}
           <div>
-            <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">
+            <h4 className="text-xs font-medium text-gray-500 mb-2">
               Location Details
             </h4>
             <div className="rounded-lg border border-gray-800 overflow-hidden">
@@ -376,7 +376,7 @@ function LocationCard({ analysis }: { analysis: LocationAnalysis }) {
           {/* Direct policy references */}
           {analysis.directReferences.length > 0 && (
             <div>
-              <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">
+              <h4 className="text-xs font-medium text-gray-500 mb-2">
                 Direct Policy References ({analysis.directReferences.length})
               </h4>
               <div className="space-y-1">
@@ -390,7 +390,7 @@ function LocationCard({ analysis }: { analysis: LocationAnalysis }) {
           {/* Trusted location policy references (via AllTrustedLocations) */}
           {analysis.trustedLocationReferences.length > 0 && (
             <div>
-              <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">
+              <h4 className="text-xs font-medium text-gray-500 mb-2">
                 Via &quot;All Trusted Locations&quot; ({analysis.trustedLocationReferences.length})
               </h4>
               <div className="space-y-1">
@@ -471,7 +471,7 @@ function TenantWarningsBanner({
                     </span>
                     <span
                       className={cn(
-                        "rounded px-1.5 py-0.5 text-[10px] font-medium uppercase",
+                        "rounded px-1.5 py-0.5 text-[10px] font-medium",
                         o.usage === "include"
                           ? "bg-blue-500/10 text-blue-400"
                           : "bg-purple-500/10 text-purple-400"

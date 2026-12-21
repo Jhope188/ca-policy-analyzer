@@ -71,7 +71,7 @@ function GapEntryRow({ entry }: { entry: BaselineGapEntry }) {
         <ChevronRight aria-hidden="true" className={cn("mt-1 h-3.5 w-3.5 shrink-0 text-gray-500 transition-transform", open && "rotate-90")} />
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">
-            <span data-added="kind-label" className={cn("rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider", meta.bg, meta.tone)}>{meta.label}</span>
+            <span data-added="kind-label" className={cn("rounded px-1.5 py-0.5 text-[10px] font-bold", meta.bg, meta.tone)}>{meta.label}</span>
             {fact?.summary && (
               <span data-added="template-summary" className="text-sm font-medium text-gray-100">{fact.summary}</span>
             )}
@@ -89,7 +89,7 @@ function GapEntryRow({ entry }: { entry: BaselineGapEntry }) {
             </span>
           )}
         </span>
-        <span className={cn("shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider", SEVERITY_TONE[entry.severity])}>
+        <span className={cn("shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold", SEVERITY_TONE[entry.severity])}>
           {entry.severity}
         </span>
       </button>

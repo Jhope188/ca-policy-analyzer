@@ -379,6 +379,7 @@ export default function Home() {
   );
 
   const btn = "inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-panel px-4 text-[13px] font-semibold text-ink transition-colors hover:border-line2 disabled:opacity-60";
+  const menuItem = "flex min-h-10 items-center gap-2 rounded-lg px-3 text-left text-[13px] font-semibold text-ink hover:bg-raised";
   const fileFocus = "peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-acc";
   const btnPrimary = "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-acc px-5 text-[13px] font-semibold text-onacc transition-colors hover:bg-acc2 disabled:opacity-60";
   const errorBox = error && (
@@ -393,9 +394,9 @@ export default function Home() {
   // so the two steps sit side by side in reading order.
   const offlineBlock = (inputId: string) => (
     <>
-      <div className="my-6 flex items-center gap-3 text-xs font-medium uppercase tracking-[0.12em] text-muted">
+      <div className="my-6 flex items-center gap-3 text-xs font-medium text-muted">
         <span aria-hidden="true" className="h-px flex-1 bg-line" />
-        or work offline
+        Or work offline
         <span aria-hidden="true" className="h-px flex-1 bg-line" />
       </div>
       <ol className="grid gap-3 sm:grid-cols-2">
@@ -425,9 +426,6 @@ export default function Home() {
           </li>
         ))}
       </ol>
-      <p className="mt-3 text-center text-[13px] leading-relaxed text-muted">
-        Default mode for least privilege and fully offline analysis.
-      </p>
     </>
   );
 
@@ -452,7 +450,7 @@ export default function Home() {
           <SignInScanToggle checked={includeSignInLogs} onChange={toggleSignInLogs} />
           <button type="button" onClick={handleLogin} className={cn(btnPrimary, "mt-3 w-full justify-center")}>
             <LogIn className="h-4 w-4" aria-hidden="true" />
-            Connect Tenant
+            Connect tenant
           </button>
           <details className="group mt-2 text-[13px] text-muted">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center gap-1.5 font-medium hover:text-ink [&::-webkit-details-marker]:hidden">
@@ -479,11 +477,11 @@ export default function Home() {
         <p className="mt-10 text-center text-xs text-muted">
           Built on research by{" "}
           <a href="https://www.entrascopes.com" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold text-acc underline underline-offset-2 hover:text-acc2">
-            Fabian Bader / EntraScopes
+            Fabian Bader, EntraScopes
           </a>
         </p>
         <p className="text-center text-xs text-muted">
-          UI enhanced experience by{" "}
+          Interface design by{" "}
           <a href="https://rksolutions.nl" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold text-acc underline underline-offset-2 hover:text-acc2">
             Roy Klooster
           </a>
@@ -498,19 +496,19 @@ export default function Home() {
     return column(
       <>
         <p className="text-center text-sm font-semibold text-acc">Connected as {accounts[0]?.name ?? accounts[0]?.username}</p>
-        <h1 className="mt-1 text-center text-[34px] font-semibold leading-tight tracking-[-0.045em]">Ready to Analyze</h1>
+        <h1 className="mt-1 text-center text-[34px] font-semibold leading-tight tracking-[-0.045em]">Ready to analyze</h1>
         <p className="mx-auto mt-2 max-w-[36ch] text-center text-[15px] leading-relaxed text-muted">
-          Read your CA policies via Microsoft Graph and run the best-practice analysis.
+          Reads your Conditional Access policies through Microsoft Graph and checks them against best practice.
         </p>
         {error && <div className="mt-6">{errorBox}</div>}
         <div className="mt-8">
           <SignInScanToggle checked={includeSignInLogs} onChange={toggleSignInLogs} />
           <button type="button" onClick={() => runAnalysis(includeSignInLogs)} className={cn(btnPrimary, "mt-3 w-full justify-center")}>
             <Play className="h-4 w-4" aria-hidden="true" />
-            {includeSignInLogs ? "Run Analysis with sign-in logs" : "Run Analysis"}
+            {includeSignInLogs ? "Run analysis with sign-in logs" : "Run analysis"}
           </button>
           <p className="mt-3 text-center text-[13px] text-muted">
-            {includeSignInLogs ? "Results appear after the sign-in log scan finishes" : "Run time: fastest - no audit log queries"}
+            {includeSignInLogs ? "Results appear after the sign-in log scan finishes." : "Fastest run, with no audit log queries."}
           </p>
           {includeSignInLogs && (
             <p className="mt-1 text-center text-[13px] text-muted">
@@ -538,8 +536,8 @@ export default function Home() {
     { key: "cis", label: "CIS" },
     { key: "locations", label: "Locations" },
     { key: "personas", label: "Personas" },
-    { key: "ms-learn", label: "MS Learn" },
-    { key: "policyPlans", label: "Policy plans (preview)" },
+    { key: "ms-learn", label: "Exclusions" },
+    { key: "policyPlans", label: "Policy plans" },
   ];
 
   // ── Results View ──────────────────────────────────────────────────────
@@ -585,6 +583,9 @@ export default function Home() {
               )}
             >
               {tab.label}
+              {tab.key === "policyPlans" && (
+                <span className="ml-1.5 rounded-full bg-raised px-1.5 py-0.5 text-[11px] font-semibold text-muted">Preview</span>
+              )}
               {activeTab === tab.key && (
                 <span aria-hidden="true" className="absolute inset-x-3.5 -bottom-px h-[3px] rounded-t-[3px] bg-acc" />
               )}
@@ -595,8 +596,8 @@ export default function Home() {
 
       <div className="mx-auto w-full min-w-0 max-w-[1600px] flex-1 space-y-6 px-4 pb-10 pt-6 sm:px-8">
         {activeTab !== "dashboard" && (
-          <h1 className="text-sm font-semibold text-acc">
-            {tenantName} · {activeLabel}
+          <h1 className="sr-only">
+            {tenantName}: {activeLabel}
           </h1>
         )}
 
@@ -631,7 +632,7 @@ export default function Home() {
           <FindingsList
             key={navKey}
             findings={result.findings}
-            title="All Findings"
+            title="Findings"
             tenantDisplayName={tenantName}
             tenantId={tenantId}
             policyIds={policyIds}
@@ -676,17 +677,24 @@ export default function Home() {
             {tenantName}
             {tenantId && <span className="font-mono text-xs"> · Tenant ID: {tenantId}</span>}
           </span>
-          <button type="button" onClick={exportResults} className={btn}>
+          <details className="group relative">
+            <summary className={cn(btn, "cursor-pointer list-none [&::-webkit-details-marker]:hidden")}>
+              <Download className="h-4 w-4" aria-hidden="true" />
+              Export
+              <ChevronDown aria-hidden="true" className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
+            </summary>
+            <div className="absolute bottom-full right-0 z-50 mb-2 flex w-44 flex-col rounded-xl border border-line bg-panel p-1.5 shadow-[0_12px_32px_-12px_rgb(0_0_0/0.45)]">
+          <button type="button" onClick={exportResults} className={menuItem}>
             <Download className="h-4 w-4" aria-hidden="true" />
-            JSON
+            JSON data
           </button>
           <button
             type="button"
             onClick={() => result && exportToExcel(result, cisResult, compositeScore, { hideMicrosoftPolicies: hideMicrosoft, tenantDisplayName: tenantName, tenantId, resolverMaps: context ? { directoryObjects: context.directoryObjects, servicePrincipals: context.servicePrincipals } : undefined })}
-            className={btn}
+            className={menuItem}
           >
             <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
-            Excel
+            Excel workbook
           </button>
           <button
             type="button"
@@ -709,11 +717,13 @@ export default function Home() {
                 baselineGap: baselineGapResult,
               });
             }}
-            className={btn}
+            className={menuItem}
           >
             <Presentation className="h-4 w-4" aria-hidden="true" />
-            PPTX
+            PowerPoint deck
           </button>
+            </div>
+          </details>
           {/* Only when the scan didn't run - otherwise plain Re-scan already is
               the full run and this would be a second button doing the same. */}
           {isAuthenticated && !context?.unregisteredSignInApps && (

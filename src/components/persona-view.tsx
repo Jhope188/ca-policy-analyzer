@@ -164,7 +164,7 @@ function PersonaCard({ row, only }: { row: PersonaCoverageRow; only: ControlStat
             <span aria-hidden="true" className={cn("h-2 w-2 rounded-full", scoreColor)} />
             {row.score}%
           </span>
-          <span className="block text-[10px] uppercase tracking-wider text-gray-500">
+          <span className="block text-[10px] text-gray-500">
             {row.controls.filter((c) => c.status === "present").length}/{row.controls.length} controls
           </span>
         </span>

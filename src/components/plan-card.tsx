@@ -305,7 +305,7 @@ export function PlanCard({
           </div>
 
           <div>
-            <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">
+            <h4 className="text-xs font-medium text-gray-500 mb-2">
               Shared conditions (apply to every rule below)
             </h4>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 rounded-lg border border-gray-800 bg-gray-950/40 p-3">
@@ -317,7 +317,7 @@ export function PlanCard({
           </div>
 
           <div>
-            <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">
+            <h4 className="text-xs font-medium text-gray-500 mb-2">
               Rules
             </h4>
             <div className="space-y-2">

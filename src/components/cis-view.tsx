@@ -121,7 +121,7 @@ function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
           <div className="min-w-0 space-y-4">
           {/* Result Detail */}
           <div>
-            <h5 className="text-xs font-medium text-gray-400 uppercase mb-1">
+            <h5 className="text-xs font-medium text-gray-400 mb-1">
               Assessment Result
             </h5>
             <p className="flex items-start gap-2 text-sm text-gray-200">
@@ -139,7 +139,7 @@ function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
           {/* Remediation */}
           {result.status === "fail" && result.remediation && (
             <div>
-              <h5 className="text-xs font-medium text-gray-400 uppercase mb-1">
+              <h5 className="text-xs font-medium text-gray-400 mb-1">
                 Remediation
               </h5>
               <p className="rounded-lg bg-raised p-3 text-sm text-gray-200">{result.remediation}</p>
@@ -148,7 +148,7 @@ function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
 
           {/* Description */}
           <details>
-            <summary className="cursor-pointer text-xs font-medium uppercase text-gray-400 hover:text-white">
+            <summary className="cursor-pointer text-xs font-medium text-gray-400 hover:text-white">
               CIS Requirement
             </summary>
             <p className="mt-1 text-sm text-gray-400">{control.description}</p>
@@ -157,7 +157,7 @@ function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
           {/* Matching Policies */}
           {result.matchingPolicies.length > 0 && (
             <div>
-              <h5 className="text-xs font-medium text-gray-400 uppercase mb-1">
+              <h5 className="text-xs font-medium text-gray-400 mb-1">
                 Satisfying Policies
               </h5>
               <ul className="flex flex-wrap gap-1.5">
@@ -177,7 +177,7 @@ function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
           {/* Near-Miss Policies */}
           {result.nearMissPolicies && result.nearMissPolicies.length > 0 && (
             <div>
-              <h5 className="text-xs font-medium text-amber-400 uppercase mb-1 flex items-center gap-1.5">
+              <h5 className="text-xs font-medium text-amber-400 mb-1 flex items-center gap-1.5">
                 <AlertTriangle className="h-3.5 w-3.5" />
                 Near-Miss Policies
               </h5>
@@ -227,7 +227,7 @@ function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
           {/* Advisories */}
           {control.advisories && control.advisories.length > 0 && (
             <div>
-              <h5 className="text-xs font-medium text-orange-400 uppercase mb-1 flex items-center gap-1.5">
+              <h5 className="text-xs font-medium text-orange-400 mb-1 flex items-center gap-1.5">
                 <Info className="h-3.5 w-3.5" />
                 Active Advisories
               </h5>
@@ -248,7 +248,7 @@ function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
                       <div className="flex items-center gap-2">
                         <span
                           className={cn(
-                            "text-[10px] px-1.5 py-0.5 rounded font-medium uppercase",
+                            "text-[10px] px-1.5 py-0.5 rounded font-medium",
                             adv.severity === "critical"
                               ? "bg-red-500/12 text-red-300"
                               : adv.severity === "warning"
@@ -292,7 +292,7 @@ function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
           {/* MS Learn References */}
           {control.msLearnLinks && control.msLearnLinks.length > 0 && (
             <div>
-              <h5 className="text-xs font-medium text-gray-400 uppercase flex items-center gap-1.5">
+              <h5 className="text-xs font-medium text-gray-400 flex items-center gap-1.5">
                 <BookOpen aria-hidden="true" className="h-3.5 w-3.5" />
                 MS Learn References
               </h5>
@@ -322,7 +322,7 @@ function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
               {control.policyGuidance.prerequisiteSteps && control.policyGuidance.prerequisiteSteps.length > 0 && (
                 control.policyGuidance.prerequisiteSteps.map((section, si) => (
                   <div key={si}>
-                    <h5 className="text-xs font-medium text-gray-400 uppercase mb-2 flex items-center gap-1.5">
+                    <h5 className="text-xs font-medium text-gray-400 mb-2 flex items-center gap-1.5">
                       <ClipboardList aria-hidden="true" className="h-3.5 w-3.5" />
                       {section.title}
                     </h5>
@@ -356,7 +356,7 @@ function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
 
               {/* Part 2: CA Policy Creation */}
               <div>
-                <h5 className="text-xs font-medium text-gray-400 uppercase mb-2 flex items-center gap-1.5">
+                <h5 className="text-xs font-medium text-gray-400 mb-2 flex items-center gap-1.5">
                   <ClipboardList aria-hidden="true" className="h-3.5 w-3.5" />
                   {control.policyGuidance.prerequisiteSteps && control.policyGuidance.prerequisiteSteps.length > 0
                     ? "Part 2: Create Conditional Access Policy"

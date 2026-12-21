@@ -32,7 +32,7 @@ function RiskBadge({ risk }: { risk: string }) {
     low: "bg-gray-800 text-gray-400",
   };
   return (
-    <span className={cn("text-[10px] font-medium rounded px-1.5 py-0.5 uppercase", colors[risk] ?? colors.low)}>
+    <span className={cn("text-[10px] font-medium rounded px-1.5 py-0.5", colors[risk] ?? colors.low)}>
       {risk} risk
     </span>
   );
@@ -49,11 +49,11 @@ function ExcludedAppCard({ app }: { app: ExcludedAppDetail }) {
       </div>
       <div className="space-y-1">
         <div>
-          <span className="text-[10px] font-medium uppercase text-gray-500">What it does</span>
+          <span className="text-[10px] font-medium text-gray-500">What it does</span>
           <p className="text-xs text-gray-400">{app.purpose}</p>
         </div>
         <div>
-          <span className="text-[10px] font-medium uppercase text-gray-500">Why it&apos;s excluded</span>
+          <span className="text-[10px] font-medium text-gray-500">Why it&apos;s excluded</span>
           <p className="text-xs text-gray-400">{app.exclusionReason}</p>
         </div>
       </div>
@@ -93,7 +93,7 @@ function FindingRow({ finding }: { finding: Finding }) {
             <div className="space-y-2">
               <div className="flex items-center gap-1.5">
                 <ShieldAlert className="h-3.5 w-3.5 text-gray-500" />
-                <span className="text-[10px] font-medium uppercase text-gray-500">
+                <span className="text-[10px] font-medium text-gray-500">
                   Excluded apps ({finding.excludedApps!.length})
                 </span>
               </div>
@@ -375,7 +375,7 @@ function SignInMatchRow({ match, fallbackLogQueryUrl }: { match: PolicySignInMat
       <td className="px-3 py-1.5">
         <span
           className={cn(
-            "rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase",
+            "rounded px-1.5 py-0.5 text-[10px] font-semibold",
             match.status === "blocked"
               ? "bg-red-500/10 text-red-400"
               : "bg-amber-500/10 text-amber-400"
@@ -506,7 +506,7 @@ function PolicyCard({ result, resolverMaps, policySignInMatches, initiallyExpand
           {/* Policy Findings - grouped by severity with dropdowns */}
             {findings.length > 0 && (
               <div className="mt-4 space-y-2">
-                <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <h4 className="text-xs font-medium text-gray-500">
                   Findings for this policy
                 </h4>
                 <FindingsGrouped findings={findings} />
