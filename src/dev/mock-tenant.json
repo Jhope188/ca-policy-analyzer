@@ -1,0 +1,763 @@
+{
+  "tenantId": "9d2f0e4a-0000-4000-8000-00000000c0de",
+  "tenantDisplayName": "Contoso (mock)",
+  "conditionalAccessPolicies": [
+    {
+      "id": "dddddddd-0000-0000-0000-000000000001",
+      "displayName": "CA001-Admins-AllApps-RequireMFA",
+      "state": "enabled",
+      "createdDateTime": "2025-03-01T09:00:00Z",
+      "modifiedDateTime": "2026-11-01T14:30:00Z",
+      "conditions": {
+        "users": {
+          "includeUsers": [],
+          "excludeUsers": [
+            "aaaaaaaa-0000-0000-0000-000000000001",
+            "aaaaaaaa-0000-0000-0000-000000000002"
+          ],
+          "includeGroups": [],
+          "excludeGroups": [],
+          "includeRoles": [
+            "62e90394-69f5-4237-9190-012177145e10",
+            "194ae4cb-b126-40b2-bd5b-6091b380977d",
+            "f28a1f50-f6e7-4571-818b-6a12f2af6b6c",
+            "29232cdf-9323-42fd-ade2-1d097af3e4de",
+            "b1be1c3e-b65d-4f19-8427-f6fa0d97feb9",
+            "729827e3-9c14-49f7-bb1b-9608f156bbb8",
+            "b0f54661-2d74-4c50-afa3-1ec803f12efe",
+            "fe930be7-5e62-47db-91af-98c3a49a38b1",
+            "c4e39bd9-1100-46d3-8c65-fb160da0071f",
+            "9b895d92-2cd3-44c7-9d02-a6ac2d5ea5c3",
+            "158c047a-c907-4556-b7ef-446551a6b5f7",
+            "966707d0-3269-4727-9be2-8c3a10f19b9d",
+            "7be44c8a-adaf-4e2a-84d6-ab2649e08a13",
+            "e8611ab8-c189-46e8-94e1-60213ab1f814"
+          ],
+          "excludeRoles": []
+        },
+        "applications": {
+          "includeApplications": [
+            "All"
+          ],
+          "excludeApplications": [],
+          "includeUserActions": []
+        },
+        "clientAppTypes": [
+          "all"
+        ],
+        "userRiskLevels": [],
+        "signInRiskLevels": []
+      },
+      "grantControls": {
+        "operator": "OR",
+        "builtInControls": [
+          "mfa"
+        ]
+      },
+      "sessionControls": null
+    },
+    {
+      "id": "dddddddd-0000-0000-0000-000000000002",
+      "displayName": "CA002-AllUsers-AllApps-BlockLegacyAuth",
+      "state": "enabled",
+      "createdDateTime": "2025-03-02T09:00:00Z",
+      "modifiedDateTime": "2026-11-02T14:30:00Z",
+      "conditions": {
+        "users": {
+          "includeUsers": [
+            "All"
+          ],
+          "excludeUsers": [
+            "aaaaaaaa-0000-0000-0000-000000000001",
+            "aaaaaaaa-0000-0000-0000-000000000002"
+          ],
+          "includeGroups": [],
+          "excludeGroups": [
+            "bbbbbbbb-0000-0000-0000-000000000002"
+          ],
+          "includeRoles": [],
+          "excludeRoles": []
+        },
+        "applications": {
+          "includeApplications": [
+            "All"
+          ],
+          "excludeApplications": [],
+          "includeUserActions": []
+        },
+        "clientAppTypes": [
+          "exchangeActiveSync",
+          "other"
+        ],
+        "userRiskLevels": [],
+        "signInRiskLevels": []
+      },
+      "grantControls": {
+        "operator": "OR",
+        "builtInControls": [
+          "block"
+        ]
+      },
+      "sessionControls": null
+    },
+    {
+      "id": "dddddddd-0000-0000-0000-000000000003",
+      "displayName": "CA003-AllUsers-AllApps-RequireMFA",
+      "state": "enabled",
+      "createdDateTime": "2025-03-03T09:00:00Z",
+      "modifiedDateTime": "2026-11-03T14:30:00Z",
+      "conditions": {
+        "users": {
+          "includeUsers": [
+            "All"
+          ],
+          "excludeUsers": [
+            "aaaaaaaa-0000-0000-0000-000000000001",
+            "aaaaaaaa-0000-0000-0000-000000000002"
+          ],
+          "includeGroups": [],
+          "excludeGroups": [
+            "bbbbbbbb-0000-0000-0000-000000000002"
+          ],
+          "includeRoles": [],
+          "excludeRoles": []
+        },
+        "applications": {
+          "includeApplications": [
+            "All"
+          ],
+          "excludeApplications": [],
+          "includeUserActions": []
+        },
+        "clientAppTypes": [
+          "all"
+        ],
+        "userRiskLevels": [],
+        "signInRiskLevels": []
+      },
+      "grantControls": {
+        "operator": "OR",
+        "builtInControls": [
+          "mfa"
+        ]
+      },
+      "sessionControls": null
+    },
+    {
+      "id": "dddddddd-0000-0000-0000-000000000004",
+      "displayName": "CA004-AllUsers-AllApps-BlockHighSignInRisk",
+      "state": "enabled",
+      "createdDateTime": "2025-03-04T09:00:00Z",
+      "modifiedDateTime": "2026-11-04T14:30:00Z",
+      "conditions": {
+        "users": {
+          "includeUsers": [
+            "All"
+          ],
+          "excludeUsers": [
+            "aaaaaaaa-0000-0000-0000-000000000001",
+            "aaaaaaaa-0000-0000-0000-000000000002"
+          ],
+          "includeGroups": [],
+          "excludeGroups": [],
+          "includeRoles": [],
+          "excludeRoles": []
+        },
+        "applications": {
+          "includeApplications": [
+            "All"
+          ],
+          "excludeApplications": [],
+          "includeUserActions": []
+        },
+        "clientAppTypes": [
+          "all"
+        ],
+        "userRiskLevels": [],
+        "signInRiskLevels": [
+          "high"
+        ]
+      },
+      "grantControls": {
+        "operator": "OR",
+        "builtInControls": [
+          "block"
+        ]
+      },
+      "sessionControls": null
+    },
+    {
+      "id": "dddddddd-0000-0000-0000-000000000005",
+      "displayName": "CA005-AllUsers-AllApps-HighUserRisk-PasswordChange",
+      "state": "enabled",
+      "createdDateTime": "2025-03-05T09:00:00Z",
+      "modifiedDateTime": "2026-11-05T14:30:00Z",
+      "conditions": {
+        "users": {
+          "includeUsers": [
+            "All"
+          ],
+          "excludeUsers": [
+            "aaaaaaaa-0000-0000-0000-000000000001",
+            "aaaaaaaa-0000-0000-0000-000000000002"
+          ],
+          "includeGroups": [],
+          "excludeGroups": [],
+          "includeRoles": [],
+          "excludeRoles": []
+        },
+        "applications": {
+          "includeApplications": [
+            "All"
+          ],
+          "excludeApplications": [],
+          "includeUserActions": []
+        },
+        "clientAppTypes": [
+          "all"
+        ],
+        "userRiskLevels": [
+          "high"
+        ],
+        "signInRiskLevels": []
+      },
+      "grantControls": {
+        "operator": "AND",
+        "builtInControls": [
+          "mfa",
+          "passwordChange"
+        ]
+      },
+      "sessionControls": null
+    },
+    {
+      "id": "dddddddd-0000-0000-0000-000000000006",
+      "displayName": "CA006-Pilot-O365-RequireCompliantDevice",
+      "state": "enabledForReportingButNotEnforced",
+      "createdDateTime": "2025-03-06T09:00:00Z",
+      "modifiedDateTime": "2026-11-06T14:30:00Z",
+      "conditions": {
+        "users": {
+          "includeUsers": [],
+          "excludeUsers": [
+            "aaaaaaaa-0000-0000-0000-000000000001",
+            "aaaaaaaa-0000-0000-0000-000000000002"
+          ],
+          "includeGroups": [
+            "bbbbbbbb-0000-0000-0000-000000000003"
+          ],
+          "excludeGroups": [],
+          "includeRoles": [],
+          "excludeRoles": []
+        },
+        "applications": {
+          "includeApplications": [
+            "Office365"
+          ],
+          "excludeApplications": [],
+          "includeUserActions": []
+        },
+        "clientAppTypes": [
+          "all"
+        ],
+        "userRiskLevels": [],
+        "signInRiskLevels": [],
+        "platforms": {
+          "includePlatforms": [
+            "windows",
+            "macOS"
+          ],
+          "excludePlatforms": []
+        }
+      },
+      "grantControls": {
+        "operator": "OR",
+        "builtInControls": [
+          "compliantDevice",
+          "domainJoinedDevice"
+        ]
+      },
+      "sessionControls": null
+    },
+    {
+      "id": "dddddddd-0000-0000-0000-000000000007",
+      "displayName": "CA007-Guests-AllApps-RequireMFA",
+      "state": "enabled",
+      "createdDateTime": "2025-03-07T09:00:00Z",
+      "modifiedDateTime": "2026-11-07T14:30:00Z",
+      "conditions": {
+        "users": {
+          "includeUsers": [],
+          "excludeUsers": [
+            "aaaaaaaa-0000-0000-0000-000000000001",
+            "aaaaaaaa-0000-0000-0000-000000000002"
+          ],
+          "includeGroups": [],
+          "excludeGroups": [],
+          "includeRoles": [],
+          "excludeRoles": [],
+          "includeGuestsOrExternalUsers": {
+            "guestOrExternalUserTypes": "internalGuest,b2bCollaborationGuest,b2bCollaborationMember,b2bDirectConnectUser,otherExternalUser,serviceProvider",
+            "externalTenants": {
+              "membershipKind": "all"
+            }
+          }
+        },
+        "applications": {
+          "includeApplications": [
+            "All"
+          ],
+          "excludeApplications": [],
+          "includeUserActions": []
+        },
+        "clientAppTypes": [
+          "all"
+        ],
+        "userRiskLevels": [],
+        "signInRiskLevels": []
+      },
+      "grantControls": {
+        "operator": "OR",
+        "builtInControls": [
+          "mfa"
+        ]
+      },
+      "sessionControls": null
+    },
+    {
+      "id": "dddddddd-0000-0000-0000-000000000008",
+      "displayName": "CA008-AllUsers-AllApps-BlockCountries",
+      "state": "enabled",
+      "createdDateTime": "2025-03-08T09:00:00Z",
+      "modifiedDateTime": "2026-11-08T14:30:00Z",
+      "conditions": {
+        "users": {
+          "includeUsers": [
+            "All"
+          ],
+          "excludeUsers": [
+            "aaaaaaaa-0000-0000-0000-000000000001",
+            "aaaaaaaa-0000-0000-0000-000000000002"
+          ],
+          "includeGroups": [],
+          "excludeGroups": [],
+          "includeRoles": [],
+          "excludeRoles": []
+        },
+        "applications": {
+          "includeApplications": [
+            "All"
+          ],
+          "excludeApplications": [],
+          "includeUserActions": []
+        },
+        "clientAppTypes": [
+          "all"
+        ],
+        "userRiskLevels": [],
+        "signInRiskLevels": [],
+        "locations": {
+          "includeLocations": [
+            "cccccccc-0000-0000-0000-000000000002"
+          ],
+          "excludeLocations": []
+        }
+      },
+      "grantControls": {
+        "operator": "OR",
+        "builtInControls": [
+          "block"
+        ]
+      },
+      "sessionControls": null
+    },
+    {
+      "id": "dddddddd-0000-0000-0000-000000000009",
+      "displayName": "CA009-Admins-AllApps-SignInFrequency",
+      "state": "enabled",
+      "createdDateTime": "2025-03-09T09:00:00Z",
+      "modifiedDateTime": "2026-11-09T14:30:00Z",
+      "conditions": {
+        "users": {
+          "includeUsers": [],
+          "excludeUsers": [
+            "aaaaaaaa-0000-0000-0000-000000000001",
+            "aaaaaaaa-0000-0000-0000-000000000002"
+          ],
+          "includeGroups": [],
+          "excludeGroups": [],
+          "includeRoles": [
+            "62e90394-69f5-4237-9190-012177145e10",
+            "194ae4cb-b126-40b2-bd5b-6091b380977d",
+            "f28a1f50-f6e7-4571-818b-6a12f2af6b6c",
+            "29232cdf-9323-42fd-ade2-1d097af3e4de",
+            "b1be1c3e-b65d-4f19-8427-f6fa0d97feb9",
+            "729827e3-9c14-49f7-bb1b-9608f156bbb8",
+            "b0f54661-2d74-4c50-afa3-1ec803f12efe",
+            "fe930be7-5e62-47db-91af-98c3a49a38b1",
+            "c4e39bd9-1100-46d3-8c65-fb160da0071f",
+            "9b895d92-2cd3-44c7-9d02-a6ac2d5ea5c3",
+            "158c047a-c907-4556-b7ef-446551a6b5f7",
+            "966707d0-3269-4727-9be2-8c3a10f19b9d",
+            "7be44c8a-adaf-4e2a-84d6-ab2649e08a13",
+            "e8611ab8-c189-46e8-94e1-60213ab1f814"
+          ],
+          "excludeRoles": []
+        },
+        "applications": {
+          "includeApplications": [
+            "All"
+          ],
+          "excludeApplications": [],
+          "includeUserActions": []
+        },
+        "clientAppTypes": [
+          "all"
+        ],
+        "userRiskLevels": [],
+        "signInRiskLevels": []
+      },
+      "grantControls": null,
+      "sessionControls": {
+        "signInFrequency": {
+          "isEnabled": true,
+          "type": "hours",
+          "value": 4,
+          "frequencyInterval": "timeBased",
+          "authenticationType": "primaryAndSecondaryAuthentication"
+        },
+        "persistentBrowser": {
+          "isEnabled": true,
+          "mode": "never"
+        }
+      }
+    },
+    {
+      "id": "dddddddd-0000-0000-0000-000000000010",
+      "displayName": "CA010-AllUsers-RegisterSecurityInfo-TrustedLocations",
+      "state": "enabled",
+      "createdDateTime": "2025-03-10T09:00:00Z",
+      "modifiedDateTime": "2026-11-10T14:30:00Z",
+      "conditions": {
+        "users": {
+          "includeUsers": [
+            "All"
+          ],
+          "excludeUsers": [
+            "aaaaaaaa-0000-0000-0000-000000000001",
+            "aaaaaaaa-0000-0000-0000-000000000002"
+          ],
+          "includeGroups": [],
+          "excludeGroups": [],
+          "includeRoles": [],
+          "excludeRoles": [
+            "62e90394-69f5-4237-9190-012177145e10"
+          ]
+        },
+        "applications": {
+          "includeApplications": [],
+          "excludeApplications": [],
+          "includeUserActions": [
+            "urn:user:registersecurityinfo"
+          ]
+        },
+        "clientAppTypes": [
+          "all"
+        ],
+        "userRiskLevels": [],
+        "signInRiskLevels": [],
+        "locations": {
+          "includeLocations": [
+            "All"
+          ],
+          "excludeLocations": [
+            "AllTrusted"
+          ]
+        }
+      },
+      "grantControls": {
+        "operator": "OR",
+        "builtInControls": [
+          "mfa"
+        ]
+      },
+      "sessionControls": null
+    },
+    {
+      "id": "dddddddd-0000-0000-0000-000000000011",
+      "displayName": "OLD - Finance MFA except Azure CLI",
+      "state": "disabled",
+      "createdDateTime": "2025-03-11T09:00:00Z",
+      "modifiedDateTime": "2026-11-11T14:30:00Z",
+      "conditions": {
+        "users": {
+          "includeUsers": [],
+          "excludeUsers": [],
+          "includeGroups": [
+            "bbbbbbbb-0000-0000-0000-000000000004"
+          ],
+          "excludeGroups": [],
+          "includeRoles": [],
+          "excludeRoles": []
+        },
+        "applications": {
+          "includeApplications": [
+            "All"
+          ],
+          "excludeApplications": [
+            "04b07795-8ddb-461a-bbee-02f9e1bf7b46"
+          ],
+          "includeUserActions": []
+        },
+        "clientAppTypes": [
+          "all"
+        ],
+        "userRiskLevels": [],
+        "signInRiskLevels": []
+      },
+      "grantControls": {
+        "operator": "OR",
+        "builtInControls": [
+          "mfa"
+        ]
+      },
+      "sessionControls": null
+    },
+    {
+      "id": "dddddddd-0000-0000-0000-000000000012",
+      "displayName": "CA012-Admins-AllApps-PhishingResistantMFA",
+      "state": "enabledForReportingButNotEnforced",
+      "createdDateTime": "2025-03-12T09:00:00Z",
+      "modifiedDateTime": "2026-11-12T14:30:00Z",
+      "conditions": {
+        "users": {
+          "includeUsers": [],
+          "excludeUsers": [
+            "aaaaaaaa-0000-0000-0000-000000000001",
+            "aaaaaaaa-0000-0000-0000-000000000002"
+          ],
+          "includeGroups": [],
+          "excludeGroups": [],
+          "includeRoles": [
+            "62e90394-69f5-4237-9190-012177145e10",
+            "194ae4cb-b126-40b2-bd5b-6091b380977d",
+            "f28a1f50-f6e7-4571-818b-6a12f2af6b6c",
+            "29232cdf-9323-42fd-ade2-1d097af3e4de",
+            "b1be1c3e-b65d-4f19-8427-f6fa0d97feb9",
+            "729827e3-9c14-49f7-bb1b-9608f156bbb8",
+            "b0f54661-2d74-4c50-afa3-1ec803f12efe",
+            "fe930be7-5e62-47db-91af-98c3a49a38b1",
+            "c4e39bd9-1100-46d3-8c65-fb160da0071f",
+            "9b895d92-2cd3-44c7-9d02-a6ac2d5ea5c3",
+            "158c047a-c907-4556-b7ef-446551a6b5f7",
+            "966707d0-3269-4727-9be2-8c3a10f19b9d",
+            "7be44c8a-adaf-4e2a-84d6-ab2649e08a13",
+            "e8611ab8-c189-46e8-94e1-60213ab1f814"
+          ],
+          "excludeRoles": []
+        },
+        "applications": {
+          "includeApplications": [
+            "All"
+          ],
+          "excludeApplications": [],
+          "includeUserActions": []
+        },
+        "clientAppTypes": [
+          "all"
+        ],
+        "userRiskLevels": [],
+        "signInRiskLevels": []
+      },
+      "grantControls": {
+        "operator": "OR",
+        "builtInControls": [],
+        "authenticationStrength": {
+          "id": "00000000-0000-0000-0000-000000000004",
+          "displayName": "Phishing-resistant MFA"
+        }
+      },
+      "sessionControls": null
+    },
+    {
+      "id": "dddddddd-0000-0000-0000-000000000013",
+      "displayName": "CA013-AllUsers-AllApps-BlockDeviceCodeFlow",
+      "state": "enabled",
+      "createdDateTime": "2025-03-13T09:00:00Z",
+      "modifiedDateTime": "2026-11-13T14:30:00Z",
+      "conditions": {
+        "users": {
+          "includeUsers": [
+            "All"
+          ],
+          "excludeUsers": [
+            "aaaaaaaa-0000-0000-0000-000000000001",
+            "aaaaaaaa-0000-0000-0000-000000000002"
+          ],
+          "includeGroups": [],
+          "excludeGroups": [],
+          "includeRoles": [],
+          "excludeRoles": []
+        },
+        "applications": {
+          "includeApplications": [
+            "All"
+          ],
+          "excludeApplications": [],
+          "includeUserActions": []
+        },
+        "clientAppTypes": [
+          "all"
+        ],
+        "userRiskLevels": [],
+        "signInRiskLevels": [],
+        "authenticationFlows": {
+          "transferMethods": "deviceCodeFlow"
+        }
+      },
+      "grantControls": {
+        "operator": "OR",
+        "builtInControls": [
+          "block"
+        ]
+      },
+      "sessionControls": null
+    }
+  ],
+  "namedLocations": [
+    {
+      "id": "cccccccc-0000-0000-0000-000000000001",
+      "displayName": "HQ office IPs",
+      "@odata.type": "#microsoft.graph.ipNamedLocation",
+      "isTrusted": true,
+      "ipRanges": [
+        {
+          "cidrAddress": "203.0.113.0/24"
+        }
+      ]
+    },
+    {
+      "id": "cccccccc-0000-0000-0000-000000000002",
+      "displayName": "Blocked countries",
+      "@odata.type": "#microsoft.graph.countryNamedLocation",
+      "countriesAndRegions": [
+        "RU",
+        "KP",
+        "IR",
+        "CN"
+      ],
+      "includeUnknownCountriesAndRegions": false
+    }
+  ],
+  "servicePrincipals": [
+    {
+      "Id": "33333333-3333-3333-3333-333333333333",
+      "AppId": "44444444-4444-4444-4444-444444444444",
+      "DisplayName": "Fixture App",
+      "ServicePrincipalType": "Application",
+      "Tags": []
+    }
+  ],
+  "directoryObjects": [
+    {
+      "id": "aaaaaaaa-0000-0000-0000-000000000001",
+      "displayName": "Break Glass 01",
+      "userPrincipalName": "bg01@contoso.onmicrosoft.com",
+      "@odata.type": "#microsoft.graph.user"
+    },
+    {
+      "id": "aaaaaaaa-0000-0000-0000-000000000002",
+      "displayName": "Break Glass 02",
+      "userPrincipalName": "bg02@contoso.onmicrosoft.com",
+      "@odata.type": "#microsoft.graph.user"
+    },
+    {
+      "id": "bbbbbbbb-0000-0000-0000-000000000001",
+      "displayName": "SG-BreakGlass",
+      "@odata.type": "#microsoft.graph.group",
+      "groupTypes": []
+    },
+    {
+      "id": "bbbbbbbb-0000-0000-0000-000000000002",
+      "displayName": "SG-ServiceAccounts",
+      "@odata.type": "#microsoft.graph.group",
+      "groupTypes": []
+    },
+    {
+      "id": "bbbbbbbb-0000-0000-0000-000000000003",
+      "displayName": "SG-Intune-Pilot",
+      "@odata.type": "#microsoft.graph.group",
+      "groupTypes": []
+    },
+    {
+      "id": "bbbbbbbb-0000-0000-0000-000000000004",
+      "displayName": "SG-Finance",
+      "@odata.type": "#microsoft.graph.group",
+      "groupTypes": []
+    }
+  ],
+  "subscribedSkus": [
+    {
+      "servicePlans": [
+        {
+          "servicePlanId": "41781fb2-bc02-4b7c-bd55-b576c07bb09d"
+        },
+        {
+          "servicePlanId": "eec0eb4f-6444-4f95-aba0-50c24d67f998"
+        }
+      ]
+    }
+  ],
+  "signInApps": [
+    {
+      "appId": "44444444-4444-4444-4444-444444444444",
+      "signInCount": 900,
+      "seenIn": "Interactive",
+      "appDisplayName": "Fixture App",
+      "createdDateTime": "2026-08-30T10:00:00Z",
+      "id": "req-existing",
+      "userPrincipalName": "a@contoso.com",
+      "clientAppUsed": "Browser"
+    },
+    {
+      "appId": "04b07795-8ddb-461a-bbee-02f9e1bf7b46",
+      "signInCount": 520,
+      "seenIn": "Interactive",
+      "appDisplayName": "Microsoft Azure CLI",
+      "createdDateTime": "2026-09-01T08:15:00Z",
+      "id": "req-cli",
+      "userPrincipalName": "admin@contoso.com",
+      "ipAddress": "203.0.113.9",
+      "clientAppUsed": "Other clients",
+      "resourceDisplayName": "Azure Resource Manager",
+      "conditionalAccessStatus": "notApplied",
+      "appliedConditionalAccessPolicies": [
+        {
+          "id": "11111111-1111-1111-1111-111111111111",
+          "displayName": "Fixture - MFA for all users",
+          "result": "notApplied",
+          "conditionsNotSatisfied": "application",
+          "enforcedGrantControls": [],
+          "enforcedSessionControls": []
+        }
+      ]
+    },
+    {
+      "appId": "d3590ed6-52b3-4102-aeff-aad2292ab01c",
+      "signInCount": 310,
+      "seenIn": "Interactive",
+      "createdDateTime": "2026-09-01T09:00:00Z",
+      "id": "req-office",
+      "userPrincipalName": "user@contoso.com",
+      "clientAppUsed": "Browser"
+    },
+    {
+      "appId": "99999999-9999-9999-9999-999999999999",
+      "signInCount": 12,
+      "signInEventType": "servicePrincipal",
+      "appDisplayName": null,
+      "createdDateTime": "2026-09-01T04:00:00Z",
+      "id": "req-sp"
+    }
+  ]
+}

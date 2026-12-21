@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useMemo, useEffect } from "react";
+import { useState, useCallback, useMemo, useEffect, useRef } from "react";
 import { useIsAuthenticated, useMsal } from "@azure/msal-react";
 import { loadTenantContext, TenantContext, POLICY_SIGNIN_WINDOW_DAYS } from "@/lib/graph-client";
 import { analyzeAllPolicies, AnalysisResult, calculateCompositeScore, CompositeScoreResult, withExtraFindings } from "@/lib/analyzer";
@@ -338,6 +338,18 @@ export default function Home() {
       setRunPlan(null);
     }
   }, [executeAnalysis, setAppMode]);
+
+  // Dev-only bypass: /?mock runs a mock tenant through the offline import, so the UI
+  // can be worked on without signing in. NODE_ENV is inlined, so prod builds drop this.
+  const mockLoaded = useRef(false);
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "development" || mockLoaded.current) return;
+    if (!new URLSearchParams(window.location.search).has("mock")) return;
+    mockLoaded.current = true;
+    void import("@/dev/mock-tenant.json").then((m) =>
+      handleOfflineImport(new File([JSON.stringify(m.default)], "mock-tenant.json"))
+    );
+  }, [handleOfflineImport]);
 
   const exportResults = useCallback(() => {
     if (!result) return;
