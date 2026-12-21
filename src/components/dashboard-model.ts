@@ -117,7 +117,8 @@ function passControl(cis: CISAlignmentResult, id: string): CISAlignmentResult {
  * Greedy what-if on the engine's own posture score: each step tries every
  * remaining action (clear one severity bucket, or make one failing / report-
  * only CIS control pass), recalculates with calculateCompositeScore, and takes
- * the largest gain. Stops when nothing raises the score.
+ * the largest gain. Stops when nothing raises the score. The chosen steps are
+ * then listed by criticality.
  */
 export function fixFirstPlan(input: DashInput, maxSteps = 6): FixStep[] {
   const { result, cis, templates } = input;
@@ -184,7 +185,24 @@ export function fixFirstPlan(input: DashInput, maxSteps = 6): FixStep[] {
     curCis = best.nextCis;
     current = best.step.score;
   }
-  return steps;
+
+  // Show the chosen steps by criticality (critical, high, medium, low, then CIS
+  // controls in gain order) and replay the score in that order.
+  const rank = (st: FixStep) => (st.kind === "severity" ? SEVS.indexOf(st.key as Severity) : SEVS.length);
+  const ordered = [...steps].sort((a, b) => rank(a) - rank(b));
+  curResult = result;
+  curCis = cis;
+  current = calculateCompositeScore(curResult, curCis, templates).overall;
+  const replayed: FixStep[] = [];
+  for (const st of ordered) {
+    if (st.kind === "severity") curResult = zeroBucket(curResult, st.key as Severity);
+    else curCis = passControl(curCis, st.key);
+    const next = calculateCompositeScore(curResult, curCis, templates);
+    const gain = next.overall - current;
+    current = next.overall;
+    if (gain > 0) replayed.push({ ...st, gain, score: next.overall, grade: next.grade });
+  }
+  return replayed;
 }
 
 const LICENSES: { key: keyof TenantLicenses; req?: string; name: string }[] = [

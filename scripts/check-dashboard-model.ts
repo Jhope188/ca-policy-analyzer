@@ -85,7 +85,7 @@ assert.equal(agentLight.status, "Detected");
 assert.ok(agentLight.rows.some(([, value]) => value.includes("Microsoft 365 E7")));
 assert.equal(model({ subscribedSkus: [] }).m.licenses.find((l) => l.key === "hasAgent365")?.status, "Unverified");
 
-// Fix-first: greedy steps, each a positive gain on the running score, never above 100.
+// Fix-first: greedy steps listed by criticality, each a positive gain on the running score, never above 100.
 for (const { m, composite } of [inferred, model({ licenses: flags })]) {
   assert.ok(m.fix.length > 0, "fixture should leave something to fix");
   let score = composite.overall;
@@ -95,6 +95,9 @@ for (const { m, composite } of [inferred, model({ licenses: flags })]) {
     score = step.score;
   }
   assert.ok(score <= 100);
+  const sevOrder = ["critical", "high", "medium", "low"];
+  const ranks = m.fix.map((st) => (st.kind === "severity" ? sevOrder.indexOf(st.key) : sevOrder.length));
+  assert.deepEqual(ranks, [...ranks].sort((a, b) => a - b), "fix steps are not in criticality order");
   // Severity rows add up, and no value is NaN or undefined.
   assert.equal(m.sevRows.reduce((n, r) => n + r.n, 0), m.findingTotal);
   assert.ok(!/NaN|undefined|Infinity/.test(JSON.stringify(m)), "model holds NaN/undefined");
