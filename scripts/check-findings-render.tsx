@@ -878,7 +878,7 @@ const checks: Array<[string, () => void]> = [
         title: "All Findings",
         initialSeverity: "all",
       }));
-      assert.match(text(mixed), /All Findings 1 issue · 1 coverage confirmation/);
+      assert.match(text(mixed), /2 findings in 1 issue · 1 coverage confirmation/);
       assert.doesNotMatch(text(mixed), /2 (?:unique )?issues/);
     },
   ],

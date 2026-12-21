@@ -1007,10 +1007,10 @@ export function FindingsList({
     <Card>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
-          <h2 className="text-lg font-semibold text-white">
-            {title}{" "}
-            <span className="font-normal text-gray-500">{findingGroupCountLabel(findingGroups)}</span>
-          </h2>
+          <h2 className="text-lg font-semibold text-white">{title}</h2>
+          <p className="mt-0.5 text-xs text-gray-500">
+            {filtered.length} {filtered.length === 1 ? "finding" : "findings"} in {findingGroupCountLabel(findingGroups)}
+          </p>
         </div>
         <Chips
           label="Severity"

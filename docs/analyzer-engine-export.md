@@ -53,12 +53,12 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [src/data/microsoft-managed-policies.ts](../src/data/microsoft-managed-policies.ts) | 2967 | `cae94ce7ff96455a9cb232f1695d9642045a3d5f54730ee0ad8af229a046b717` |
 | [src/data/policy-templates.ts](../src/data/policy-templates.ts) | 107086 | `4d40ffb69e33f7f1b32a2c31f0d60678c561f9e756715f31e1e81dc424c54731` |
 | [src/lib/analysis-export.ts](../src/lib/analysis-export.ts) | 1310 | `2a64cadefb70428d0885db905c2354435e0c4923f85b7914551020cbd0239d81` |
-| [src/lib/analyzer.ts](../src/lib/analyzer.ts) | 207011 | `e634b3f51e8c45f70ba4251cc2aeca65d3625e141d7e0317a78141e601e423ba` |
+| [src/lib/analyzer.ts](../src/lib/analyzer.ts) | 207457 | `1e766e1ac68c606a97bbb8064e9d7ac5161732bc3e7a1c7e0593f4e01daf2499` |
 | [src/lib/baseline-gap.ts](../src/lib/baseline-gap.ts) | 11179 | `72505885fbdb02496a6fcb82344bbfaa0285f9217051977eee7dcfde05f9c7f4` |
 | [src/lib/condition-labels.ts](../src/lib/condition-labels.ts) | 2865 | `00fc69f66b8077c31d76199eb1cb4c5415c14b9951ef51df7b0a1f938a625f9e` |
 | [src/lib/deployment-plan.ts](../src/lib/deployment-plan.ts) | 18147 | `fa9338ff0bd199c5dcb14e78d5f7ca285768d893d88d8a29e18ba38551d1ab48` |
 | [src/lib/graph-client.ts](../src/lib/graph-client.ts) | 77108 | `146cb8d71291be71c335817ac9b2356b9b2a78bac7d148e6483cdb6dd7b31ac5` |
-| [src/lib/location-analyzer.ts](../src/lib/location-analyzer.ts) | 19214 | `8b6535f050d45347a47dd25aa1a405ea5558185b44bbd14c7293165276ef1bc2` |
+| [src/lib/location-analyzer.ts](../src/lib/location-analyzer.ts) | 19442 | `0a1786b32e4b69b1a523db999ec686cefd83948dcafcdf318c3dbb49733b64bc` |
 | [src/lib/msal-config.ts](../src/lib/msal-config.ts) | 3712 | `4f5006e0ab419514d25b8ec124d3e54ad6cd71653098f7a8278bcb832a031b04` |
 | [src/lib/offline-import.ts](../src/lib/offline-import.ts) | 26135 | `f1f706d8aa7f34464eaf52fdd6456f11d056f16e693f7be80a56007ec91109ed` |
 | [src/lib/persona-coverage.ts](../src/lib/persona-coverage.ts) | 16802 | `1fd524264041c3a72aa6caa1de3988db18bbca90cb819adce35185da5dae5424` |
@@ -72,7 +72,7 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [src/lib/policy-scope.ts](../src/lib/policy-scope.ts) | 1062 | `28b943b6a7809f811428192e5b4ade592da857683e5cf4598ff19117b06ee915` |
 | [src/lib/role-names.ts](../src/lib/role-names.ts) | 5813 | `3eb5ce4ecc460e8d192d1a7eb771cbe22008a2b1af5598316361c20103248ab1` |
 | [src/lib/run-steps.ts](../src/lib/run-steps.ts) | 1839 | `1db8f0de63c32863036a8697cfc2e2682cf1390695d84ab625802aea01e1d160` |
-| [src/lib/signin-app-gap.ts](../src/lib/signin-app-gap.ts) | 28221 | `f0a52f6df7fc04834133c5e68834e86c7295f73c7dc3e75afef76e8cb2a54dba` |
+| [src/lib/signin-app-gap.ts](../src/lib/signin-app-gap.ts) | 28473 | `622d71dd3dff0a0ccce8b864f7e9e0bf6dab9636381718fa99a5c20704704abd` |
 | [src/lib/template-matcher.ts](../src/lib/template-matcher.ts) | 25969 | `dbd1b370024d7b5e2252d13d39b95bda1c3d2cc6fb42349747af87421aa9ed0a` |
 | [src/lib/user-actions.ts](../src/lib/user-actions.ts) | 609 | `b86ab535eaeb7ba59fbb9fb0faf7f6f99ee8c8d1ca5d75b8306bcabca7c285dd` |
 | [src/lib/zero-trust-scorecard.ts](../src/lib/zero-trust-scorecard.ts) | 19368 | `d5dbd2467ef2d94dfb49554161840930af9669578cbbcb0f9a02c60e8700ec0b` |
@@ -10306,6 +10306,8 @@ import { describeUserAction, targetsAccountRecovery } from "./user-actions";
 import { describeAuthenticationFlows, describeTermsOfUse, summarizeGuestsOrExternalUsers } from "./condition-labels";
 import { hasAgentContext, policyTargetsUsers, targetsAgentIdentities } from "./policy-scope";
 
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
 // ─── Finding Types ───────────────────────────────────────────────────────────
 
 export type Severity = "critical" | "high" | "medium" | "low" | "info";
@@ -11155,7 +11157,7 @@ function checkServicePrincipalExclusions(
     policyName: policy.displayName,
     severity: hasHighRisk ? "high" : "medium",
     category: "App Exclusion",
-    title: `${appDetails.length} app(s) excluded from this policy${highRiskApps.length > 0 ? ` (${highRiskApps.length} high-risk)` : ""}`,
+    title: `${plural(appDetails.length, "app")} excluded from this policy${highRiskApps.length > 0 ? ` (${highRiskApps.length} high-risk)` : ""}`,
     description:
       `This policy targets and excludes: ${appDetails.map((a) => a.displayName).join(", ")}. ` +
       `These exclusions remove the resources from this policy's scope; other policies may still apply. ` +
@@ -11551,7 +11553,7 @@ function checkLocationConditions(
         policyName: policy.displayName,
         severity: "high",
         category: "Location Configuration",
-        title: `Policy uses "All trusted locations" but ${untrusted.length} location(s) are NOT trusted`,
+        title: `Policy uses "All trusted locations", and ${plural(untrusted.length, "location")} ${untrusted.length === 1 ? "is" : "are"} not trusted`,
         description:
           `This policy conditions on "All trusted locations" but the following named location(s) ` +
           `are not marked as trusted and will be EXCLUDED from the trusted set: ${names}. ` +
@@ -12072,7 +12074,7 @@ function checkPrivilegedRoleExclusions(
     policyName: policy.displayName,
     severity,
     category: "Privileged Role Exclusion",
-    title: `${excludedHighPriv.length} privileged role(s) excluded${hasCritical ? " - includes critical admin roles" : ""}${coveringPolicy ? " (covered by separate policy)" : ""}`,
+    title: `${plural(excludedHighPriv.length, "privileged role")} excluded${hasCritical ? ", including critical admin roles" : ""}${coveringPolicy ? " (covered by separate policy)" : ""}`,
     description: attackScenario + coveredNote,
     recommendation: coveringPolicy
       ? `The excluded admin roles appear covered by **${coveringPolicy.displayName}**. ` +
@@ -13517,7 +13519,7 @@ function checkTenantWideGaps(context: TenantContext): Finding[] {
       policyName: "Tenant-Wide Analysis",
       severity: "high",
       category: "Guest/External User Coverage",
-      title: `${guestExcludingPolicies.length} policy(ies) exclude guests but no guest-specific MFA policy exists`,
+      title: `${plural(guestExcludingPolicies.length, "policy", "policies")} ${guestExcludingPolicies.length === 1 ? "excludes" : "exclude"} guests, and no guest-specific MFA policy exists`,
       description:
         `${guestExcludingPolicies.length} enabled policy(ies) exclude guest/external users, and no dedicated ` +
         `policy was found requiring MFA specifically for guests. Guest accounts are a common lateral ` +
@@ -13552,7 +13554,7 @@ function checkTenantWideGaps(context: TenantContext): Finding[] {
       policyName: "Tenant-Wide Analysis",
       severity: "critical",
       category: "Privileged Role Exclusion",
-      title: `${policiesExcludingCritRoles.length} policy(ies) exclude critical admin roles (Global Admin, Privileged Role Admin, etc.)`,
+      title: `${plural(policiesExcludingCritRoles.length, "policy", "policies")} ${policiesExcludingCritRoles.length === 1 ? "excludes" : "exclude"} critical admin roles such as Global Administrator`,
       description:
         `${policiesExcludingCritRoles.length} enabled policy(ies) exclude one or more critical admin roles from ` +
         `their controls: ${affectedNames.join(", ")}. Global Administrators and Privileged Role Administrators ` +
@@ -13748,7 +13750,7 @@ function checkTenantWideGaps(context: TenantContext): Finding[] {
       policyName: "Tenant-Wide Analysis",
       severity: criticalApps.length > 0 ? "critical" : "high",
       category: "Application Coverage",
-      title: `${unprotectedHighValueApps.length} high-value application(s) lack MFA/blocking policies${criticalApps.length > 0 ? ` (${criticalApps.length} critical)` : ""}`,
+      title: `${plural(unprotectedHighValueApps.length, "high-value application")} ${unprotectedHighValueApps.length === 1 ? "lacks" : "lack"} an MFA or block policy${criticalApps.length > 0 ? ` (${criticalApps.length} critical)` : ""}`,
       description:
         `${unprotectedHighValueApps.length} high-value Microsoft application(s) do not have Conditional Access ` +
         `policies requiring MFA, authentication strength, or blocking access. These applications provide ` +
@@ -13853,7 +13855,7 @@ function checkTenantWideGaps(context: TenantContext): Finding[] {
       policyName: "Tenant-Wide Analysis",
       severity: "info",
       category: "Microsoft-Managed Policies",
-      title: `${managedPolicies.length} Microsoft-managed CA policy(ies) detected`,
+      title: `${plural(managedPolicies.length, "Microsoft-managed policy", "Microsoft-managed policies")} detected`,
       description: detail,
       recommendation:
         "Review Microsoft-managed policies alongside your custom policies for overlap. " +
@@ -13891,7 +13893,7 @@ function checkTenantWideGaps(context: TenantContext): Finding[] {
       policyName: "Tenant-Wide Analysis",
       severity: "info",
       category: "Low-Privilege Scope Enforcement",
-      title: `${policiesWithResourceExclusions.length} "All resources" policy(ies) with exclusions - review baseline-scope impact`,
+      title: `${plural(policiesWithResourceExclusions.length, "\"All resources\" policy", "\"All resources\" policies")} with exclusions: review baseline scope impact`,
       description:
         `**${policiesWithResourceExclusions.length} enabled policy(ies) target "All resources" with a combined ` +
         `${totalExclusions} app exclusion(s):** ${policyNames}.\n\n` +
@@ -14003,7 +14005,7 @@ function checkTenantWideGaps(context: TenantContext): Finding[] {
         policyName: "Tenant-Wide Analysis",
         severity: "high",
         category: "Application Coverage",
-        title: `${uncoveredExclusions.length} app(s) excluded from "All resources" policies with no alternative CA coverage`,
+        title: `${plural(uncoveredExclusions.length, "app")} excluded from "All resources" policies with no other Conditional Access coverage`,
         description:
           `**${uncoveredExclusions.length} application(s) are excluded from your "All resources" Conditional Access ` +
           `policies and have no dedicated policy covering them - they receive zero CA enforcement:**\n\n` +
@@ -17113,6 +17115,8 @@ import {
   TenantContext,
 } from "./graph-client";
 
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 export type LocationWarningLevel = "critical" | "high" | "medium" | "info";
@@ -17437,7 +17441,7 @@ export function analyzeNamedLocations(context: TenantContext): LocationAnalysisR
       const untrustedNames = untrustedLocations.map((l) => l.displayName);
       tenantWarnings.push({
         level: "high",
-        title: `${policiesUsingAllTrusted.length} policy(ies) use "All trusted locations" but ${untrustedLocations.length} location(s) are NOT trusted`,
+        title: `${plural(policiesUsingAllTrusted.length, "policy", "policies")} ${policiesUsingAllTrusted.length === 1 ? "uses" : "use"} "All trusted locations", and ${plural(untrustedLocations.length, "location")} ${untrustedLocations.length === 1 ? "is" : "are"} not trusted`,
         detail:
           `Policies referencing "All trusted locations" will NOT include: ${untrustedNames.join(", ")}. ` +
           `Users signing in from these locations will not be recognized as trusted and may be ` +
@@ -17456,7 +17460,7 @@ export function analyzeNamedLocations(context: TenantContext): LocationAnalysisR
     const uniqueLocIds = [...new Set(orphanedReferences.map((r) => r.locationId))];
     tenantWarnings.push({
       level: "medium",
-      title: `${uniqueLocIds.length} deleted or missing named location(s) still referenced by policies`,
+      title: `${plural(uniqueLocIds.length, "deleted or missing named location")} still referenced by policies`,
       detail:
         `${orphanedReferences.length} policy reference(s) point to named location IDs that no longer exist: ` +
         `${uniqueLocIds.join(", ")}. These stale references may cause the policy's location condition ` +
@@ -21913,6 +21917,8 @@ import { CA_BYPASS_APPS, WELL_KNOWN_APP_MAP } from "@/data/ca-bypass-database";
 import { getFociApp } from "@/data/foci-families";
 import { getFirstPartyAppName } from "@/data/first-party-apps";
 
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
 export const SIGNIN_APP_GAP_CATEGORY = "Missing Service Principals";
 
 export interface SignInAppGapSummary {
@@ -22271,7 +22277,7 @@ export function analyzeSignInAppGap(
       policyName: "Tenant-Wide Analysis",
       severity: highestSeverity(apps),
       category: SIGNIN_APP_GAP_CATEGORY,
-      title: `${apps.length} enterprise app(s) signed in over the last 30 days but have no service principal`,
+      title: `${plural(apps.length, "enterprise app")} signed in over the last 30 days without a service principal`,
       description:
         `${apps.length} app(s) signed in over the last 30 days with no service principal in this ` +
         "tenant. The client app ID and reached resource are distinct: missing a client principal " +
@@ -22294,7 +22300,7 @@ export function analyzeSignInAppGap(
       policyName: "Tenant-Wide Analysis",
       severity: highestSeverity(bypassApps),
       category: SIGNIN_APP_GAP_CATEGORY,
-      title: `${bypassApps.length} unregistered app(s) match FOCI or historical bypass research`,
+      title: `${plural(bypassApps.length, "unregistered app")} ${bypassApps.length === 1 ? "matches" : "match"} FOCI or historical bypass research`,
       description:
         `${bypassApps.map((a) => a.displayName).join(", ")} - these are in the known CA-bypass or ` +
         "FOCI token-sharing databases and have no service principal in this tenant. A catalog match " +
@@ -22315,7 +22321,7 @@ export function analyzeSignInAppGap(
       policyName: "Tenant-Wide Analysis",
       severity: "info",
       category: "Nested App Authentication",
-      title: `${brociApps.length} unregistered sign-in app(s) match historical BroCI research`,
+      title: `${plural(brociApps.length, "unregistered sign-in app")} ${brociApps.length === 1 ? "matches" : "match"} historical BroCI research`,
       description:
         `${brociApps.map((app) => app.displayName).join(", ")} match nested clients in NetSPI's 2026 research. ` +
         "NetSPI reported that Microsoft fixed the specific Microsoft Graph bypass and its retests were blocked. " +
@@ -22337,7 +22343,7 @@ export function analyzeSignInAppGap(
       policyName: "Tenant-Wide Analysis",
       severity: highestSeverity(phantomApps),
       category: SIGNIN_APP_GAP_CATEGORY,
-      title: `${phantomApps.length} policy exclusion(s) point at an app that does not exist`,
+      title: `${plural(phantomApps.length, "policy exclusion")} ${phantomApps.length === 1 ? "points" : "point"} at an app that does not exist`,
       description:
         phantomApps
           .map(

@@ -583,6 +583,7 @@ export default function Home() {
               )}
             >
               {tab.label}
+              {tab.key === "policyPlans" && (" ")}
               {tab.key === "policyPlans" && (
                 <span className="ml-1.5 rounded-full bg-raised px-1.5 py-0.5 text-[11px] font-semibold text-muted">Preview</span>
               )}

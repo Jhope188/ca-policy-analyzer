@@ -472,8 +472,7 @@ export function CISView({ result, initialStatus = "all" }: CISViewProps) {
         {label} ({countOf(f, false)})
         {extra > 0 && (
           <>
-            <span aria-hidden="true" className="ml-1 opacity-70">+{extra}</span>
-            <span className="sr-only">, {extra} not scored</span>
+            <span className="ml-1 opacity-70">+{extra} unscored</span>
           </>
         )}
       </>
