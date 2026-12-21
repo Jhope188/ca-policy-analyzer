@@ -192,7 +192,7 @@ function TemplateCard({ match }: { match: TemplateMatch }) {
           {match.matchingPolicies.length > 0 && (
             <div>
               <h5 className="text-xs font-medium text-gray-400 mb-1">
-                Matching Tenant Policies
+                Matching tenant policies
               </h5>
               <div className="space-y-2">
                 {match.matchingPolicies.map((mp) => (

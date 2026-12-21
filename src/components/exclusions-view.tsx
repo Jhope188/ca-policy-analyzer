@@ -118,7 +118,7 @@ export function ExclusionsView({ findings, policyIds, onOpenPolicy }: Exclusions
       <Card>
         <div className="flex flex-col items-center justify-center py-12 text-center">
           <CheckCircle2 className="h-12 w-12 text-green-400 mb-4" />
-          <h3 className="text-xl font-bold text-white mb-2">No Documented Issues Detected</h3>
+          <h3 className="text-xl font-bold text-white mb-2">No documented exclusion issues</h3>
           <p className="text-gray-400 max-w-md">
             No issues were detected by the implemented checks using the available data.
             This is not a complete compatibility assessment; passkey profiles, verification
@@ -137,12 +137,11 @@ export function ExclusionsView({ findings, policyIds, onOpenPolicy }: Exclusions
             <BookOpen aria-hidden="true" className="h-6 w-6 text-acc" />
           </span>
         }
-        title="MS Learn: Documented Exclusions"
+        title="Documented exclusions"
         sub={
           <>
             <p className="max-w-2xl">
-              Policies missing exclusions or settings that Microsoft documents as
-              required. These can cause outages, lockouts or device sign-in failures.
+              Exclusions and settings Microsoft Learn documents as required. Without them, policies can cause outages, lockouts and device sign-in failures.
             </p>
             <p className="mt-0.5 font-medium text-gray-400">
               {allGroups.length} {allGroups.length === 1 ? "check" : "checks"} across {totalPoliciesAffected}{" "}
@@ -165,7 +164,9 @@ export function ExclusionsView({ findings, policyIds, onOpenPolicy }: Exclusions
           label="Severity"
           value={severityFilter}
           onChange={setSeverityFilter}
-          options={[["all", "All"], ["critical", "Critical"], ["high", "High"], ["medium", "Medium"], ["info", "Info"]]}
+          options={([["all", "All"], ["critical", "Critical"], ["high", "High"], ["medium", "Medium"], ["info", "Info"]] as const).filter(
+            ([k]) => k === "all" || sevCounts[k] > 0
+          )}
         />
       </div>
 
@@ -174,7 +175,7 @@ export function ExclusionsView({ findings, policyIds, onOpenPolicy }: Exclusions
       {/* Grouped findings list */}
       {grouped.map((section) => (
         <div key={section.severity} className="space-y-2">
-          <h4 className="text-xs font-semibold text-gray-400">
+          <h4 className="text-xs font-semibold capitalize text-gray-400">
             {section.severity} ({section.items.length})
           </h4>
 
@@ -268,7 +269,7 @@ export function ExclusionsView({ findings, policyIds, onOpenPolicy }: Exclusions
                       {allResources.length > 0 && (
                         <div>
                           <h5 className="text-xs font-semibold text-gray-400 mb-1.5">
-                            Impacted Resources
+                            Impacted resources
                           </h5>
                           <ul className="flex flex-wrap gap-1.5">
                             {allResources.map((r, i) => (

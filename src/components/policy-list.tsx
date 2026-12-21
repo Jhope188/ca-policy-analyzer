@@ -317,9 +317,9 @@ export function PolicySignInMatchesSection({ policyId, policyName, result }: { p
                       <th className="px-3 py-1.5 font-medium">User</th>
                       <th className="px-3 py-1.5 font-medium">Date / Time</th>
                       <th className="px-3 py-1.5 font-medium">Location</th>
-                      <th className="px-3 py-1.5 font-medium">Client App</th>
+                      <th className="px-3 py-1.5 font-medium">Client app</th>
                       <th className="px-3 py-1.5 font-medium">Status</th>
-                      <th className="px-3 py-1.5 font-medium">Failure Reason</th>
+                      <th className="px-3 py-1.5 font-medium">Failure reason</th>
                       <th className="px-3 py-1.5 font-medium">
                         <span className="sr-only">View in Graph Explorer</span>
                       </th>

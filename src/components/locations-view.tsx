@@ -195,30 +195,15 @@ function LocationCard({ analysis }: { analysis: LocationAnalysis }) {
   );
 
   return (
-    <div
-      className={cn(
-        "rounded-xl border transition-colors",
-        hasWarnings
-          ? highestWarning === "critical"
-            ? "border-red-500/30 bg-red-500/5"
-            : highestWarning === "high"
-            ? "border-orange-500/20 bg-orange-500/5"
-            : highestWarning === "medium"
-            ? "border-yellow-500/20 bg-yellow-500/5"
-            : "border-gray-800 bg-gray-900"
-          : "border-gray-800 bg-gray-900"
-      )}
-    >
+    <div>
       {/* Header */}
       <button
         type="button"
         aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
-        className="flex w-full items-center gap-3 p-4 text-left"
+        className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-raised"
       >
-        <div>
-          <ChevronRight aria-hidden="true" className={cn("h-5 w-5 text-gray-500 transition-transform", expanded && "rotate-90")} />
-        </div>
+        <ChevronRight aria-hidden="true" className={cn("h-4 w-4 shrink-0 text-gray-500 transition-transform", expanded && "rotate-90")} />
         <LocationTypeIcon type={locType} />
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -288,7 +273,7 @@ function LocationCard({ analysis }: { analysis: LocationAnalysis }) {
           {/* Location details */}
           <div>
             <h4 className="text-xs font-medium text-gray-500 mb-2">
-              Location Details
+              Location details
             </h4>
             <div className="rounded-lg border border-gray-800 overflow-hidden">
               <table className="w-full text-xs">
@@ -351,7 +336,7 @@ function LocationCard({ analysis }: { analysis: LocationAnalysis }) {
                     loc.ipRanges && (
                       <tr className="border-b border-gray-800">
                         <td className="px-3 py-1.5 text-gray-500 font-medium w-[40%] sm:w-36 sm:whitespace-nowrap bg-gray-900/50">
-                          IP Ranges
+                          IP ranges
                         </td>
                         <td className="px-3 py-1.5 text-gray-300 [overflow-wrap:anywhere]">
                           {loc.ipRanges
@@ -377,7 +362,7 @@ function LocationCard({ analysis }: { analysis: LocationAnalysis }) {
           {analysis.directReferences.length > 0 && (
             <div>
               <h4 className="text-xs font-medium text-gray-500 mb-2">
-                Direct Policy References ({analysis.directReferences.length})
+                Direct policy references ({analysis.directReferences.length})
               </h4>
               <div className="space-y-1">
                 {analysis.directReferences.map((r) => (
@@ -435,7 +420,7 @@ function TenantWarningsBanner({
       >
         <AlertTriangle className="h-5 w-5 text-orange-400 shrink-0" />
         <h3 className="text-sm font-semibold text-orange-300 flex-1">
-          Tenant-Wide Location Warnings
+          Tenant-wide location warnings
         </h3>
         <span className="text-xs text-orange-400/60">
           {warnings.length + (orphaned.length > 0 ? 1 : 0)} issue
@@ -546,10 +531,6 @@ export function LocationsView({ result }: { result: LocationAnalysisResult }) {
     });
   }, [result.locations, search, typeFilter, trustFilter, showOnlyWarnings]);
 
-  const totalWarnings = result.locations.reduce(
-    (sum, a) => sum + a.warnings.length,
-    0
-  );
   // Only count trust for location types that support it (IP-range, compliant network - NOT country)
   const trustableLocations = result.locations.filter(
     (a) => a.location["@odata.type"] !== "#microsoft.graph.countryNamedLocation"
@@ -573,20 +554,18 @@ export function LocationsView({ result }: { result: LocationAnalysisResult }) {
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
             <h3 className="text-lg font-semibold text-white">
-              Named Locations{" "}
+              Named locations{" "}
               <span className="text-gray-500 font-normal">
-                ({filtered.length}
+                {filtered.length}
                 {filtered.length !== result.locations.length
                   ? ` of ${result.locations.length}`
                   : ""}
-                )
               </span>
             </h3>
             <p className="text-xs text-gray-500 mt-0.5">
-              {trustedCount} trusted · {untrustedCount} untrusted
-              {countryCount > 0 && ` · ${countryCount} country`} ·{" "}
-              {result.policiesUsingLocations} policies using locations ·{" "}
-              {totalWarnings} warning{totalWarnings !== 1 ? "s" : ""}
+              {trustedCount} trusted, {untrustedCount} untrusted
+              {countryCount > 0 && `, ${countryCount} country`}. Used by {result.policiesUsingLocations}{" "}
+              {result.policiesUsingLocations === 1 ? "policy" : "policies"}.
             </p>
           </div>
 
@@ -602,21 +581,21 @@ export function LocationsView({ result }: { result: LocationAnalysisResult }) {
               )}
             >
               <AlertTriangle className="h-3.5 w-3.5" />
-              {showOnlyWarnings ? "Show All" : "Warnings Only"}
+              {showOnlyWarnings ? "Show all" : "Warnings only"}
             </button>
 
             <Chips
               label="Location type"
               value={typeFilter}
               onChange={setTypeFilter}
-              options={[["all", "All Types"], ["ip", "IP"], ["country", "Country"], ["compliant", "Compliant"]]}
+              options={[["all", "All types"], ["ip", "IP"], ["country", "Country"], ["compliant", "Compliant"]]}
             />
 
             <Chips
               label="Trust"
               value={trustFilter}
               onChange={setTrustFilter}
-              options={[["all", "Any Trust"], ["trusted", "Trusted"], ["untrusted", "Untrusted"]]}
+              options={[["all", "Any trust"], ["trusted", "Trusted"], ["untrusted", "Untrusted"]]}
             />
           </div>
         </div>
@@ -628,7 +607,8 @@ export function LocationsView({ result }: { result: LocationAnalysisResult }) {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by location name, country, IP range, or policy name…"
+            placeholder="Search locations"
+            aria-label="Search by location name, country, IP range or policy name"
             className="w-full rounded-lg border border-gray-700 bg-gray-800/50 py-2 pl-9 pr-9 text-sm text-gray-200 placeholder:text-gray-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 transition-colors"
           />
           {search && (
@@ -642,7 +622,7 @@ export function LocationsView({ result }: { result: LocationAnalysisResult }) {
         </div>
 
         {/* Location cards */}
-        <div className="space-y-2">
+        <div className="divide-y divide-gray-800 overflow-hidden rounded-xl border border-gray-800">
           {filtered.map((analysis) => (
             <LocationCard key={analysis.location.id} analysis={analysis} />
           ))}
