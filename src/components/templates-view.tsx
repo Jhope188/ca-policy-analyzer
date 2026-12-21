@@ -73,7 +73,7 @@ function StatusBadge({ status }: { status: MatchStatus }) {
     present: { label: "Present", color: "text-emerald-400 bg-emerald-400/10", Icon: CheckCircle2 },
     partial: { label: "Partial", color: "text-amber-400 bg-amber-400/10", Icon: AlertCircle },
     missing: { label: "Missing", color: "text-red-400 bg-red-400/10", Icon: XCircle },
-    "not-applicable": { label: "N/A - License", color: "text-gray-500 bg-gray-500/10", Icon: Ban },
+    "not-applicable": { label: "Not licensed", color: "text-gray-500 bg-gray-500/10", Icon: Ban },
   };
   const { label, color, Icon } = map[status];
   return (
@@ -111,23 +111,12 @@ function TemplateCard({ match }: { match: TemplateMatch }) {
   const handleExport = () => downloadText(`${t.id}.json`, JSON.stringify({ ...t.deploymentJson, state: deployState }, null, 2));
 
   return (
-    <div
-      className={cn(
-        "rounded-lg border bg-gray-950 transition-colors",
-        match.status === "present"
-          ? "border-emerald-800/50"
-          : match.status === "partial"
-            ? "border-amber-800/50"
-            : match.status === "not-applicable"
-              ? "border-dashed border-gray-700 bg-gray-950"
-              : "border-gray-800"
-      )}
-    >
+    <div>
       {/* Header */}
       <button
         onClick={() => setExpanded(!expanded)}
         aria-expanded={expanded}
-        className="flex w-full flex-wrap items-center justify-between gap-3 p-4 text-left"
+        className="flex w-full flex-wrap items-center justify-between gap-3 px-4 py-3 text-left hover:bg-raised"
       >
         <div className="flex items-center gap-3 min-w-0">
           <ChevronRight aria-hidden="true" className={cn("h-4 w-4 shrink-0 text-gray-500 transition-transform", expanded && "rotate-90")} />
@@ -153,7 +142,7 @@ function TemplateCard({ match }: { match: TemplateMatch }) {
 
       {/* Expanded Content */}
       {expanded && (
-        <div className="border-t border-gray-800 p-4 space-y-4">
+        <div className="space-y-4 px-4 pb-4 pl-11">
           {/* Rationale */}
           <div>
             <h5 className="text-xs font-medium text-gray-400 mb-1">
@@ -387,7 +376,7 @@ function GroupSection({
   }
 
   return (
-    <div className="space-y-2 rounded-xl border border-gray-800 bg-gray-900 px-3 py-1.5">
+    <div className="space-y-2">
       <button
         onClick={() => setCollapsed(!collapsed)}
         aria-expanded={!collapsed}
@@ -398,16 +387,11 @@ function GroupSection({
           {icon}
           <h3 className="text-base font-semibold text-white">{title}</h3>
           <span className="text-xs text-gray-500">
-            {present}/{matches.length - na} present{na > 0 ? ` · ${na} N/A` : ""}
+            {present} of {matches.length - na} present{partial > 0 ? `, ${partial} partial` : ""}{missing > 0 ? `, ${missing} missing` : ""}
+            {na > 0 ? `, ${na} not licensed` : ""}
           </span>
         </div>
         <div className="flex items-center gap-3">
-          <div className="flex gap-1.5 text-xs">
-            {present > 0 && <span className="text-emerald-400">{present}✓</span>}
-            {partial > 0 && <span className="text-amber-400">{partial}~</span>}
-            {missing > 0 && <span className="text-red-400">{missing}✗</span>}
-            {na > 0 && <span className="text-gray-500">{na} N/A</span>}
-          </div>
           {score !== undefined && (
             <div className="h-2 w-16 overflow-hidden rounded-full bg-gray-800">
               <div
@@ -420,7 +404,7 @@ function GroupSection({
       </button>
       {!collapsed && description && <p className="-mt-1 pl-6 text-xs text-gray-500">{description}</p>}
       {!collapsed && (
-        <div className="space-y-2">
+        <div className="divide-y divide-gray-800 overflow-hidden rounded-xl border border-gray-800 bg-gray-900">
           {matches.map((match) => (
             <TemplateCard key={match.template.id} match={match} />
           ))}
@@ -531,11 +515,11 @@ export function TemplatesView({
     <div className="space-y-6">
       <PageSummary
         score={displayScore}
-        title="Template Coverage"
+        title="Template coverage"
         sub={
           <>
-            Based on {displayTotal - displayNA} applicable policies
-            {displayNA > 0 && <span> ({displayNA} excluded - license N/A)</span>}
+            {displayTotal - displayNA} templates apply to this tenant
+            {displayNA > 0 && <span>, {displayNA} not licensed</span>}
           </>
         }
         stats={[
@@ -552,7 +536,7 @@ export function TemplatesView({
                 className="flex items-center gap-1.5 rounded-md border border-gray-700 px-3 py-1.5 text-xs text-gray-300 hover:bg-gray-800 transition-colors"
               >
                 <Github className="h-3.5 w-3.5" />
-                Compare Custom Repo
+                Compare custom repo
               </button>
             )}
             <button
@@ -567,7 +551,7 @@ export function TemplatesView({
               )}
             >
               <Download className="h-3.5 w-3.5" />
-              Export Missing ({result.missingCount})
+              Export missing ({result.missingCount})
             </button>
           </>
         }
@@ -584,7 +568,7 @@ export function TemplatesView({
             ["missing", `Missing (${result.missingCount})`],
             ["partial", `Partial (${result.partialCount})`],
             ["present", `Present (${result.presentCount})`],
-            ["not-applicable", `N/A (${result.notApplicableCount})`],
+            ["not-applicable", `Not licensed (${result.notApplicableCount})`],
           ]}
         />
       </div>
@@ -606,7 +590,7 @@ export function TemplatesView({
                   onClick={handleReset}
                   className="ml-2 rounded-md border border-gray-700 px-2 py-0.5 text-xs text-gray-400 hover:text-white hover:bg-gray-800 transition-colors"
                 >
-                  ← Back to default
+                  Use default templates
                 </button>
               </>
             ) : (
@@ -630,7 +614,7 @@ export function TemplatesView({
             {/* Known baseline presets (Zero Trust persona framework) */}
             <div className="space-y-2">
               <p className="text-xs font-medium text-gray-400">
-                Zero Trust persona baselines (one-click load):
+                Zero Trust persona baselines
               </p>
               <div className="flex flex-wrap gap-2">
                 {KNOWN_BASELINES.map((baseline) => (
@@ -679,7 +663,7 @@ export function TemplatesView({
             {/* Built-in baselines (dropdown select) */}
             <div className="space-y-2">
               <p className="text-xs font-medium text-gray-400">
-                Built-in baselines:
+                Built-in baselines
               </p>
               <select
                 value={categoryFilter === "lewis-barry" ? "lewis-barry" : ""}
@@ -704,7 +688,7 @@ export function TemplatesView({
                   >
                     conditionalaccess.uk
                   </a>
-                  {" - "}
+                  {" "}
                   <button
                     onClick={() => setCategoryFilter(null)}
                     className="text-gray-400 hover:text-gray-300 underline"
@@ -764,7 +748,7 @@ export function TemplatesView({
       </PageSummary>
 
       {/* Category / Prefix / Persona Sections */}
-      <div className="space-y-2">
+      <div className="space-y-5">
         {customRepoDisplay ? (
           hasPersonaSignal(filteredMatches) ? (
             /* Custom repo with persona-based naming: group by Zero Trust persona */
