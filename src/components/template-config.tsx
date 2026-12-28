@@ -99,7 +99,7 @@ export function TemplateConfig({
   return (
     <div data-template-config>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h5 className="text-xs font-medium uppercase text-gray-400">Template configuration</h5>
+        <h5 className="text-xs font-medium text-gray-400">Template configuration</h5>
         <div className="flex flex-wrap items-center gap-2">
           <label className="relative inline-flex items-center">
             <span className="sr-only">State</span>

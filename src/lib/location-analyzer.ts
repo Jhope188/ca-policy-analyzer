@@ -14,6 +14,8 @@ import {
   TenantContext,
 } from "./graph-client";
 
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 export type LocationWarningLevel = "critical" | "high" | "medium" | "info";
@@ -338,7 +340,7 @@ export function analyzeNamedLocations(context: TenantContext): LocationAnalysisR
       const untrustedNames = untrustedLocations.map((l) => l.displayName);
       tenantWarnings.push({
         level: "high",
-        title: `${policiesUsingAllTrusted.length} policy(ies) use "All trusted locations" but ${untrustedLocations.length} location(s) are NOT trusted`,
+        title: `${plural(policiesUsingAllTrusted.length, "policy", "policies")} ${policiesUsingAllTrusted.length === 1 ? "uses" : "use"} "All trusted locations", and ${plural(untrustedLocations.length, "location")} ${untrustedLocations.length === 1 ? "is" : "are"} not trusted`,
         detail:
           `Policies referencing "All trusted locations" will NOT include: ${untrustedNames.join(", ")}. ` +
           `Users signing in from these locations will not be recognized as trusted and may be ` +
@@ -357,7 +359,7 @@ export function analyzeNamedLocations(context: TenantContext): LocationAnalysisR
     const uniqueLocIds = [...new Set(orphanedReferences.map((r) => r.locationId))];
     tenantWarnings.push({
       level: "medium",
-      title: `${uniqueLocIds.length} deleted or missing named location(s) still referenced by policies`,
+      title: `${plural(uniqueLocIds.length, "deleted or missing named location")} still referenced by policies`,
       detail:
         `${orphanedReferences.length} policy reference(s) point to named location IDs that no longer exist: ` +
         `${uniqueLocIds.join(", ")}. These stale references may cause the policy's location condition ` +

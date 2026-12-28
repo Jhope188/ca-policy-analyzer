@@ -14,6 +14,8 @@ import { CA_BYPASS_APPS, WELL_KNOWN_APP_MAP } from "@/data/ca-bypass-database";
 import { getFociApp } from "@/data/foci-families";
 import { getFirstPartyAppName } from "@/data/first-party-apps";
 
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
 export const SIGNIN_APP_GAP_CATEGORY = "Missing Service Principals";
 
 export interface SignInAppGapSummary {
@@ -372,7 +374,7 @@ export function analyzeSignInAppGap(
       policyName: "Tenant-Wide Analysis",
       severity: highestSeverity(apps),
       category: SIGNIN_APP_GAP_CATEGORY,
-      title: `${apps.length} enterprise app(s) signed in over the last 30 days but have no service principal`,
+      title: `${plural(apps.length, "enterprise app")} signed in over the last 30 days without a service principal`,
       description:
         `${apps.length} app(s) signed in over the last 30 days with no service principal in this ` +
         "tenant. The client app ID and reached resource are distinct: missing a client principal " +
@@ -395,7 +397,7 @@ export function analyzeSignInAppGap(
       policyName: "Tenant-Wide Analysis",
       severity: highestSeverity(bypassApps),
       category: SIGNIN_APP_GAP_CATEGORY,
-      title: `${bypassApps.length} unregistered app(s) match FOCI or historical bypass research`,
+      title: `${plural(bypassApps.length, "unregistered app")} ${bypassApps.length === 1 ? "matches" : "match"} FOCI or historical bypass research`,
       description:
         `${bypassApps.map((a) => a.displayName).join(", ")} - these are in the known CA-bypass or ` +
         "FOCI token-sharing databases and have no service principal in this tenant. A catalog match " +
@@ -416,7 +418,7 @@ export function analyzeSignInAppGap(
       policyName: "Tenant-Wide Analysis",
       severity: "info",
       category: "Nested App Authentication",
-      title: `${brociApps.length} unregistered sign-in app(s) match historical BroCI research`,
+      title: `${plural(brociApps.length, "unregistered sign-in app")} ${brociApps.length === 1 ? "matches" : "match"} historical BroCI research`,
       description:
         `${brociApps.map((app) => app.displayName).join(", ")} match nested clients in NetSPI's 2026 research. ` +
         "NetSPI reported that Microsoft fixed the specific Microsoft Graph bypass and its retests were blocked. " +
@@ -438,7 +440,7 @@ export function analyzeSignInAppGap(
       policyName: "Tenant-Wide Analysis",
       severity: highestSeverity(phantomApps),
       category: SIGNIN_APP_GAP_CATEGORY,
-      title: `${phantomApps.length} policy exclusion(s) point at an app that does not exist`,
+      title: `${plural(phantomApps.length, "policy exclusion")} ${phantomApps.length === 1 ? "points" : "point"} at an app that does not exist`,
       description:
         phantomApps
           .map(

@@ -32,7 +32,7 @@ function RiskBadge({ risk }: { risk: string }) {
     low: "bg-gray-800 text-gray-400",
   };
   return (
-    <span className={cn("text-[10px] font-medium rounded px-1.5 py-0.5 uppercase", colors[risk] ?? colors.low)}>
+    <span className={cn("text-[10px] font-medium rounded px-1.5 py-0.5", colors[risk] ?? colors.low)}>
       {risk} risk
     </span>
   );
@@ -49,11 +49,11 @@ function ExcludedAppCard({ app }: { app: ExcludedAppDetail }) {
       </div>
       <div className="space-y-1">
         <div>
-          <span className="text-[10px] font-medium uppercase text-gray-500">What it does</span>
+          <span className="text-[10px] font-medium text-gray-500">What it does</span>
           <p className="text-xs text-gray-400">{app.purpose}</p>
         </div>
         <div>
-          <span className="text-[10px] font-medium uppercase text-gray-500">Why it&apos;s excluded</span>
+          <span className="text-[10px] font-medium text-gray-500">Why it&apos;s excluded</span>
           <p className="text-xs text-gray-400">{app.exclusionReason}</p>
         </div>
       </div>
@@ -93,7 +93,7 @@ function FindingRow({ finding }: { finding: Finding }) {
             <div className="space-y-2">
               <div className="flex items-center gap-1.5">
                 <ShieldAlert className="h-3.5 w-3.5 text-gray-500" />
-                <span className="text-[10px] font-medium uppercase text-gray-500">
+                <span className="text-[10px] font-medium text-gray-500">
                   Excluded apps ({finding.excludedApps!.length})
                 </span>
               </div>
@@ -317,9 +317,9 @@ export function PolicySignInMatchesSection({ policyId, policyName, result }: { p
                       <th className="px-3 py-1.5 font-medium">User</th>
                       <th className="px-3 py-1.5 font-medium">Date / Time</th>
                       <th className="px-3 py-1.5 font-medium">Location</th>
-                      <th className="px-3 py-1.5 font-medium">Client App</th>
+                      <th className="px-3 py-1.5 font-medium">Client app</th>
                       <th className="px-3 py-1.5 font-medium">Status</th>
-                      <th className="px-3 py-1.5 font-medium">Failure Reason</th>
+                      <th className="px-3 py-1.5 font-medium">Failure reason</th>
                       <th className="px-3 py-1.5 font-medium">
                         <span className="sr-only">View in Graph Explorer</span>
                       </th>
@@ -375,7 +375,7 @@ function SignInMatchRow({ match, fallbackLogQueryUrl }: { match: PolicySignInMat
       <td className="px-3 py-1.5">
         <span
           className={cn(
-            "rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase",
+            "rounded px-1.5 py-0.5 text-[10px] font-semibold",
             match.status === "blocked"
               ? "bg-red-500/10 text-red-400"
               : "bg-amber-500/10 text-amber-400"
@@ -414,26 +414,15 @@ function PolicyCard({ result, resolverMaps, policySignInMatches, initiallyExpand
   const hasHigh = findings.some((f) => f.severity === "high");
 
   return (
-    <div
-      className={cn(
-        "rounded-xl border transition-colors",
-        hasCritical
-          ? "border-red-500/30 bg-red-500/5"
-          : hasHigh
-          ? "border-orange-500/20 bg-orange-500/5"
-          : "border-gray-800 bg-gray-900"
-      )}
-    >
+    <div>
       {/* Header */}
       <button
         type="button"
         aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
-        className="flex w-full items-center gap-3 p-4 text-left"
+        className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-raised"
       >
-        <div>
-          <ChevronRight aria-hidden="true" className={cn("h-5 w-5 text-gray-500 transition-transform", expanded && "rotate-90")} />
-        </div>
+        <ChevronRight aria-hidden="true" className={cn("h-4 w-4 shrink-0 text-gray-500 transition-transform", expanded && "rotate-90")} />
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span
@@ -452,27 +441,21 @@ function PolicyCard({ result, resolverMaps, policySignInMatches, initiallyExpand
               {policy.displayName}
             </h3>
           </div>
-          <div className="mt-1 flex flex-wrap gap-3 text-xs text-gray-500">
-            <span>{visualization.targetUsers}</span>
-            <span>→</span>
-            <span>{visualization.targetApps}</span>
-            <span>→</span>
-            {describeAuthenticationFlows(policy.conditions.authenticationFlows) && (
-              <>
-                <span>{describeAuthenticationFlows(policy.conditions.authenticationFlows)}</span>
-                <span>→</span>
-              </>
-            )}
-            <span>
-              {visualization.grantControls.length > 0
-                ? visualization.grantControls.join(", ")
-                : "No grant controls"}
-            </span>
-          </div>
+          <p className="mt-1 text-xs text-gray-500">
+            {[
+              visualization.targetUsers,
+              visualization.targetApps,
+              describeAuthenticationFlows(policy.conditions.authenticationFlows),
+              visualization.grantControls.length > 0 ? visualization.grantControls.join(", ") : "No grant controls",
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
         </div>
         {findings.length > 0 && (
           <div className="flex items-center gap-1.5 shrink-0">
             <AlertCircle
+              aria-hidden="true"
               className={cn(
                 "h-4 w-4",
                 hasCritical
@@ -491,7 +474,7 @@ function PolicyCard({ result, resolverMaps, policySignInMatches, initiallyExpand
 
       {/* Expanded Detail */}
       {expanded && (
-        <div className="border-t border-gray-800 p-4">
+        <div className="px-4 pb-4 pl-11">
           <div className="rounded-lg bg-gray-950 p-3">
             <PolicyConfigGrid
               users={visualization.targetUsers}
@@ -506,7 +489,7 @@ function PolicyCard({ result, resolverMaps, policySignInMatches, initiallyExpand
           {/* Policy Findings - grouped by severity with dropdowns */}
             {findings.length > 0 && (
               <div className="mt-4 space-y-2">
-                <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <h4 className="text-xs font-medium text-gray-500">
                   Findings for this policy
                 </h4>
                 <FindingsGrouped findings={findings} />
@@ -595,12 +578,12 @@ export function PolicyList({
   return (
     <Card>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <h3 className="text-lg font-semibold text-white">
+        <h2 className="text-lg font-semibold text-white">
           Policies{" "}
-          <span className="text-gray-500 font-normal">
-            ({filtered.length}{selectedPolicyId || hideMicrosoft || search || stateFilter !== "all" ? ` of ${results.length}` : ""})
+          <span className="font-normal text-gray-500">
+            {filtered.length}{selectedPolicyId || hideMicrosoft || search || stateFilter !== "all" ? ` of ${results.length}` : ""}
           </span>
-        </h3>
+        </h2>
         <div className="flex flex-wrap items-center gap-2">
           {/* Hide Microsoft-managed toggle */}
           {microsoftCount > 0 && (
@@ -619,7 +602,7 @@ export function PolicyList({
           )}
 
           {/* Sort buttons */}
-          <Chips label="Sort" value={sortBy} onChange={setSortBy} options={[["findings", "Most Findings"], ["name", <span key="n" className="capitalize">name</span>], ["state", <span key="s" className="capitalize">state</span>]]} />
+          <Chips label="Sort" value={sortBy} onChange={setSortBy} options={[["findings", "Most findings"], ["name", "Name"], ["state", "State"]]} />
         </div>
       </div>
 
@@ -652,11 +635,14 @@ export function PolicyList({
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search policies by name, state, users, apps, controls…"
+          placeholder="Search policies"
+          aria-label="Search policies by name, state, users, apps or controls"
           className="w-full rounded-lg border border-gray-700 bg-gray-800/50 py-2 pl-9 pr-9 text-sm text-gray-200 placeholder:text-gray-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 transition-colors"
         />
         {search && (
           <button
+            type="button"
+            aria-label="Clear search"
             onClick={() => setSearch("")}
             className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300"
           >
@@ -665,13 +651,13 @@ export function PolicyList({
         )}
       </div>
 
-      <div className="space-y-2">
+      <div className="divide-y divide-gray-800 overflow-hidden rounded-xl border border-gray-800">
         {sorted.map((result) => (
           <PolicyCard key={result.policy.id} result={result} resolverMaps={resolverMaps} policySignInMatches={policySignInMatches} initiallyExpanded={Boolean(initialPolicyId && result.policy.id.toLowerCase() === initialPolicyId.toLowerCase())} />
         ))}
         {sorted.length === 0 && (
           <p className="py-8 text-center text-sm text-gray-500">
-            No policies to display.
+            No policies match this search or filter.
           </p>
         )}
       </div>
