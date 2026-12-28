@@ -51,13 +51,13 @@ compatible with ChatGPT. See the [package guide](packages/mcp/README.md).
 
 Open **[Policy Analyzer](https://policyanalyzer.conditionalaccess.tech/)**.
 
-1. Click **Connect Tenant**
+1. Click **Connect tenant**
 2. Sign in with your Entra ID credentials
-3. Click **Run Analysis**
-4. Explore the analysis tabs: Dashboard, Policies, Findings, Templates, Baseline Gap, CIS, Locations, Personas, MS Learn, and the experimental Policy Plans (Preview) tab
-5. Use **JSON**, **Excel**, or **PPTX** to download results
+3. Click **Run analysis** (or **Run analysis with sign-in logs**)
+4. Explore the analysis tabs: Dashboard, Policies, Findings, Templates, Baseline gap, CIS, Locations, Personas, Exclusions, and the experimental Policy plans (Preview) tab
+5. Open **Export** and choose JSON, Excel, or PowerPoint
 
-In Findings or MS Learn, select an affected policy to open its expanded card in
+In Findings or Exclusions, select an affected policy to open its expanded card in
 Policies. Select **Show all policies** to return to the complete list.
 
 The app runs in your browser and connects directly to Microsoft Graph using delegated permissions. It has no application backend.
@@ -81,6 +81,8 @@ Unblock-File .\ca-offline-export.ps1    # Windows only: downloaded scripts are b
 
 Download the script from the app (**Or work offline → Show the script**) or use [`public/ca-offline-export.ps1`](public/ca-offline-export.ps1). It needs only `Microsoft.Graph.Authentication` and asks for read-only permissions: `Policy.Read.All`, `Policy.Read.ConditionalAccess`, `Application.Read.All`, `Directory.Read.All`, `Organization.Read.All` and, unless `-SkipSignInLogs` is used, `AuditLog.Read.All`.
 
+The export looks up principals referenced by policies and sign-ins instead of downloading the entire inventory. When unregistered apps are found, it also collects tenant-owned principals for same-name comparisons; very large tenant-owned inventories can still take time, and Graph's eventual-consistency index may lag recent changes. Sign-in evidence is collected in bounded batches. A failed required principal lookup stops the export rather than reporting an unverified absence.
+
 #### 2) Import
 
 1. Open Policy Analyzer.
@@ -101,11 +103,20 @@ This fixture intentionally includes edge cases that previously caused offline/li
 - null-valued `IncludeLocations` / `ExcludeLocations`
 - null placeholder guest/auth-strength objects
 
+Run `pwsh -NoProfile -File scripts/check-offline-export.ps1` to exercise the exporter with mocked Graph responses. The test requires the same Graph authentication module as the exporter.
+
 ---
 
 ## Recent Changes
 
 The latest updates are summarized below. See [CHANGELOG.md](CHANGELOG.md) for the full history.
+
+### Dashboard and interface refresh
+
+- [Lewis Barry's redesign](https://github.com/Jhope188/ca-policy-analyzer/pull/65) brings clearer, compact lists and sentence-case labels across analysis views. Findings opens on **Needs action**; informational findings remain available through **Info** or **All**.
+- The dashboard combines the familiar four-column overview with a prominent posture score, visible score breakdown, and a prioritized next step with projected score impact. Policy, finding, persona and baseline details can be expanded as needed.
+- The start screen puts **Connect tenant** first, exports share one menu, and the former MS Learn tab is now **Exclusions**. These interface changes do not alter scoring.
+- Offline exports use targeted, batched service-principal lookups rather than downloading the full inventory, while keeping sign-in evidence and tenant-owned same-name comparisons.
 
 ### Engine 2.3.2 / MCP 1.3.6 - Custom control inventory
 
@@ -248,7 +259,7 @@ Other changes included in v2.0:
 ### Account Onboarding and Recovery
 
 - **Engine:** Microsoft Learn checks review account onboarding and recovery targeting, identity verification grants, supported clients and controls, GPS locations, and emergency access exclusions. The global All resources recovery exclusion is read from Microsoft Graph beta when available; the result is unverified if it cannot be read. Profile eligibility, journey setup, and effective coverage still need manual review.
-- **Interface:** Live and offline scans show progress and open the dashboard when complete. The MS Learn tab shows the recovery review and its documentation.
+- **Interface:** Live and offline scans show progress and open the dashboard when complete. The Exclusions tab shows the recovery review and its documentation.
 - **Permissions:** Live sign-in requests the read-only `Policy.Read.ConditionalAccess` scope for tenant settings. Existing tenants may need additional consent, depending on their consent policies. No tenant settings are changed.
 - **GSA:** Enabled Global Secure Access filtering-profile session controls are displayed and considered for policy-plan grouping. Compliant-network named locations are read through Microsoft Graph beta.
 - **Credential assurance:** Microsoft describes high, medium, and low credential assurance as passkey provenance reporting in preview, separate from Conditional Access enforcement. Policy Analyzer cannot determine a passkey's assurance from a CA policy. See [Microsoft's passkey guidance](https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-passkeys-fido2#credential-provenance-preview).
@@ -331,18 +342,17 @@ Review the tenant-data notice before sharing an export with your AI provider.
 
 ## Analysis Sections
 
-Most screenshots use a fictitious tenant and policies. The overview example has its tenant ID redacted, and the policy troubleshooting example has its sign-in user redacted. Your results depend on the data available in your tenant or offline export.
-Screenshot headers have been added or updated with the current theme icons and MCP button; the underlying dashboard examples are preserved.
+Most screenshots use a fictitious tenant and policies. The overview example has its tenant ID redacted, and the policy troubleshooting example has its sign-in user redacted. The troubleshooting and policy-plans examples show an earlier interface. Your results depend on the data available in your tenant or offline export.
 
 ### Dashboard - Security Posture at a Glance
 
-The dashboard presents your security score, what holds up, where the risk is, and suggested priorities to address first.
+The dashboard presents the posture score and its components, what holds up, where the risk is, and a prioritized next step with projected score impact. Expand tenant, persona and baseline summaries for more detail.
 
 ![Dashboard overview with scores, policy counts, suggested fixes, and a redacted tenant ID](docs/screenshots/guide/dashboard.png)
 
-### Policies - Visual Flow Cards
+### Policies - Expandable Policy Rows
 
-Every CA policy is rendered as an expandable flow card showing Users → Conditions → Apps → Grant/Session Controls. Critical and high-severity policies are highlighted with coloured borders.
+Policies appear as compact rows with state, targeting, controls and finding counts. Expand a row to inspect Users → Conditions → Apps → Grant/Session Controls and its findings.
 Authentication flows, guest targeting, and terms-of-use grants are shown when configured. Expanded policy and plan cards also show the users, groups, roles, and guest types they include or exclude.
 
 ![Policies list with sample policy flows](docs/screenshots/guide/policies.png)
@@ -359,7 +369,7 @@ With **Scan sign-in logs** enabled, expand a policy to see sign-ins it blocked o
 
 ### Findings - Severity-Ranked Issues
 
-All detected issues ranked Critical → Info. Expand any finding to see the full description, affected policy, and a remediation recommendation.
+Findings open on **Needs action**, grouping Critical through Low issues by category. Select **Info** or **All** to include informational findings; expand a finding for its description, affected policies and recommendations.
 
 ![Findings grouped by severity](docs/screenshots/guide/findings.png)
 
@@ -402,7 +412,7 @@ Baseline Gap compares analyzed policies with the built-in templates or a loaded 
 
 ![CIS benchmark alignment](docs/screenshots/guide/cis.png)
 
-### MS Learn - Documented Exclusion Checks
+### Exclusions - Documented Microsoft Learn Checks
 
 Checks based on Microsoft Learn flag policies with potentially missing exclusions or deprecated controls. Findings are grouped by check type; expand a card to review the affected policies and guidance.
 
@@ -541,22 +551,24 @@ The app has ten sections accessible after an analysis:
 
 | Tab | What It Shows |
 |---|---|
-| **Dashboard** | **Zero Trust Scorecard** (Verify Explicitly / Use Least Privilege / Assume Breach - 15 weighted signals across 3 pillars), composite security posture score (0–100), severity breakdown, risk category distribution, and at-a-glance stats |
-| **Policies** | Every CA policy visualized as a flow card: Users → Conditions → Apps → Grant/Session Controls. Search, sort by **Most Findings / Name / State**, and expand any policy to see its findings inline, plus a collapsible **Sign-in log matches** section showing real sign-ins the policy blocked or would have blocked in the last 14 days (when the sign-in log scan is on) |
-| **Findings** | All detected issues grouped by category and ranked by severity (Critical → Info) with affected policies and remediation guidance. Filter chips for All / Critical / High / Medium / Low / Info |
+| **Dashboard** | Posture score and breakdown, Zero Trust pillars, tenant coverage and prioritized actions with projected score impact |
+| **Policies** | Compact rows for every CA policy. Search, sort by **Most findings / Name / State**, and expand a row to see targeting, controls, findings and available sign-in log matches |
+| **Findings** | Issues grouped by category and severity with affected policies and remediation guidance. **Needs action** is the default; **Info** and **All** include informational findings |
 | **Templates** | Compare policies against built-in templates, Kenneth van Surksum's or Joey Verlinden's baseline, or a public GitHub repository |
 | **Baseline Gap** | Diff the live tenant against the loaded baseline grouped by Zero Trust persona - **Missing** / **Drift** / **Tenant-only** buckets, coverage score, and a **Download deployment bundle** button that ships a ZIP of criticality-ordered README + per-policy Graph-ready JSONs for direct import |
 | **CIS** | CIS Microsoft 365 Foundations Benchmark v7.0.0 alignment - 17 Conditional Access controls in §5.2.2 (plus §1.3.2 idle session) with M365 Message Center advisories surfaced inline |
 | **Locations** | Cross-references every named location (IP ranges, countries, compliant networks) with the CA policies that include or exclude it; flags orphaned references, untrusted locations used with "All Trusted Locations", empty country lists, and overly broad IP ranges |
 | **Personas** | Coverage of the controls applicable to each Zero Trust persona, marked **Present**, **Report-only**, or **Missing** |
-| **MS Learn** | Documented exclusion checks sourced from Microsoft Learn - flags policies missing required exclusions for token protection, Surface Hub, Teams Rooms, break-glass, CAE, External Authentication Methods, and more |
+| **Exclusions** | Documented exclusion checks sourced from Microsoft Learn - flags policies missing required exclusions for token protection, Surface Hub, Teams Rooms, break-glass, CAE, External Authentication Methods, and more |
 | **Policy Plans (Preview)** | Inspect collected plans and possible original-policy overlaps, and review advisory migration recommendations for standalone policies |
 
 ### Export / Download
 
-- **Export JSON** - policy results, findings, exclusion findings, tenant summary, and scores
-- **Export Excel** - spreadsheet of the analysis results, including observed missing service principals and their evidence when available
-- **Export PowerPoint** - executive deck with Policy Analyzer cover artwork, Zero Trust Scorecard, Persona × Control Coverage, per-persona detail slides, baseline gap summary, top findings, and CIS summary
+Open **Export** to download:
+
+- **JSON data** - policy results, findings, exclusion findings, tenant summary, and scores
+- **Excel workbook** - analysis results, including observed missing service principals and their evidence when available
+- **PowerPoint deck** - executive deck with Policy Analyzer cover artwork, Zero Trust Scorecard, Persona × Control Coverage, per-persona detail slides, baseline gap summary, top findings, and CIS summary
 
 CIS tables automatically continue onto numbered slides when needed, keeping all
 controls inside the slide margins without changing the results or score.
@@ -700,7 +712,7 @@ The CIS tab shows each of the v7.0 §5.2.2 controls with a pass/fail badge, matc
 
 ### Example: MS Learn Exclusion - Token Protection Misconfiguration
 
-If a token protection policy targets "All cloud apps" instead of only the supported services, the MS Learn tab flags it:
+If a token protection policy targets "All cloud apps" instead of only the supported services, the Exclusions tab flags it:
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
@@ -902,7 +914,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000 and click **Connect Tenant**.
+Open http://localhost:3000 and click **Connect tenant**.
 
 > **Note:** The app comes with a built-in Client ID for the hosted app registration. If you fork this project and want to use your own, set `NEXT_PUBLIC_MSAL_CLIENT_ID` in a `.env.local` file.
 

@@ -78,6 +78,11 @@ export default function OfflineExportGuidePage() {
               <code className="font-mono text-ink">-OutputPath</code>: write the file somewhere else.
             </li>
           </ul>
+          <p>
+            The script looks up principals referenced by policies and sign-ins rather than downloading the full
+            inventory. If unregistered apps are found, it also reads tenant-owned principals for same-name comparisons;
+            Graph&apos;s index may lag recent changes. Sign-in evidence is collected in bounded batches.
+          </p>
           <details className="rounded-lg border border-line px-4 py-2">
             <summary className="cursor-pointer text-sm font-medium">Permissions it asks for (read-only)</summary>
             <ul className="mt-2 grid gap-1 pb-2 font-mono text-[13px] text-ink2 sm:grid-cols-2">

@@ -9,9 +9,8 @@
     Microsoft Graph and writes a single JSON file that can be imported into
     CA Policy Analyzer (Or work offline > Upload export).
 
-    The script only reads. It makes GET requests plus one read-only POST
-    (/directoryObjects/getByIds, which resolves object ids to names) and never
-    changes anything in the tenant.
+    The script only reads. It makes GET requests and read-only POST requests
+    (/directoryObjects/getByIds and /$batch) and never changes the tenant.
 
     It depends only on Microsoft.Graph.Authentication; every call goes through
     Invoke-MgGraphRequest. Needs PowerShell 7 or later (Windows, macOS or Linux);
@@ -81,6 +80,9 @@ function Get-GraphCollection {
     $items = [System.Collections.Generic.List[object]]::new()
     while ($Uri) {
         $page = Invoke-GraphGet -Uri $Uri -Headers $Headers
+        if (-not $page.ContainsKey('value') -or $null -eq $page['value']) {
+            throw 'Graph collection response omitted its value array.'
+        }
         foreach ($item in @($page['value'])) { if ($null -ne $item) { $items.Add($item) } }
         $Uri = $page['@odata.nextLink']
     }
@@ -109,6 +111,78 @@ function Get-RequiredCollection {
     } catch {
         throw "Could not read $Name. $Hint $($_.Exception.Message)"
     }
+}
+
+function Invoke-GraphBatch {
+    param([string]$BaseUri, [object[]]$Requests)
+    $results = @{}
+    for ($offset = 0; $offset -lt $Requests.Count; $offset += 20) {
+        $pending = @($Requests | Select-Object -Skip $offset -First 20)
+        $attempt = 0
+        while ($pending.Count -gt 0) {
+            $attempt++
+            $body = @{ requests = @($pending) } | ConvertTo-Json -Depth 10 -Compress
+            $context = Get-MgRequestContext
+            $previousTimeout = [int]$context.ClientTimeout.TotalSeconds
+            $previousRetries = $context.MaxRetry
+            try {
+                Set-MgRequestContext -ClientTimeout 30 -MaxRetry 0 | Out-Null
+                $response = Invoke-MgGraphRequest -Method POST -Uri "$BaseUri/`$batch" -Body $body `
+                    -ContentType 'application/json' -OutputType Hashtable
+            } finally {
+                Set-MgRequestContext -ClientTimeout $previousTimeout -MaxRetry $previousRetries | Out-Null
+            }
+            if (-not $response.ContainsKey('responses')) { throw 'Graph batch response omitted responses.' }
+            $retry = [System.Collections.Generic.List[object]]::new()
+            $seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+            $delay = 0
+            foreach ($item in @($response['responses'])) {
+                $request = @($pending | Where-Object { $_['id'] -eq $item['id'] })
+                if ($request.Count -ne 1 -or -not $seen.Add([string]$item['id'])) {
+                    throw 'Graph batch returned an unexpected or duplicate response ID.'
+                }
+                if ([int]$item['status'] -in @(429, 503, 504) -and $attempt -lt 3) {
+                    $retry.Add($request[0])
+                    $seconds = 1
+                    if ($item['headers'] -and $item['headers']['Retry-After']) {
+                        if (-not [int]::TryParse([string]$item['headers']['Retry-After'], [ref]$seconds)) {
+                            throw 'Graph batch returned an invalid Retry-After value.'
+                        }
+                    }
+                    if ($seconds -gt 30 -or $seconds -lt 0) { throw "Graph requested an unsupported retry delay: $seconds seconds." }
+                    $delay = [Math]::Max($delay, $seconds)
+                } else {
+                    $results[[string]$item['id']] = $item
+                }
+            }
+            if ($seen.Count -ne $pending.Count) { throw 'Graph batch omitted one or more responses.' }
+            $pending = @($retry.ToArray())
+            if ($pending.Count -gt 0) { Start-Sleep -Seconds $delay }
+        }
+    }
+    return $results
+}
+
+function Get-TargetedServicePrincipals {
+    param([string[]]$AppIds)
+    $requests = [System.Collections.Generic.List[object]]::new()
+    foreach ($id in $AppIds) {
+        $requests.Add(@{
+            id = $id; method = 'GET'
+            url = "/servicePrincipals(appId='$id')?`$select=id,appId,displayName,servicePrincipalType,appOwnerOrganizationId,tags"
+        })
+    }
+    $responses = Invoke-GraphBatch $v1 $requests.ToArray()
+    $items = [System.Collections.Generic.List[object]]::new()
+    foreach ($id in $AppIds) {
+        $response = $responses[$id]
+        if ($response['status'] -eq 404) { continue }
+        if ($response['status'] -ne 200 -or -not $response['body'] -or $response['body']['appId'] -ne $id) {
+            throw "Could not verify service principal for app $id (HTTP $($response['status']))."
+        }
+        $items.Add($response['body'])
+    }
+    , $items.ToArray()
 }
 
 function Write-Step { param([string]$Text) Write-Host "  - $Text" -ForegroundColor Cyan }
@@ -167,11 +241,53 @@ $namedLocations = Get-RequiredCollection 'named locations' "$beta/identity/condi
     'The signed-in account needs Policy.Read.ConditionalAccess.'
 Write-Done "$($namedLocations.Count) named locations"
 
-Write-Step 'Service principals'
-$servicePrincipals = Get-RequiredCollection 'service principals' `
-    "$v1/servicePrincipals?`$select=id,appId,displayName,servicePrincipalType,appOwnerOrganizationId,tags&`$top=999" @{} `
-    'The signed-in account needs Application.Read.All.'
-Write-Done "$($servicePrincipals.Count) service principals"
+$guid = '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+$appSummary = $null
+$signInAppsTruncated = $false
+if ($SkipSignInLogs) {
+    Write-Step 'Sign-in app summary skipped (-SkipSignInLogs)'
+    $unavailable.Add('sign-in apps')
+} else {
+    Write-Step 'Sign-in app summary (last 30 days)'
+    $appSummary = Invoke-Optional 'Sign-in app summary' {
+        $summary = Invoke-GraphGet "$beta/auditLogs/signInEventsAppSummary"
+        if (-not $summary.ContainsKey('value') -or $null -eq $summary['value']) {
+            throw 'Graph sign-in summary omitted its value array.'
+        }
+        , @($summary['value'])
+    } $null
+    if ($null -eq $appSummary) { $unavailable.Add('sign-in apps') }
+    else {
+        $appSummary = @($appSummary | Where-Object { $null -ne $_ })
+        $signInAppsTruncated = $appSummary.Count -ge 1000
+    }
+}
+
+Write-Step 'Service principals referenced by policies or sign-ins'
+$appIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+[void]$appIds.Add('6aa00308-ea33-4caa-90d6-ae905d8cb51b')
+foreach ($policy in $policies) {
+    $conditions = $policy['conditions']
+    if (-not $conditions -or -not $conditions['applications']) { continue }
+    $apps = $conditions['applications']
+    foreach ($id in @($apps['includeApplications']) + @($apps['excludeApplications'])) {
+        if ($id -is [string] -and $id -match $guid) { [void]$appIds.Add($id) }
+    }
+}
+foreach ($row in @($appSummary)) {
+    if ($row -and $row['appId'] -is [string] -and $row['appId'] -match $guid -and
+        $row['appId'] -ne '00000000-0000-0000-0000-000000000000') {
+        [void]$appIds.Add($row['appId'])
+    }
+}
+try {
+    $targetedPrincipals = Get-TargetedServicePrincipals @($appIds)
+} catch {
+    throw "Could not read required service principals. The signed-in account needs Application.Read.All. $($_.Exception.Message)"
+}
+$principalByAppId = @{}
+foreach ($sp in $targetedPrincipals) { $principalByAppId[$sp['appId']] = $sp }
+Write-Done "$($principalByAppId.Count) referenced service principals"
 
 Write-Step 'Authentication strength policies'
 $authStrengthPolicies = Invoke-Optional 'Authentication strength policies' {
@@ -187,7 +303,6 @@ Write-Done "$($subscribedSkus.Count) SKUs"
 
 # --- Directory objects referenced by policies ------------------------------
 Write-Step 'Directory objects referenced by policies'
-$guid = '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
 $objectIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
 $roleIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
 $deviceCodeGroupIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
@@ -264,85 +379,113 @@ Write-Done "$($directoryObjects.Count) of $($objectIds.Count) referenced objects
 
 # --- Apps that sign in without a service principal --------------------------
 # A missing client principal does not prove CA bypass; CA evaluates requested resources.
-# One row per app over the last 30 days, diffed against the service principals.
 # $null (not an empty list) tells the analyzer the check was not run.
 $signInApps = $null
-$signInAppsTruncated = $false
-if ($SkipSignInLogs) {
-    Write-Step 'Sign-in app summary skipped (-SkipSignInLogs)'
-    $unavailable.Add('sign-in apps')
-} else {
-    Write-Step 'Sign-in app summary (last 30 days)'
-    $appSummary = Invoke-Optional 'Sign-in app summary' {
-        # Single request by design: the summary caps at 1000 rows (flagged as truncated).
-        , @((Invoke-GraphGet "$beta/auditLogs/signInEventsAppSummary")['value'])
-    } $null
-    if ($null -eq $appSummary) {
-        $unavailable.Add('sign-in apps')
-    } else {
-        $appSummary = @($appSummary | Where-Object { $null -ne $_ })
-        $signInAppsTruncated = $appSummary.Count -ge 1000
-        $spAppIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-        foreach ($sp in $servicePrincipals) { if ($sp['appId']) { [void]$spAppIds.Add($sp['appId']) } }
-        $startIso = (Get-Date).ToUniversalTime().AddDays(-30).ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
-        $select = 'id,createdDateTime,userPrincipalName,ipAddress,appDisplayName,clientAppUsed,' +
-            'resourceId,resourceDisplayName,status,conditionalAccessStatus,appliedConditionalAccessPolicies'
-        $unregistered = @($appSummary | Where-Object { $_['appId'] -and -not $spAppIds.Contains($_['appId']) })
-        $list = [System.Collections.Generic.List[object]]::new()
-        $n = 0
-        foreach ($row in $unregistered) {
-            $n++
-            Write-Progress -Activity 'Sign-in evidence' -Status $row['appId'] -PercentComplete (100 * $n / $unregistered.Count)
-            # /auditLogs/signIns returns interactive sign-ins unless another event type is
-            # named, so probe all four; a service-principal-only app is invisible otherwise.
-            $evidence = $null; $eventType = $null
-            foreach ($mode in 'interactiveUser', 'nonInteractiveUser', 'servicePrincipal', 'managedIdentity') {
-                $filter = "appId eq '$($row['appId'])' and createdDateTime ge $startIso"
-                if ($mode -ne 'interactiveUser') { $filter += " and signInEventTypes/any(t: t eq '$mode')" }
-                $uri = "$beta/auditLogs/signIns?`$filter=$([uri]::EscapeDataString($filter))&`$top=1&`$select=$select"
-                try {
-                    $hit = @((Invoke-GraphGet $uri $includeUnknownEnums)['value']) | Where-Object { $_ } | Select-Object -First 1
-                    if ($hit) { $evidence = $hit; $eventType = $mode; break }
-                } catch {
-                    Write-Verbose "No $mode sign-in evidence for $($row['appId']): $($_.Exception.Message)"
-                }
-            }
-            if (-not $evidence) { $evidence = @{} }
-            $appName = $evidence['appDisplayName']
-            if (-not $appName) {
-                $appFilter = [uri]::EscapeDataString("appId eq '$($row['appId'])'")
-                $registration = Invoke-Optional "App name for $($row['appId'])" {
-                    @((Invoke-GraphGet "$v1/applications?`$filter=$appFilter&`$select=appId,displayName&`$top=1")['value']) |
-                        Where-Object { $_ } | Select-Object -First 1
-                } $null
-                if ($registration -and $registration['appId'] -eq $row['appId']) {
-                    $appName = $registration['displayName']
-                } elseif ($registration) {
-                    Write-Warning "App-name lookup returned a different app ID for $($row['appId']); leaving the name unresolved."
-                }
-            }
-            $list.Add([ordered]@{
-                    appId                            = $row['appId']
-                    signInCount                      = $row['signInCount']
-                    signInEventType                  = $eventType
-                    displayName                      = $appName
-                    lastSeen                         = $evidence['createdDateTime']
-                    requestId                        = $evidence['id']
-                    userPrincipalName                = $evidence['userPrincipalName']
-                    ipAddress                        = $evidence['ipAddress']
-                    clientAppUsed                    = $evidence['clientAppUsed']
-                    resourceId                       = $evidence['resourceId']
-                    resourceDisplayName              = $evidence['resourceDisplayName']
-                    status                           = $evidence['status']
-                    conditionalAccessStatus          = $evidence['conditionalAccessStatus']
-                    appliedConditionalAccessPolicies = $evidence['appliedConditionalAccessPolicies']
-                })
+if ($null -ne $appSummary) {
+    $unregistered = @($appSummary | Where-Object {
+        $_['appId'] -is [string] -and $_['appId'] -match $guid -and
+        $_['appId'] -ne '00000000-0000-0000-0000-000000000000' -and -not $principalByAppId.ContainsKey($_['appId'])
+    } | Sort-Object { $_['signInCount'] } -Descending)
+    $startIso = (Get-Date).ToUniversalTime().AddDays(-30).ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
+    $select = 'id,createdDateTime,userPrincipalName,ipAddress,appDisplayName,clientAppUsed,' +
+        'resourceId,resourceDisplayName,status,conditionalAccessStatus,appliedConditionalAccessPolicies'
+    $modes = @('interactiveUser', 'nonInteractiveUser', 'servicePrincipal', 'managedIdentity')
+    $enrich = @($unregistered)
+    $requests = [System.Collections.Generic.List[object]]::new()
+    foreach ($row in $enrich) {
+        foreach ($mode in $modes) {
+            $filter = "appId eq '$($row['appId'])' and createdDateTime ge $startIso"
+            if ($mode -ne 'interactiveUser') { $filter += " and signInEventTypes/any(t: t eq '$mode')" }
+            $requests.Add(@{
+                id = "$($row['appId']):$mode"; method = 'GET'
+                url = "/auditLogs/signIns?`$filter=$([uri]::EscapeDataString($filter))&`$top=1&`$select=$select"
+                headers = $includeUnknownEnums
+            })
         }
-        Write-Progress -Activity 'Sign-in evidence' -Completed
-        $signInApps = $list.ToArray()
-        Write-Done "$($appSummary.Count) apps signed in, $($signInApps.Count) without a service principal$(if ($signInAppsTruncated) { ' (summary truncated at 1000)' })"
     }
+    $evidenceResponses = Invoke-Optional 'Sign-in evidence' { Invoke-GraphBatch $beta $requests.ToArray() } $null
+    if ($null -eq $evidenceResponses) { $evidenceResponses = @{}; $unavailable.Add('some sign-in evidence') }
+    $evidenceByApp = @{}
+    $evidenceFailed = $false
+    foreach ($row in $enrich) {
+        foreach ($mode in $modes) {
+            $response = $evidenceResponses["$($row['appId']):$mode"]
+            if (-not $response -or $response['status'] -ne 200 -or -not $response['body'] -or
+                -not $response['body'].ContainsKey('value') -or $null -eq $response['body']['value']) {
+                $evidenceFailed = $true
+                continue
+            }
+            $hit = @($response['body']['value'] | Where-Object { $_ } | Select-Object -First 1)
+            if ($hit.Count -gt 0) {
+                $evidenceByApp[$row['appId']] = @{ event = $hit[0]; mode = $mode }
+                break
+            }
+        }
+    }
+    if ($evidenceFailed) {
+        Write-Warning 'Some sign-in evidence requests failed; affected apps remain listed without complete evidence.'
+        $unavailable.Add('some sign-in evidence')
+    }
+
+    $requests = [System.Collections.Generic.List[object]]::new()
+    foreach ($row in $enrich) {
+        $found = $evidenceByApp[$row['appId']]
+        if (-not $found -or -not $found['event']['appDisplayName']) {
+            $id = $row['appId']
+            $requests.Add(@{ id = $id; method = 'GET'; url = "/applications(appId='$id')?`$select=appId,displayName" })
+        }
+    }
+    $registrations = Invoke-Optional 'App registration names' { Invoke-GraphBatch $v1 $requests.ToArray() } $null
+    if ($null -eq $registrations) { $registrations = @{}; $unavailable.Add('some app names') }
+    $list = [System.Collections.Generic.List[object]]::new()
+    $resourceIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($row in $unregistered) {
+        $found = $evidenceByApp[$row['appId']]
+        $evidence = if ($found) { $found['event'] } else { @{} }
+        $eventType = if ($found) { $found['mode'] } else { $null }
+        $appName = $evidence['appDisplayName']
+        $registration = $registrations[$row['appId']]
+        if (-not $appName -and $registration) {
+            if ($registration['status'] -eq 200 -and $registration['body'] -and $registration['body']['appId'] -eq $row['appId']) {
+                $appName = $registration['body']['displayName']
+            } elseif ($registration['status'] -ne 404) {
+                Write-Warning "App-name lookup failed or returned a different app ID for $($row['appId'])."
+                $unavailable.Add('some app names')
+            }
+        }
+        $resourceId = $evidence['resourceId']
+        if ($resourceId -is [string] -and $resourceId -match $guid -and -not $principalByAppId.ContainsKey($resourceId)) {
+            [void]$resourceIds.Add($resourceId)
+        }
+        $list.Add([ordered]@{
+            appId = $row['appId']; signInCount = $row['signInCount']; signInEventType = $eventType
+            displayName = $appName; lastSeen = $evidence['createdDateTime']; requestId = $evidence['id']
+            userPrincipalName = $evidence['userPrincipalName']; ipAddress = $evidence['ipAddress']
+            clientAppUsed = $evidence['clientAppUsed']; resourceId = $resourceId
+            resourceDisplayName = $evidence['resourceDisplayName']; status = $evidence['status']
+            conditionalAccessStatus = $evidence['conditionalAccessStatus']
+            appliedConditionalAccessPolicies = $evidence['appliedConditionalAccessPolicies']
+        })
+    }
+    if ($resourceIds.Count -gt 0) {
+        foreach ($sp in (Get-TargetedServicePrincipals @($resourceIds))) { $principalByAppId[$sp['appId']] = $sp }
+    }
+    if ($unregistered.Count -gt 0) {
+        # Name matching normalizes punctuation and whitespace, so exact-name Graph
+        # filters would miss valid matches. Limit the inventory to tenant-owned apps.
+        if ($tenantIdValue -notmatch $guid) { throw 'Cannot discover same-name service principals without a valid tenant ID.' }
+        $filter = [uri]::EscapeDataString("appOwnerOrganizationId eq $tenantIdValue")
+        $owned = Get-RequiredCollection 'tenant-owned service principals' `
+            "$v1/servicePrincipals?`$filter=$filter&`$count=true&`$select=id,appId,displayName,servicePrincipalType,appOwnerOrganizationId,tags&`$top=999" `
+            @{ ConsistencyLevel = 'eventual' } 'The signed-in account needs Application.Read.All.'
+        foreach ($sp in $owned) {
+            if ($sp['appId']) { $principalByAppId[$sp['appId']] = $sp }
+        }
+    }
+    $signInApps = $list.ToArray()
+    Write-Done "$($appSummary.Count) apps signed in, $($signInApps.Count) without a service principal$(if ($signInAppsTruncated) { ' (summary truncated at 1000)' })"
 }
+$servicePrincipals = @($principalByAppId.Values)
 
 # --- Write file -------------------------------------------------------------
 $export = [ordered]@{

@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Use the new Policy Analyzer graphic on the PowerPoint cover.
 
 ### Fixed
+- Speed up offline exports with bounded, batched service-principal and sign-in evidence lookups while retaining tenant-owned same-name comparisons.
 - Require explicit agent-identity selectors for agent-specific classification;
   agent risk alone no longer implies an agent identity or assistive-agent scope.
 - Correct high-risk and approved-agent policy drafts, add scope-verification
