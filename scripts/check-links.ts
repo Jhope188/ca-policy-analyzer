@@ -9,6 +9,9 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import OfflineExportGuidePage from "../src/app/offline-export/page";
 import {
   ENTRA_SIGNIN_LOGS_URL,
   ENTRA_SIGNIN_LOGS_PATH,
@@ -42,6 +45,25 @@ const matchLinkBadDate = buildSignInMatchLogQueryUrl({
 });
 
 const checks: Array<[string, () => void]> = [
+  [
+    "offline export guide downloads the script from the deployment root",
+    () => {
+      const originalBasePath = process.env.NEXT_PUBLIC_BASE_PATH;
+      try {
+        for (const basePath of ["", "/ca-policy-analyzer"]) {
+          process.env.NEXT_PUBLIC_BASE_PATH = basePath;
+          const html = renderToStaticMarkup(React.createElement(OfflineExportGuidePage));
+          const href = html.match(/href="([^"]+)" download=""/)?.[1];
+          assert.ok(href, "download link missing");
+          const url = new URL(href, `https://example.com${basePath}/offline-export/`);
+          assert.equal(url.pathname, `${basePath}/ca-offline-export.ps1`);
+        }
+      } finally {
+        if (originalBasePath === undefined) delete process.env.NEXT_PUBLIC_BASE_PATH;
+        else process.env.NEXT_PUBLIC_BASE_PATH = originalBasePath;
+      }
+    },
+  ],
   [
     "Graph Explorer URL parses and targets the documented host and path",
     () => {

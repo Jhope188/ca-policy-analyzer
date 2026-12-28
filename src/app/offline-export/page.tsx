@@ -47,10 +47,8 @@ export default function OfflineExportGuidePage() {
         <Step n={1} title="Download the script">
           <p>Needs PowerShell 7 or later (Windows, macOS or Linux), and one module:</p>
           <code className={code}>Install-Module Microsoft.Graph.Authentication -Scope CurrentUser</code>
-          {/* A plain relative link, not next/link: it is a static file, and a relative URL
-              resolves under the GitHub Pages base path too. */}
           <a
-            href="ca-offline-export.ps1"
+            href={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/ca-offline-export.ps1`}
             download
             className="inline-flex min-h-11 items-center gap-2 rounded-full bg-acc px-5 text-[13px] font-semibold text-onacc hover:bg-acc2"
           >
