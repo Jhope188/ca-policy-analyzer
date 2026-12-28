@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- Refresh the dashboard and analysis views with clearer score explanations, prioritized actions, and more compact lists, thanks to Lewis Barry.
 - Surface informational custom-control reference inventories for every collected
   standalone policy, including disabled and non-human-scoped policies.
 - Present finding evidence and recommendations in scannable lists in the Findings and Policies views. The policy configuration layout and analyzer engine are unchanged.

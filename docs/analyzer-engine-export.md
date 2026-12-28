@@ -40,7 +40,7 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [docs/conditional-access-terms-of-use.md](../docs/conditional-access-terms-of-use.md) | 9482 | `f93088ef3b51c8a7d0cc9b14bc26f68b4afbce2172e3b08c731014e10b8e1acb` |
 | [docs/conditional-access-timeline-source.md](../docs/conditional-access-timeline-source.md) | 10136 | `09a8ebc6cc19185fbc63b1c6d4e65f67a5ebb79fe9c7c8601d3d800b096e6e70` |
 | [docs/conditional-access-timeline.md](../docs/conditional-access-timeline.md) | 2705 | `3bfa319e28724b32981ef9e853bd998cc07aaaa48a119055f1e4d68e07e99517` |
-| [package.json](../package.json) | 1802 | `f64aa23a8aa2b0cc0b47485ae353495673d535847aabb3d5be9ebfed6bcbacba` |
+| [package.json](../package.json) | 1801 | `257f02c49f9c7e5dbb7833c98793c849528c1360f813115f53f8d8919d1396ec` |
 | [scripts/export-analyzer-engine.ts](../scripts/export-analyzer-engine.ts) | 13483 | `4e5da2b4065ce12e16ed2e6747b260dbdea45ca7a8f475968576c03f8ef207b1` |
 | [src/data/app-descriptions.ts](../src/data/app-descriptions.ts) | 19204 | `9b2e8fe15d07aa4998d860f290e99692df6c3904f2e71b06a003bb8bf242a622` |
 | [src/data/ca-bypass-database.ts](../src/data/ca-bypass-database.ts) | 20419 | `b465a0d907a2edad5635915820dab96d669554246f56616662821ba14b75e5e0` |
@@ -23767,7 +23767,7 @@ export function buildZeroTrustScorecard(
     "clsx": "^2.1.1",
     "jszip": "^3.10.1",
     "lucide-react": "^0.575.0",
-    "next": "^16.3.4",
+    "next": "16.3.4",
     "pptxgenjs": "^4.0.1",
     "react": "19.2.3",
     "react-dom": "19.2.3",
@@ -23781,7 +23781,7 @@ export function buildZeroTrustScorecard(
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.1.6",
+    "eslint-config-next": "16.3.4",
     "tailwindcss": "^4",
     "typescript": "^5"
   }

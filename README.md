@@ -958,6 +958,10 @@ src/
 - **Tailwind CSS 4** - Dark theme UI
 - **TypeScript** - Full type safety across Graph responses and analysis results
 
+## Contributors
+
+- **[Lewis Barry](https://github.com/Lewis-Barry)** - dashboard and interface redesign.
+
 ## Research Credits
 
 - **Fabian Bader** - Conditional Access bypasses (TROOPERS25)

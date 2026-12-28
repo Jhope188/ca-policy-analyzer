@@ -4,6 +4,8 @@
  */
 
 import assert from "node:assert/strict";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { runCISAlignment } from "../src/data/cis-benchmarks";
 import { analyzeAllPolicies, calculateCompositeScore } from "../src/lib/analyzer";
 import { analyzeBaselineGaps } from "../src/lib/baseline-gap";
@@ -12,6 +14,7 @@ import { analyzePersonaCoverage } from "../src/lib/persona-coverage";
 import { analyzeTemplates } from "../src/lib/template-matcher";
 import { buildZeroTrustScorecard } from "../src/lib/zero-trust-scorecard";
 import { buildDashboard } from "../src/components/dashboard-model";
+import { Dashboard } from "../src/components/dashboard";
 
 const policies = [
   {
@@ -102,5 +105,30 @@ for (const { m, composite } of [inferred, model({ licenses: flags })]) {
   assert.equal(m.sevRows.reduce((n, r) => n + r.n, 0), m.findingTotal);
   assert.ok(!/NaN|undefined|Infinity/.test(JSON.stringify(m)), "model holds NaN/undefined");
 }
+
+const renderDashboard = (m: typeof inferred.m) =>
+  renderToStaticMarkup(createElement(Dashboard, { model: m, tenantName: "Fixture", onNavigate: () => {} }));
+const dashboard = renderDashboard(inferred.m);
+assert.match(dashboard, /Posture score/);
+assert.match(dashboard, /Why this score/);
+for (const part of inferred.m.parts) {
+  assert.ok(dashboard.includes(part.label), `missing score component ${part.label}`);
+}
+assert.ok(dashboard.includes(inferred.m.fix[0].title), "missing prioritized next step");
+assert.match(dashboard, /Next step/);
+const summaries = [...dashboard.matchAll(/<details\b([^>]*)><summary\b[^>]*>([\s\S]*?)<\/summary>/g)];
+for (const label of [
+  `${inferred.m.total} policies`,
+  `${inferred.m.findingTotal} findings`,
+  "Persona coverage",
+  "Baseline gap",
+]) {
+  const section = summaries.find(([, , summary]) => summary.includes(label));
+  assert.ok(section, `missing expandable ${label} summary`);
+  assert.doesNotMatch(section[1], /\bopen(?:=|\s|$)/, `${label} should start collapsed`);
+}
+const noFixes = renderDashboard({ ...inferred.m, fix: [] });
+assert.match(noFixes, /No scored action raises the posture further/);
+assert.doesNotMatch(noFixes, /Next step/);
 
 console.log("dashboard model checks passed");
