@@ -77,11 +77,12 @@ Unblock-File .\ca-offline-export.ps1    # Windows only: downloaded scripts are b
 
 .\ca-offline-export.ps1                 # writes .\ca-offline-export.json
 .\ca-offline-export.ps1 -SkipSignInLogs # tenants without Entra ID P1 or AuditLog.Read.All
+.\ca-offline-export.ps1 -PerformanceReport # also writes .\ca-offline-export.performance.json (timings)
 ```
 
 Download the script from the app (**Or work offline → Show the script**) or use [`public/ca-offline-export.ps1`](public/ca-offline-export.ps1). It needs only `Microsoft.Graph.Authentication` and asks for read-only permissions: `Policy.Read.All`, `Policy.Read.ConditionalAccess`, `Application.Read.All`, `Directory.Read.All`, `Organization.Read.All` and, unless `-SkipSignInLogs` is used, `AuditLog.Read.All`.
 
-The export looks up principals referenced by policies and sign-ins instead of downloading the entire inventory. When unregistered apps are found, it also collects tenant-owned principals for same-name comparisons; very large tenant-owned inventories can still take time, and Graph's eventual-consistency index may lag recent changes. Sign-in evidence is collected in bounded batches. A failed required principal lookup stops the export rather than reporting an unverified absence.
+The export looks up principals referenced by policies and sign-ins instead of downloading the entire inventory. When unregistered apps are found, it also collects tenant-owned principals for same-name comparisons; very large tenant-owned inventories can still take time, and Graph's eventual-consistency index may lag recent changes. Sign-in evidence is collected in bounded batches, one sign-in event type at a time, and stops for each app at the first event type with a sign-in. A failed required principal lookup stops the export rather than reporting an unverified absence.
 
 #### 2) Import
 

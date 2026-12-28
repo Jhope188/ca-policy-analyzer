@@ -75,6 +75,10 @@ export default function OfflineExportGuidePage() {
             <li>
               <code className="font-mono text-ink">-OutputPath</code>: write the file somewhere else.
             </li>
+            <li>
+              <code className="font-mono text-ink">-PerformanceReport</code>: also write phase and Graph request
+              timings to <code className="font-mono text-ink">ca-offline-export.performance.json</code>. Off by default.
+            </li>
           </ul>
           <p>
             The script looks up principals referenced by policies and sign-ins rather than downloading the full

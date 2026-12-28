@@ -21,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   agent risk alone no longer implies an agent identity or assistive-agent scope.
 - Correct high-risk and approved-agent policy drafts, add scope-verification
   findings, and keep agent risk out of human sign-in-risk coverage.
+- Stage offline export sign-in evidence lookups by event type, make the export
+  performance report opt-in (`-PerformanceReport`), and match the online collector's
+  unknown-enum and sign-in app summary paging behaviour.
 - Include agent selectors, agent risk/context and target resources in policy-plan
   structural conflict matching.
 
