@@ -40,7 +40,7 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [docs/conditional-access-terms-of-use.md](../docs/conditional-access-terms-of-use.md) | 9482 | `f93088ef3b51c8a7d0cc9b14bc26f68b4afbce2172e3b08c731014e10b8e1acb` |
 | [docs/conditional-access-timeline-source.md](../docs/conditional-access-timeline-source.md) | 10136 | `09a8ebc6cc19185fbc63b1c6d4e65f67a5ebb79fe9c7c8601d3d800b096e6e70` |
 | [docs/conditional-access-timeline.md](../docs/conditional-access-timeline.md) | 2705 | `3bfa319e28724b32981ef9e853bd998cc07aaaa48a119055f1e4d68e07e99517` |
-| [package.json](../package.json) | 1801 | `257f02c49f9c7e5dbb7833c98793c849528c1360f813115f53f8d8919d1396ec` |
+| [package.json](../package.json) | 1917 | `50b6eb0dc9cd59dbc6df94480a4ad97c165c7c9cf3c8817ecdce4ec9e93d2ba3` |
 | [scripts/export-analyzer-engine.ts](../scripts/export-analyzer-engine.ts) | 13483 | `4e5da2b4065ce12e16ed2e6747b260dbdea45ca7a8f475968576c03f8ef207b1` |
 | [src/data/app-descriptions.ts](../src/data/app-descriptions.ts) | 19204 | `9b2e8fe15d07aa4998d860f290e99692df6c3904f2e71b06a003bb8bf242a622` |
 | [src/data/ca-bypass-database.ts](../src/data/ca-bypass-database.ts) | 20419 | `b465a0d907a2edad5635915820dab96d669554246f56616662821ba14b75e5e0` |
@@ -54,7 +54,7 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [src/data/policy-templates.ts](../src/data/policy-templates.ts) | 107086 | `4d40ffb69e33f7f1b32a2c31f0d60678c561f9e756715f31e1e81dc424c54731` |
 | [src/lib/analysis-export.ts](../src/lib/analysis-export.ts) | 1310 | `2a64cadefb70428d0885db905c2354435e0c4923f85b7914551020cbd0239d81` |
 | [src/lib/analyzer.ts](../src/lib/analyzer.ts) | 207457 | `1e766e1ac68c606a97bbb8064e9d7ac5161732bc3e7a1c7e0593f4e01daf2499` |
-| [src/lib/baseline-gap.ts](../src/lib/baseline-gap.ts) | 11179 | `72505885fbdb02496a6fcb82344bbfaa0285f9217051977eee7dcfde05f9c7f4` |
+| [src/lib/baseline-gap.ts](../src/lib/baseline-gap.ts) | 11144 | `04a0487c106eaedd3595ac9826ad7a3028184ce7b4919b9c4be7d64dfd0252f7` |
 | [src/lib/condition-labels.ts](../src/lib/condition-labels.ts) | 2865 | `00fc69f66b8077c31d76199eb1cb4c5415c14b9951ef51df7b0a1f938a625f9e` |
 | [src/lib/deployment-plan.ts](../src/lib/deployment-plan.ts) | 18147 | `fa9338ff0bd199c5dcb14e78d5f7ca285768d893d88d8a29e18ba38551d1ab48` |
 | [src/lib/graph-client.ts](../src/lib/graph-client.ts) | 77108 | `146cb8d71291be71c335817ac9b2356b9b2a78bac7d148e6483cdb6dd7b31ac5` |
@@ -100,7 +100,7 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [src/data/policy-templates.ts](../src/data/policy-templates.ts) | `TemplateCategory`, `ControlType`, `TemplatePriority`, `PolicyTemplate`, `TemplateFingerprint`, `DeploymentPolicy`, `ADMIN_ROLE_IDS`, `POLICY_TEMPLATES`, `getTemplatesByCategory`, `getTemplateById`, `CATEGORY_META` |
 | [src/lib/analysis-export.ts](../src/lib/analysis-export.ts) | `buildAnalysisExport` |
 | [src/lib/analyzer.ts](../src/lib/analyzer.ts) | `Severity`, `ExcludedAppDetail`, `DiscoveredAppDetail`, `Finding`, `AnalysisResult`, `TenantSummary`, `PolicyResult`, `CompositeScoreResult`, `PolicyVisualization`, `analyzeAllPolicies`, `checkBaselineEnforcement`, `withExtraFindings`, `calculateCompositeScore` |
-| [src/lib/baseline-gap.ts](../src/lib/baseline-gap.ts) | `GapKind`, `BaselineGapEntry`, `PersonaGapBucket`, `BaselineGapResult`, `analyzeBaselineGaps`, `filterEntries` |
+| [src/lib/baseline-gap.ts](../src/lib/baseline-gap.ts) | `GapKind`, `BaselineGapEntry`, `PersonaGapBucket`, `BaselineGapResult`, `selectBaselineMatches`, `analyzeBaselineGaps`, `filterEntries` |
 | [src/lib/condition-labels.ts](../src/lib/condition-labels.ts) | `summarizeGuestsOrExternalUsers`, `describeGuestsOrExternalUsers`, `describeAuthenticationFlows`, `describeTermsOfUse` |
 | [src/lib/deployment-plan.ts](../src/lib/deployment-plan.ts) | `DeploymentPlanPolicy`, `DeploymentPlanSummary`, `DeploymentPlan`, `buildDeploymentPlan`, `downloadDeploymentPlan`, `deploymentPlanToFileMap`, `downloadDeploymentBundle` |
 | [src/lib/graph-client.ts](../src/lib/graph-client.ts) | `ConditionalAccessPolicy`, `ConditionalAccessConditionSet`, `ConditionalAccessPolicyRuleControls`, `ConditionalAccessPolicyRule`, `ConditionalAccessPolicyPlan`, `ConditionalAccessPolicyPlanWithRules`, `NamedLocation`, `ServicePrincipal`, `DirectoryObject`, `targetsDeviceCodeFlow`, `AppliedCaPolicy`, `UnregisteredSignInApp`, `UnregisteredSignInAppsResult`, `SignInAppEvidence`, `isConfirmedCaBlock`, `PolicySignInMatch`, `PolicySignInMatches`, `PolicySignInLogResult`, `AuthenticationStrengthPolicy`, `LicenseRequirement`, `TenantLicenses`, `LicenseSource`, `TermsOfUseAgreement`, `TenantContext`, `ConditionalAccessSettings`, `fetchConditionalAccessPolicies`, `fetchNamedLocations`, `fetchConditionalAccessPolicyPlans`, `fetchConditionalAccessPolicyPlanRules`, `fetchConditionalAccessPolicyPlansWithRules`, `fetchServicePrincipals`, `fetchAuthenticationStrengthPolicies`, `ExternalAuthMethodConfig`, `EamTenantState`, `fetchEamTenantState`, `POLICY_SIGNIN_WINDOW_DAYS`, `SignInEventType`, `SIGNIN_EVENT_TYPE_LABELS`, `buildSignInLogQueryUrl`, `buildPolicySignInLogQueryUrl`, `buildSignInMatchLogQueryUrl`, `ENTRA_SIGNIN_LOGS_URL`, `ENTRA_SIGNIN_LOGS_PATH`, `fetchUnregisteredSignInApps`, `fetchPolicySignInMatches`, `fetchConditionalAccessSettings`, `collectPlanUserIds`, `resolveDirectoryObjects`, `inferLicensesFromSubscribedSkus`, `inferLicensesFromPolicies`, `isLicensed`, `loadTenantContext` |
@@ -14460,6 +14460,15 @@ function shortDiff(differences: string[]): string[] {
 
 // ─── Analyzer ────────────────────────────────────────────────────────────────
 
+export function selectBaselineMatches(result: TemplateAnalysisResult, category?: string | null) {
+  // Filter to the selected baseline category. When no baseline is selected
+  // (Jon Hope default) exclude lewis-barry; when lewis-barry is selected
+  // show only lewis-barry templates.
+  return result.matches.filter(({ template }) =>
+    category ? template.category === category : template.category !== "lewis-barry"
+  );
+}
+
 export function analyzeBaselineGaps(
   context: TenantContext,
   templateResult: TemplateAnalysisResult,
@@ -14473,16 +14482,9 @@ export function analyzeBaselineGaps(
   // Track which tenant policies are accounted for by at least one template
   const accountedFor = new Set<string>();
 
-  for (const match of templateResult.matches) {
+  const baselineMatches = selectBaselineMatches(templateResult, baselineCategory);
+  for (const match of baselineMatches) {
     if (match.status === "not-applicable") continue;
-    // Filter to the selected baseline category. When no baseline is selected
-    // (Jon Hope default) exclude lewis-barry; when lewis-barry is selected
-    // show only lewis-barry templates.
-    if (baselineCategory) {
-      if (match.template.category !== baselineCategory) continue;
-    } else {
-      if (match.template.category === "lewis-barry") continue;
-    }
 
     const tplPersona = detectPersona(match.template.displayName);
 
@@ -14604,11 +14606,7 @@ export function analyzeBaselineGaps(
 
   // Coverage = (present + 0.5 × partial) / applicable_templates
   // Filter to the selected baseline category (same logic as the loop above).
-  const applicable = templateResult.matches.filter((m) => {
-    if (m.status === "not-applicable") return false;
-    if (baselineCategory) return m.template.category === baselineCategory;
-    return m.template.category !== "lewis-barry";
-  });
+  const applicable = baselineMatches.filter((m) => m.status !== "not-applicable");
   const present = applicable.filter((m) => m.status === "present").length;
   const partial = applicable.filter((m) => m.status === "partial").length;
   const coverageScore =
@@ -14617,7 +14615,7 @@ export function analyzeBaselineGaps(
       : Math.round(((present + 0.5 * partial) / applicable.length) * 100);
 
   return {
-    baselineTemplateCount: templateResult.totalTemplates,
+    baselineTemplateCount: baselineMatches.length,
     tenantPolicyCount: context.policies.length,
     entries,
     buckets,
@@ -23756,9 +23754,10 @@ export function buildZeroTrustScorecard(
     "check:mcp": "npm run build:mcp && npx tsx scripts/check-mcp.ts",
     "start": "next start",
     "lint": "eslint",
+    "report:offline": "tsx scripts/offline-report.ts",
     "export:engine": "npx tsx scripts/export-analyzer-engine.ts",
     "check:engine-export": "npx tsx scripts/export-analyzer-engine.ts --check",
-    "check": "npx tsx scripts/check-policy-app-impact.ts && npx tsx scripts/check-findings-render.tsx && npx tsx scripts/check-links.ts && npx tsx scripts/check-auth-url.ts && npx tsx scripts/check-run-steps.ts && npx tsx scripts/check-run-progress.tsx && npx tsx scripts/check-policy-plan-migration-recommender.ts && npx tsx scripts/check-analysis-export.ts && npx tsx scripts/check-agent-breakglass.ts && npx tsx scripts/check-dashboard-model.ts && npx tsx scripts/check-cis-counts.tsx && npx tsx scripts/check-ps-highlight.ts && npx tsx scripts/check-risk-templates.ts && npx tsx scripts/check-github-template-pruning.ts"
+    "check": "npx tsx scripts/check-policy-app-impact.ts && npx tsx scripts/check-findings-render.tsx && npx tsx scripts/check-links.ts && npx tsx scripts/check-auth-url.ts && npx tsx scripts/check-run-steps.ts && npx tsx scripts/check-run-progress.tsx && npx tsx scripts/check-policy-plan-migration-recommender.ts && npx tsx scripts/check-analysis-export.ts && npx tsx scripts/check-agent-breakglass.ts && npx tsx scripts/check-dashboard-model.ts && npx tsx scripts/check-cis-counts.tsx && npx tsx scripts/check-ps-highlight.ts && npx tsx scripts/check-risk-templates.ts && npx tsx scripts/check-github-template-pruning.ts && tsx scripts/check-offline-report.ts"
   },
   "dependencies": {
     "@azure/msal-browser": "^5.3.0",
@@ -23783,6 +23782,7 @@ export function buildZeroTrustScorecard(
     "eslint": "^9",
     "eslint-config-next": "16.3.4",
     "tailwindcss": "^4",
+    "tsx": "4.23.16",
     "typescript": "^5"
   }
 }

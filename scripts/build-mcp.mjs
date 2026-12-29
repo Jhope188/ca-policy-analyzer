@@ -6,7 +6,15 @@ import { execFileSync } from "node:child_process";
 import { build } from "esbuild";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-execFileSync("npm", ["run", "check:engine-export"], { cwd: root, stdio: "inherit" });
+function runNpm(args, options) {
+  // Windows cannot launch npm.cmd directly with execFileSync.
+  if (process.platform === "win32" && process.env.npm_execpath) {
+    return execFileSync(process.execPath, [process.env.npm_execpath, ...args], options);
+  }
+  return execFileSync("npm", args, options);
+}
+
+runNpm(["run", "check:engine-export"], { cwd: root, stdio: "inherit" });
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "packages/mcp/package.json"), "utf8"));
 const app = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 if (!["website", "npm"].includes(pkg.capolicyanalyzer.distribution)) throw new Error("Invalid MCP distribution mode.");
@@ -88,7 +96,7 @@ for (const [directory, dependency] of [...bundledPackages.entries()].sort()) {
 }
 fs.writeFileSync(path.join(data, "THIRD_PARTY_NOTICES.txt"), notices.join("\n\n") + "\n");
 fs.chmodSync(path.join(root, "packages/mcp/dist/index.js"), 0o755);
-const packed = JSON.parse(execFileSync("npm", [
+const packed = JSON.parse(runNpm([
   "pack", "--workspace", pkg.name, "--pack-destination", publicDir, "--json", "--ignore-scripts",
 ], { cwd: root, encoding: "utf8" }));
 if (packed.length !== 1 || packed[0].filename !== `${pkg.name}-${pkg.version}.tgz`) {

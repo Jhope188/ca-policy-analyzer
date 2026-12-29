@@ -1,32 +1,21 @@
 "use client";
 
-import { useState, useCallback, useMemo, useEffect, useRef } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { useIsAuthenticated, useMsal } from "@azure/msal-react";
 import { loadTenantContext, TenantContext, POLICY_SIGNIN_WINDOW_DAYS } from "@/lib/graph-client";
-import { analyzeAllPolicies, AnalysisResult, calculateCompositeScore, CompositeScoreResult, withExtraFindings } from "@/lib/analyzer";
+import { AnalysisResult } from "@/lib/analyzer";
 import { analyzeTemplates, TemplateAnalysisResult } from "@/lib/template-matcher";
 import { fetchGitHubTemplates, fetchLayeredGitHubTemplates } from "@/lib/github-templates";
-import { runCISAlignment, CISAlignmentResult } from "@/data/cis-benchmarks";
-import { Dashboard } from "@/components/dashboard";
+import { CISAlignmentResult } from "@/data/cis-benchmarks";
 import { downloadText } from "@/components/ui-primitives";
 import { ScriptDialog } from "@/components/script-dialog";
 import { MODE_EVENT, MODE_KEY } from "@/components/storage-keys";
-import { buildDashboard, type DashLink } from "@/components/dashboard-model";
-import { PolicyList } from "@/components/policy-list";
-import { FindingsList } from "@/components/findings-list";
-import { TemplatesView } from "@/components/templates-view";
-import { CISView } from "@/components/cis-view";
-import { ExclusionsView } from "@/components/exclusions-view";
-import { LocationsView } from "@/components/locations-view";
-import { PersonaView } from "@/components/persona-view";
-import { analyzeNamedLocations, LocationAnalysisResult } from "@/lib/location-analyzer";
-import { analyzePersonaCoverage, PersonaCoverageResult } from "@/lib/persona-coverage";
-import { analyzeSignInAppGap } from "@/lib/signin-app-gap";
-import { buildZeroTrustScorecard, ZeroTrustScorecard } from "@/lib/zero-trust-scorecard";
-import { analyzeBaselineGaps, BaselineGapResult } from "@/lib/baseline-gap";
+import { ResultsTabs, useDerivedResults } from "@/components/results-tabs";
+import { LocationAnalysisResult } from "@/lib/location-analyzer";
+import { PersonaCoverageResult } from "@/lib/persona-coverage";
+import { ZeroTrustScorecard } from "@/lib/zero-trust-scorecard";
 import { TemplateCategory } from "@/data/policy-templates";
-import { BaselineGapView } from "@/components/baseline-gap-view";
-import { PolicyPlansView } from "@/components/policy-plans-view";
+import { runFullAnalysis } from "@/lib/full-analysis";
 import { exportToExcel, exportToPowerPoint, loadDefaultLogo } from "@/lib/export-utils";
 import { buildTenantContextFromOfflineExport, isAnalysisResultsExport, OfflineExportPayload } from "@/lib/offline-import";
 import { scopesFor } from "@/lib/msal-config";
@@ -38,7 +27,6 @@ import Image from "next/image";
 import brandLogo from "../../public/conditionalaccess-tech.png";
 import { cn } from "@/lib/utils";
 
-type ViewTab = "dashboard" | "policies" | "findings" | "templates" | "baseline" | "cis" | "locations" | "personas" | "ms-learn" | "policyPlans";
 const MAX_OFFLINE_IMPORT_BYTES = 20 * 1024 * 1024; // 20MB
 
 const SIGNIN_SCAN_KEY = "includeSignInLogs";
@@ -66,13 +54,8 @@ export default function Home() {
   const [personaResult, setPersonaResult] = useState<PersonaCoverageResult | null>(null);
   const [scorecard, setScorecard] = useState<ZeroTrustScorecard | null>(null);
   const [locationResult, setLocationResult] = useState<LocationAnalysisResult | null>(null);
-  const [activeTab, setActiveTab] = useState<ViewTab>("dashboard");
-  // A dashboard link opens a tab with its filter preset; views read it as their
-  // initial state, so bumping navKey remounts them with the new preset.
-  // The dashboard link that opened the current tab, if any: it carries that tab's filter preset.
-  const [deepLink, setDeepLink] = useState<DashLink | undefined>(undefined);
-  const [navKey, setNavKey] = useState(0);
-  const [selectedPolicyId, setSelectedPolicyId] = useState<string | undefined>();
+  // Bumped per analysis run: remounts the results view, which opens the dashboard.
+  const [runId, setRunId] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [hideMicrosoft, setHideMicrosoft] = useState(false);
   const [baselineCategory, setBaselineCategory] = useState<TemplateCategory | null>(null);
@@ -106,110 +89,46 @@ export default function Home() {
   }, [result, setAppMode]);
 
   const executeAnalysis = useCallback(async (ctx: TenantContext) => {
-    setContext(ctx);
-
-    setProgress(RUN_STEPS.analyzePolicies);
-    const analysisResult = analyzeAllPolicies(ctx);
-    setResult(analysisResult);
-
-    setProgress(RUN_STEPS.templates);
-    let activeTemplates = analyzeTemplates(ctx);
-    setTemplateResult(activeTemplates);
-
-    // Stays inside the template step - it is template work.
-    const savedRepoUrl = localStorage.getItem("customRepoUrl");
-    if (savedRepoUrl) {
-      // Saved value is either a plain URL string (legacy) or a JSON
-      // `{ url, fallbackUrl }` payload for layered baselines.
-      let parsedUrl = savedRepoUrl;
-      let parsedFallback: string | undefined;
-      if (savedRepoUrl.startsWith("{")) {
-        try {
-          const j = JSON.parse(savedRepoUrl) as { url?: string; fallbackUrl?: string };
-          if (j.url) parsedUrl = j.url;
-          parsedFallback = j.fallbackUrl;
-        } catch {
-          // Fall through and treat as a plain URL.
+    const analysis = await runFullAnalysis(ctx, {
+      onStep: setProgress,
+      loadCustomTemplates: async () => {
+        const savedRepoUrl = localStorage.getItem("customRepoUrl");
+        if (!savedRepoUrl) return null;
+        // Saved value is either a plain URL string (legacy) or a JSON
+        // `{ url, fallbackUrl }` payload for layered baselines.
+        let parsedUrl = savedRepoUrl;
+        let parsedFallback: string | undefined;
+        if (savedRepoUrl.startsWith("{")) {
+          try {
+            const j = JSON.parse(savedRepoUrl) as { url?: string; fallbackUrl?: string };
+            if (j.url) parsedUrl = j.url;
+            parsedFallback = j.fallbackUrl;
+          } catch {
+            // Fall through and treat as a plain URL.
+          }
         }
-      }
-      const custom = parsedFallback
-        ? await fetchLayeredGitHubTemplates(parsedUrl, parsedFallback)
-        : await fetchGitHubTemplates(parsedUrl);
-      if (custom.templates.length > 0) {
-        activeTemplates = analyzeTemplates(ctx, custom.templates);
-        setTemplateResult(activeTemplates);
-        setCustomRepoDisplay(custom.repoDisplay);
-      } else {
-        localStorage.removeItem("customRepoUrl");
-      }
-    }
-
-    // One step from here on: local computation, so finer labels only flicker.
-    setProgress(RUN_STEPS.posture);
-    const cis = runCISAlignment(ctx);
-    setCisResult(cis);
-
-    const locResult = analyzeNamedLocations(ctx);
-    setLocationResult(locResult);
-
-    const persona = analyzePersonaCoverage(ctx);
-    setPersonaResult(persona);
-
-    const signInGap = analyzeSignInAppGap(ctx, activeTemplates);
-
-    // withExtraFindings re-derives summary and score, so the dashboard
-    // and export can't disagree with the Findings tab.
-    const mergedResult = withExtraFindings(ctx, analysisResult, [
-      ...persona.findings,
-      ...signInGap.findings,
-    ]);
-    if (mergedResult !== analysisResult) setResult(mergedResult);
-
-    const zt = buildZeroTrustScorecard(ctx, mergedResult, persona);
-    setScorecard(zt);
-
-    setActiveTab("dashboard");
+        const custom = parsedFallback
+          ? await fetchLayeredGitHubTemplates(parsedUrl, parsedFallback)
+          : await fetchGitHubTemplates(parsedUrl);
+        if (custom.templates.length === 0) localStorage.removeItem("customRepoUrl");
+        return custom;
+      },
+    });
+    setContext(analysis.context);
+    setResult(analysis.result);
+    setTemplateResult(analysis.templateResult);
+    setCustomRepoDisplay(analysis.customRepoDisplay);
+    if (analysis.customRepoDisplay) setBaselineCategory(null);
+    setCisResult(analysis.cisResult);
+    setLocationResult(analysis.locationResult);
+    setPersonaResult(analysis.personaResult);
+    setScorecard(analysis.scorecard);
+    setRunId((n) => n + 1);
   }, []);
 
-  // Derived, so loading or resetting a custom template repo moves the score with it.
-  const compositeScore: CompositeScoreResult | null = useMemo(
-    () => (result && cisResult && templateResult ? calculateCompositeScore(result, cisResult, templateResult) : null),
-    [result, cisResult, templateResult]
-  );
-
-  /** Lazy-derived baseline gap report. Recomputes whenever templates or context change. */
-  const baselineGapResult: BaselineGapResult | null = useMemo(() => {
-    if (!context || !templateResult) return null;
-    return analyzeBaselineGaps(context, templateResult, baselineCategory);
-  }, [context, templateResult, baselineCategory]);
-
-  const templateLookups = useMemo(
-    () =>
-      context
-        ? {
-            context: { namedLocations: context.namedLocations, servicePrincipals: context.servicePrincipals },
-            resolverMaps: { directoryObjects: context.directoryObjects, servicePrincipals: context.servicePrincipals },
-          }
-        : undefined,
-    [context]
-  );
-  const dashModel = useMemo(
-    () =>
-      result
-        ? buildDashboard({
-            result,
-            composite: compositeScore,
-            cis: cisResult,
-            templates: templateResult,
-            personas: personaResult,
-            scorecard,
-            baseline: baselineGapResult,
-            licenses: context?.licenses,
-            licenseSource: context?.licenseSource,
-            baselineCategory,
-          })
-        : null,
-    [result, compositeScore, cisResult, templateResult, personaResult, scorecard, baselineGapResult, context, baselineCategory]
+  const { compositeScore, baselineGapResult, dashModel } = useDerivedResults(
+    { context, result, templateResult, cisResult, personaResult, scorecard },
+    baselineCategory
   );
 
   /** Load templates from a custom GitHub repo and re-run template analysis */
@@ -222,6 +141,7 @@ export default function Home() {
     const templates = analyzeTemplates(context, result.templates);
     setTemplateResult(templates);
     setCustomRepoDisplay(result.repoDisplay);
+    setBaselineCategory(null);
     // Persist as JSON when a fallback is in play, otherwise keep the legacy
     // plain-string format so older saved values still work.
     if (fallbackUrl) {
@@ -511,20 +431,6 @@ export default function Home() {
     );
   }
 
-  // ── Tab definitions ──────────────────────────────────────────────────
-  const tabs: { key: ViewTab; label: string }[] = [
-    { key: "dashboard", label: "Dashboard" },
-    { key: "policies", label: "Policies" },
-    { key: "findings", label: "Findings" },
-    { key: "templates", label: "Templates" },
-    { key: "baseline", label: "Baseline gap" },
-    { key: "cis", label: "CIS" },
-    { key: "locations", label: "Locations" },
-    { key: "personas", label: "Personas" },
-    { key: "ms-learn", label: "Exclusions" },
-    { key: "policyPlans", label: "Policy plans" },
-  ];
-
   // ── Results View ──────────────────────────────────────────────────────
   const tenantName =
     context?.tenantDisplayName ??
@@ -533,60 +439,22 @@ export default function Home() {
   const tenantId = context?.tenantId ?? accounts[0]?.tenantId ?? "";
   if (!result) return null;
 
-  const openTab = (tab: ViewTab, link?: DashLink) => {
-    setActiveTab(tab);
-    setDeepLink(link);
-    setSelectedPolicyId(undefined);
-    setNavKey((k) => k + 1);
-    window.scrollTo({ top: 0 });
-  };
-  const openPolicy = (policyId: string) => {
-    openTab("policies");
-    setSelectedPolicyId(policyId);
-  };
-  const policyIds = new Set(result.policyResults.map(({ policy }) => policy.id.toLowerCase()));
-  const onDashNavigate = (link: DashLink) => {
-    // Dashboard template counts are for the scored built-in set, so open that set.
-    if (link.tab === "templates") setBaselineCategory(null);
-    openTab(link.tab, link);
-  };
-  const activeLabel = tabs.find((t) => t.key === activeTab)?.label ?? "";
-
   return (
     <>
-      <nav aria-label="Analysis sections" className="sticky top-0 z-40 border-b border-line bg-bg/95 backdrop-blur-md">
-        <div className="scrollbar-hide mx-auto flex max-w-[1600px] gap-0.5 overflow-x-auto px-2 sm:px-[18px]">
-          {tabs.map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => openTab(tab.key)}
-              aria-current={activeTab === tab.key ? "page" : undefined}
-              className={cn(
-                "relative min-h-[52px] shrink-0 whitespace-nowrap px-3.5 text-sm transition-colors",
-                activeTab === tab.key ? "font-semibold text-ink" : "font-medium text-muted hover:text-ink"
-              )}
-            >
-              {tab.label}
-              {tab.key === "policyPlans" && (" ")}
-              {tab.key === "policyPlans" && (
-                <span className="ml-1.5 rounded-full bg-raised px-1.5 py-0.5 text-[11px] font-semibold text-muted">Preview</span>
-              )}
-              {activeTab === tab.key && (
-                <span aria-hidden="true" className="absolute inset-x-3.5 -bottom-px h-[3px] rounded-t-[3px] bg-acc" />
-              )}
-            </button>
-          ))}
-        </div>
-      </nav>
-
-      <div className="mx-auto w-full min-w-0 max-w-[1600px] flex-1 space-y-6 px-4 pb-10 pt-6 sm:px-8">
-        {activeTab !== "dashboard" && (
-          <h1 className="sr-only">
-            {tenantName}: {activeLabel}
-          </h1>
-        )}
-
+      <ResultsTabs
+        key={runId}
+        analysis={{ context, result, templateResult, cisResult, locationResult, personaResult, scorecard }}
+        derived={{ compositeScore, baselineGapResult, dashModel }}
+        tenantName={tenantName}
+        tenantId={tenantId}
+        customRepoDisplay={customRepoDisplay}
+        baselineCategory={baselineCategory}
+        onBaselineCategoryChange={setBaselineCategory}
+        hideMicrosoft={hideMicrosoft}
+        onToggleHideMicrosoft={setHideMicrosoft}
+        onLoadGitHub={handleLoadGitHub}
+        onResetTemplates={handleResetTemplates}
+      >
         {loading && runPlan && (
           <div className="rounded-2xl border border-line bg-panel px-5 py-5">
             <RunProgress steps={runPlan.steps} current={progress} note={runPlan.note} />
@@ -606,53 +474,7 @@ export default function Home() {
             {context.policySignInMatches?.scanError && ` ${context.policySignInMatches.scanError}`}
           </div>
         )}
-
-        {/* Tab Content */}
-        {activeTab === "dashboard" && dashModel && (
-          <Dashboard model={dashModel} tenantName={tenantName} onNavigate={onDashNavigate} />
-        )}
-        {activeTab === "policies" && (
-          <PolicyList key={navKey} results={result.policyResults} hideMicrosoft={hideMicrosoft} onToggleHideMicrosoft={setHideMicrosoft} resolverMaps={context ? { directoryObjects: context.directoryObjects, servicePrincipals: context.servicePrincipals } : undefined} policySignInMatches={context?.policySignInMatches} initialPolicyId={selectedPolicyId} />
-        )}
-        {activeTab === "findings" && (
-          <FindingsList
-            key={navKey}
-            findings={result.findings}
-            title="Findings"
-            tenantDisplayName={tenantName}
-            tenantId={tenantId}
-            policyIds={policyIds}
-            onOpenPolicy={openPolicy}
-            initialSeverity={deepLink?.tab === "findings" ? deepLink.filter : undefined}
-          />
-        )}
-        {activeTab === "templates" && templateResult && (
-          <TemplatesView key={navKey} result={templateResult} customRepoDisplay={customRepoDisplay} onLoadGitHub={handleLoadGitHub} onResetTemplates={handleResetTemplates} categoryFilter={baselineCategory} onCategoryFilterChange={setBaselineCategory} initialStatus={deepLink?.tab === "templates" ? deepLink.filter : undefined} lookups={templateLookups} />
-        )}
-        {activeTab === "baseline" && baselineGapResult && (
-          <BaselineGapView result={baselineGapResult} baselineLabel={baselineCategory === "lewis-barry" ? "Lewis Barry - Baseline" : (customRepoDisplay ?? "built-in template set")} templateResult={templateResult} />
-        )}
-        {activeTab === "cis" && cisResult && (
-          <CISView key={navKey} result={cisResult} initialStatus={deepLink?.tab === "cis" ? deepLink.filter : undefined} />
-        )}
-        {activeTab === "locations" && locationResult && (
-          <LocationsView result={locationResult} />
-        )}
-        {activeTab === "personas" && personaResult && (
-          <PersonaView result={personaResult} />
-        )}
-        {activeTab === "ms-learn" && result && (
-          <ExclusionsView findings={result.exclusionFindings} policyIds={policyIds} onOpenPolicy={openPolicy} />
-        )}
-        {activeTab === "policyPlans" && context && (
-          <PolicyPlansView
-            plans={context.policyPlans}
-            policies={context.policies}
-            context={{ namedLocations: context.namedLocations, servicePrincipals: context.servicePrincipals }}
-            resolverMaps={{ directoryObjects: context.directoryObjects, servicePrincipals: context.servicePrincipals }}
-          />
-        )}
-      </div>
+      </ResultsTabs>
 
       {/* Export bar: sticky from tablet width up, clear of the iPhone home
           indicator. On phones its wrapped rows would cover a quarter of the

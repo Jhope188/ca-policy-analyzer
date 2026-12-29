@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `npm run report:offline -- <export.json>` generates a self-contained, network-free interactive HTML report from an offline export. It uses the browser's analysis pipeline and posture score, defaults to the secure output directory, rejects Git working trees, and requires `--force` to replace a report.
+
 ### Changed
 - Refresh the dashboard and analysis views with clearer score explanations, prioritized actions, and more compact lists, thanks to Lewis Barry.
 - Surface informational custom-control reference inventories for every collected

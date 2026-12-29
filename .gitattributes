@@ -1,0 +1,9 @@
+# The engine export embeds these files and hashes their exact bytes.
+/docs/analyzer-engine-export.md text eol=lf
+/docs/conditional-access-*.md text eol=lf
+/package.json text eol=lf
+/scripts/export-analyzer-engine.ts text eol=lf
+/src/data/*.ts text eol=lf
+/src/data/conditional-access-history.json text eol=lf
+/src/lib/*.ts text eol=lf
+/tsconfig.json text eol=lf

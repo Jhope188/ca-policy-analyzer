@@ -7,6 +7,13 @@ import { THEME_KEY } from "./storage-keys";
 
 type Theme = "system" | "light" | "dark";
 
+function handleStorageError(error: unknown) {
+  if (!(error instanceof DOMException) || !["SecurityError", "QuotaExceededError"].includes(error.name)) {
+    throw error;
+  }
+  console.warn("Theme preferences cannot be saved. Using the current page only.");
+}
+
 // Same key and rule as the pre-paint script in app/layout.tsx.
 
 function applyTheme(theme: Theme) {
@@ -30,9 +37,16 @@ export function ThemeToggle() {
   const [theme, setTheme] = useState<Theme | null>(null);
 
   useEffect(() => {
-    const saved = localStorage.getItem(THEME_KEY);
+    let saved: string | null = null;
+    try {
+      saved = localStorage.getItem(THEME_KEY);
+    } catch (error) {
+      handleStorageError(error);
+    }
+    const initial = saved === "light" || saved === "dark" ? saved : "system";
+    applyTheme(initial);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- storage is client-only; read once after mount
-    setTheme(saved === "light" || saved === "dark" ? saved : "system");
+    setTheme(initial);
   }, []);
 
   useEffect(() => {
@@ -45,8 +59,12 @@ export function ThemeToggle() {
 
   const pick = (next: Theme) => {
     setTheme(next);
-    localStorage.setItem(THEME_KEY, next);
     applyTheme(next);
+    try {
+      localStorage.setItem(THEME_KEY, next);
+    } catch (error) {
+      handleStorageError(error);
+    }
   };
 
   return (
