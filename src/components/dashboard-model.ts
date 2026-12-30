@@ -16,7 +16,7 @@ import type { LicenseSource, TenantLicenses } from "@/lib/graph-client";
 import type { MatchStatus, TemplateAnalysisResult } from "@/lib/template-matcher";
 import type { PersonaCoverageResult } from "@/lib/persona-coverage";
 import type { ZeroTrustScorecard } from "@/lib/zero-trust-scorecard";
-import type { BaselineGapResult } from "@/lib/baseline-gap";
+import { selectBaselineMatches, type BaselineGapResult } from "@/lib/baseline-gap";
 import { PERSONA_META } from "@/lib/personas";
 
 export type DashTab = "policies" | "findings" | "templates" | "baseline" | "cis" | "personas" | "ms-learn";
@@ -326,11 +326,7 @@ export function buildDashboard(input: DashInput) {
   if (B && T) {
     // Same applicable set as analyzeBaselineGaps: license-N/A templates are not
     // matches, so they count on neither side.
-    const applicable = T.matches.filter(
-      (m) =>
-        m.status !== "not-applicable" &&
-        (input.baselineCategory ? m.template.category === input.baselineCategory : m.template.category !== "lewis-barry")
-    );
+    const applicable = selectBaselineMatches(T, input.baselineCategory).filter((m) => m.status !== "not-applicable");
     const matched = applicable.filter((m) => m.status === "present").length;
     if (matched > 0) strong.push(row("Baseline templates matched", `${matched} of ${applicable.length}`, { tab: "baseline" }));
     if (B.missing + B.drift) atRisk.push(row("Baseline gaps", `${B.missing} missing · ${B.drift} drift`, { tab: "baseline" }));

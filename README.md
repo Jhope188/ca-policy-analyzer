@@ -67,7 +67,7 @@ The app runs in your browser and connects directly to Microsoft Graph using dele
 
 ### Offline Mode (No Direct Tenant Access)
 
-You can run analysis fully offline: export your Entra data once with one PowerShell script, move the JSON file to any machine, and import it on the start screen. The script only reads.
+Export your Entra data once with the read-only PowerShell script in step 1. Then choose **one** way to analyze the JSON file: import it into Policy Analyzer or generate a standalone HTML report offline.
 
 #### 1) Export (PowerShell 7 or later)
 
@@ -84,11 +84,33 @@ Download the script from the app (**Or work offline → Show the script**) or us
 
 The export looks up principals referenced by policies and sign-ins instead of downloading the entire inventory. When unregistered apps are found, it also collects tenant-owned principals for same-name comparisons; very large tenant-owned inventories can still take time, and Graph's eventual-consistency index may lag recent changes. Sign-in evidence is collected in bounded batches, one sign-in event type at a time, and stops for each app at the first event type with a sign-in. A failed required principal lookup stops the export rather than reporting an unverified absence.
 
-#### 2) Import
+#### 2) Import into Policy Analyzer
 
 1. Open Policy Analyzer.
 2. On the start screen, under **Or work offline**, choose **Upload export**.
 3. Select `ca-offline-export.json`. The analysis runs in your browser.
+
+#### Offline alternative to step 2: Generate a standalone HTML report
+
+Use the JSON file from step 1 directly. You do not need to open the hosted app or upload the export.
+
+From a clone of this repository, use Node.js 20.9 or later and run `npm ci` with development dependencies once while connected. You can then generate reports with built-in templates offline.
+
+```powershell
+npm run report:offline -- C:\temp\secure-output\ca-offline-export.json
+# or choose the output path and an optional custom template repository
+npm run report:offline -- C:\temp\secure-output\ca-offline-export.json --out C:\temp\secure-output\custom.report.html --templates https://github.com/org/repo
+```
+
+The script writes one self-contained HTML file. It contains the same tabs, policy details, and JSON, Excel, and PowerPoint exports as the browser. Open it in any modern browser. The file makes no network requests; a strict Content Security Policy blocks them.
+
+- The report contains tenant data. Keep both the export and report outside Git working trees. The default is `<export-name>.report.html` in `C:\temp\secure-output` (Windows) or `<tmp>/secure-output` (other platforms).
+- Use `--out` for a different path outside Git working trees. Use `--force` to replace an existing report. It cannot replace the input export or write through a file link.
+- The terminal shows the dashboard posture score and grade. In the Templates tab, switch between the Jon Hope and Lewis Barry baselines to change the comparison and baseline gaps without changing that score.
+- Results are computed when the report is generated. Time-based checks reflect that moment.
+- Custom templates come only from `--templates` (with optional `--templates-fallback <url>`). They require GitHub access during generation. Custom reports stay on that baseline and cannot load a repository later.
+- If the browser blocks storage, theme changes last only until the report closes or reloads.
+- The PowerPoint export from the report has no cover logo.
 
 #### Regression fixture (PowerShell export shape)
 

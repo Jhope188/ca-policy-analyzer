@@ -34,6 +34,7 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { selectBaselineMatches } from "@/lib/baseline-gap";
 import type { PlanVisualizerContext } from "@/lib/policy-plan-visualizer";
 import type { GuidResolverMaps } from "@/lib/role-names";
 import { TemplateConfig, type DeployState } from "./template-config";
@@ -453,20 +454,10 @@ export function TemplatesView({
     setLoadError(null);
   };
 
-  const filteredMatches = result.matches
-    .filter((m) => statusFilter === "all" || m.status === statusFilter)
-    .filter((m) =>
-      categoryFilter === null
-        ? m.template.category !== "lewis-barry"
-        : m.template.category === categoryFilter
-    );
+  const baselineMatches = selectBaselineMatches(result, categoryFilter);
+  const filteredMatches = baselineMatches.filter((m) => statusFilter === "all" || m.status === statusFilter);
 
   // Compute display metrics for the active baseline (ignoring status filter)
-  const baselineMatches = result.matches.filter((m) =>
-    categoryFilter === null
-      ? m.template.category !== "lewis-barry"
-      : m.template.category === categoryFilter
-  );
   const displayNA = baselineMatches.filter((m) => m.status === "not-applicable").length;
   const displayApplicable = baselineMatches.filter((m) => m.status !== "not-applicable");
   const displayTotal = baselineMatches.length;
@@ -504,7 +495,7 @@ export function TemplatesView({
   );
 
   const handleExportAll = () => {
-    const missingTemplates = result.matches
+    const missingTemplates = baselineMatches
       .filter((m) => m.status === "missing")
       .map((m) => m.template.deploymentJson);
     downloadText(`missing-policy-templates-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(missingTemplates, null, 2));
@@ -542,16 +533,16 @@ export function TemplatesView({
             <button
               type="button"
               onClick={handleExportAll}
-              disabled={result.missingCount === 0}
+              disabled={displayMissing === 0}
               className={cn(
                 "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs transition-colors",
-                result.missingCount > 0
+                displayMissing > 0
                   ? "border border-gray-700 text-gray-300 hover:bg-gray-800"
                   : "text-gray-500 cursor-not-allowed"
               )}
             >
               <Download className="h-3.5 w-3.5" />
-              Export missing ({result.missingCount})
+              Export missing ({displayMissing})
             </button>
           </>
         }
@@ -565,10 +556,10 @@ export function TemplatesView({
           onChange={setStatusFilter}
           options={[
             ["all", "All"],
-            ["missing", `Missing (${result.missingCount})`],
-            ["partial", `Partial (${result.partialCount})`],
-            ["present", `Present (${result.presentCount})`],
-            ["not-applicable", `Not licensed (${result.notApplicableCount})`],
+            ["missing", `Missing (${displayMissing})`],
+            ["partial", `Partial (${displayPartial})`],
+            ["present", `Present (${displayPresent})`],
+            ["not-applicable", `Not licensed (${displayNA})`],
           ]}
         />
       </div>
@@ -586,28 +577,44 @@ export function TemplatesView({
                 >
                   {customRepoDisplay}
                 </a>
-                <button
-                  onClick={handleReset}
-                  className="ml-2 rounded-md border border-gray-700 px-2 py-0.5 text-xs text-gray-400 hover:text-white hover:bg-gray-800 transition-colors"
-                >
-                  Use default templates
-                </button>
+                {onResetTemplates && (
+                  <button
+                    onClick={handleReset}
+                    className="ml-2 rounded-md border border-gray-700 px-2 py-0.5 text-xs text-gray-400 hover:text-white hover:bg-gray-800 transition-colors"
+                  >
+                    Use default templates
+                  </button>
+                )}
               </>
             ) : (
               <>
                 Templates from{" "}
                 <a
-                  href="https://github.com/Jhope188/ConditionalAccessPolicies"
+                  href={categoryFilter === "lewis-barry" ? "https://conditionalaccess.uk/blog/some-policies-i-use-in-conditional-access/" : "https://github.com/Jhope188/ConditionalAccessPolicies"}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex min-h-11 items-center text-blue-400 underline hover:text-blue-300"
                 >
-                  Jhope188/ConditionalAccessPolicies
+                  {categoryFilter === "lewis-barry" ? "Lewis Barry" : "Jhope188/ConditionalAccessPolicies"}
                 </a>
               </>
             )}
           </div>
         </div>
+        {/* Built-in baselines (dropdown select) */}
+        {!customRepoDisplay && (
+          <label className="flex flex-wrap items-center gap-2 text-sm text-muted">
+            Built-in baseline
+            <select
+              value={categoryFilter === "lewis-barry" ? "lewis-barry" : ""}
+              onChange={(e) => setCategoryFilter(e.target.value === "lewis-barry" ? "lewis-barry" : null)}
+              className="rounded-md border border-line bg-panel px-2.5 py-1.5 text-sm text-ink focus:ring-1 focus:ring-acc"
+            >
+              <option value="">Jon Hope - Baseline</option>
+              <option value="lewis-barry">Lewis Barry - Baseline</option>
+            </select>
+          </label>
+        )}
         {/* GitHub URL Input */}
         {showGitHubInput && (
           <div className="space-y-3">
@@ -660,44 +667,6 @@ export function TemplatesView({
               </p>
             </div>
 
-            {/* Built-in baselines (dropdown select) */}
-            <div className="space-y-2">
-              <p className="text-xs font-medium text-gray-400">
-                Built-in baselines
-              </p>
-              <select
-                value={categoryFilter === "lewis-barry" ? "lewis-barry" : ""}
-                onChange={(e) =>
-                  setCategoryFilter(
-                    e.target.value === "lewis-barry" ? "lewis-barry" : null
-                  )
-                }
-                className="rounded-md border border-gray-700 bg-gray-800 px-2.5 py-1.5 text-xs text-gray-200 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-              >
-                <option value="">Jon Hope - Baseline</option>
-                <option value="lewis-barry">Lewis Barry - Baseline</option>
-              </select>
-              {categoryFilter === "lewis-barry" && (
-                <p className="text-[11px] text-gray-500">
-                  Showing Lewis Barry&apos;s baseline only.{" "}
-                  <a
-                    href="https://conditionalaccess.uk/blog/some-policies-i-use-in-conditional-access/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-11 items-center text-blue-400 underline hover:text-blue-300"
-                  >
-                    conditionalaccess.uk
-                  </a>
-                  {" "}
-                  <button
-                    onClick={() => setCategoryFilter(null)}
-                    className="text-gray-400 hover:text-gray-300 underline"
-                  >
-                    Clear
-                  </button>
-                </p>
-              )}
-            </div>
             <div className="flex gap-2">
               <input
                 type="text"

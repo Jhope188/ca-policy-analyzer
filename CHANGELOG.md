@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Sign-in requests `RoleEligibilitySchedule.Read.Directory` to read PIM-eligible role assignments. Tenants see a new consent prompt, and self-hosted app registrations must add the permission.
 - The offline export script collects admin role definitions and assignments. Re-run the export to evaluate the admin role controls.
+- `npm run report:offline -- <export.json>` generates a self-contained, network-free interactive HTML report from an offline export. It uses the browser's analysis pipeline and posture score, defaults to the secure output directory, rejects Git working trees, and requires `--force` to replace a report.
 
 ### Changed
 - **Engine 2.4.0 / MCP 1.4.0:** align the CIS checks with CIS Microsoft 365 Foundations Benchmark **v8.0.0** (19 controls). Adds 5.2.2.2 (phishing-resistant MFA for all users) and 5.2.2.18 (guest reauthentication); removes the separate admin MFA control; 5.2.2.5 is now Level 1.

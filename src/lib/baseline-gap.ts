@@ -123,6 +123,15 @@ function shortDiff(differences: string[]): string[] {
 
 // ─── Analyzer ────────────────────────────────────────────────────────────────
 
+export function selectBaselineMatches(result: TemplateAnalysisResult, category?: string | null) {
+  // Filter to the selected baseline category. When no baseline is selected
+  // (Jon Hope default) exclude lewis-barry; when lewis-barry is selected
+  // show only lewis-barry templates.
+  return result.matches.filter(({ template }) =>
+    category ? template.category === category : template.category !== "lewis-barry"
+  );
+}
+
 export function analyzeBaselineGaps(
   context: TenantContext,
   templateResult: TemplateAnalysisResult,
@@ -136,16 +145,9 @@ export function analyzeBaselineGaps(
   // Track which tenant policies are accounted for by at least one template
   const accountedFor = new Set<string>();
 
-  for (const match of templateResult.matches) {
+  const baselineMatches = selectBaselineMatches(templateResult, baselineCategory);
+  for (const match of baselineMatches) {
     if (match.status === "not-applicable") continue;
-    // Filter to the selected baseline category. When no baseline is selected
-    // (Jon Hope default) exclude lewis-barry; when lewis-barry is selected
-    // show only lewis-barry templates.
-    if (baselineCategory) {
-      if (match.template.category !== baselineCategory) continue;
-    } else {
-      if (match.template.category === "lewis-barry") continue;
-    }
 
     const tplPersona = detectPersona(match.template.displayName);
 
@@ -267,11 +269,7 @@ export function analyzeBaselineGaps(
 
   // Coverage = (present + 0.5 × partial) / applicable_templates
   // Filter to the selected baseline category (same logic as the loop above).
-  const applicable = templateResult.matches.filter((m) => {
-    if (m.status === "not-applicable") return false;
-    if (baselineCategory) return m.template.category === baselineCategory;
-    return m.template.category !== "lewis-barry";
-  });
+  const applicable = baselineMatches.filter((m) => m.status !== "not-applicable");
   const present = applicable.filter((m) => m.status === "present").length;
   const partial = applicable.filter((m) => m.status === "partial").length;
   const coverageScore =
@@ -280,7 +278,7 @@ export function analyzeBaselineGaps(
       : Math.round(((present + 0.5 * partial) / applicable.length) * 100);
 
   return {
-    baselineTemplateCount: templateResult.totalTemplates,
+    baselineTemplateCount: baselineMatches.length,
     tenantPolicyCount: context.policies.length,
     entries,
     buckets,
