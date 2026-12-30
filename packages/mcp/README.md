@@ -3,7 +3,7 @@
 Local stdio MCP for Conditional Access troubleshooting and policy drafts using
 the actual Policy Analyzer engine. Requires Node.js 22+.
 
-The MCP 1.4.0 candidate bundles engine 2.4.0, which aligns the CIS checks with
+MCP 1.4.0 bundles engine 2.4.0, which aligns the CIS checks with
 CIS Microsoft 365 Foundations Benchmark 8.0.0. CIS scores can drop because only
 enabled policies pass. Admin role controls need the role data collected by the
 current offline export script; older exports report them as manual or failed.
