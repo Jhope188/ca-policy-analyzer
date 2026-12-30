@@ -16,8 +16,9 @@ const checks: Array<[string, () => void]> = [
     "both sign-in paths request settings access without requiring AuditLog",
     () => {
       const scopes = scopesFor(false);
-      assert.equal(scopes.length, 4);
+      assert.equal(scopes.length, 5);
       assert.ok(!scopes.includes(graphScopes.auditLogRead));
+      assert.ok(scopes.includes(graphScopes.roleEligibilityRead));
       assert.ok(scopes.includes(graphScopes.policyRead));
       assert.ok(scopes.includes(graphScopes.policySettingsRead));
       assert.deepEqual(loginRequest.scopes, scopes);
@@ -27,7 +28,7 @@ const checks: Array<[string, () => void]> = [
     "scan on adds AuditLog.Read.All and nothing else",
     () => {
       const scopes = scopesFor(true);
-      assert.equal(scopes.length, 5);
+      assert.equal(scopes.length, 6);
       assert.ok(scopes.includes(graphScopes.auditLogRead));
       assert.deepEqual(scopes.slice(0, -1), scopesFor(false));
     },

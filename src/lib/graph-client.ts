@@ -55,6 +55,8 @@ export interface ConditionalAccessPolicy {
     servicePrincipalRiskLevels?: string[];
     devices?: {
       deviceFilter?: { mode: string; rule: string };
+      includeDevices?: string[];
+      excludeDevices?: string[];
     };
     clientApplications?: {
       includeServicePrincipals: string[];
@@ -357,7 +359,88 @@ export interface TermsOfUseAgreement {
   isPerDeviceAcceptanceRequired?: boolean;
 }
 
+export interface AdminRoleAssignment {
+  roleDefinitionId: string;
+  roleName: string;
+  isBuiltIn: boolean;
+  principalId: string;
+  /** "user", "group" or "servicePrincipal" when known */
+  principalType?: string;
+  directoryScopeId: string;
+}
+
+export interface AdminRoles {
+  /** Active plus (when readable) PIM-eligible directory role assignments */
+  assignments: AdminRoleAssignment[];
+  eligibleCollected: boolean;
+}
+
+/**
+ * Combines the raw roleDefinitions, roleAssignments and roleEligibilitySchedules
+ * collections. Pass `eligible` as undefined when it could not be read, and []
+ * when the tenant has no PIM eligibility.
+ */
+export function buildAdminRoles(
+  definitions: unknown[] | undefined,
+  active: unknown[] | undefined,
+  eligible: unknown[] | undefined
+): AdminRoles | undefined {
+  if (!definitions?.length || !active) return undefined;
+  type Raw = Record<string, unknown>;
+  const roles = new Map((definitions as Raw[]).map((d) => [String(d.id), d]));
+  const assignments = ([...active, ...(eligible ?? [])] as Raw[]).map((a) => {
+    const role = roles.get(String(a.roleDefinitionId));
+    const principal = a.principal as Raw | undefined;
+    const type = principal?.["@odata.type"];
+    return {
+      roleDefinitionId: String(a.roleDefinitionId),
+      roleName: String(role?.displayName ?? a.roleDefinitionId),
+      isBuiltIn: role?.isBuiltIn !== false,
+      principalId: String(a.principalId),
+      principalType: typeof type === "string" ? type.replace("#microsoft.graph.", "") : undefined,
+      directoryScopeId: String(a.directoryScopeId ?? "/"),
+    };
+  });
+  return { assignments, eligibleCollected: eligible !== undefined };
+}
+
+async function fetchCollection(client: Client, path: string): Promise<unknown[]> {
+  const items: unknown[] = [];
+  let next: string | undefined = path;
+  while (next) {
+    const response: { value?: unknown[]; "@odata.nextLink"?: string } = await client.api(next).get();
+    items.push(...(response.value ?? []));
+    next = response["@odata.nextLink"];
+  }
+  return items;
+}
+
+async function fetchAdminRoles(client: Client): Promise<AdminRoles | undefined> {
+  const base = "/roleManagement/directory";
+  let definitions: unknown[];
+  let active: unknown[];
+  try {
+    definitions = await fetchCollection(client, `${base}/roleDefinitions`);
+    active = await fetchCollection(client, `${base}/roleAssignments?$expand=principal`);
+  } catch (error) {
+    console.warn("Admin role assignments could not be read; admin CIS checks need manual review.", error);
+    return undefined;
+  }
+  let eligible: unknown[] | undefined;
+  try {
+    eligible = await fetchCollection(client, `${base}/roleEligibilitySchedules?$expand=principal`);
+  } catch (error) {
+    const { code, message } = error as { code?: string; message?: string };
+    // Tenants without PIM licensing have no eligible assignments to miss.
+    if (`${code} ${message}`.includes("AadPremiumLicenseRequired")) eligible = [];
+    else console.warn("PIM-eligible role assignments could not be read.", error);
+  }
+  return buildAdminRoles(definitions, active, eligible);
+}
+
 export interface TenantContext {
+  /** Active and eligible admin role assignments; undefined when not collected */
+  adminRoles?: AdminRoles;
   /** Entra ID tenant display name (from /organization) */
   tenantDisplayName: string;
   /** Entra ID tenant ID */
@@ -626,40 +709,45 @@ export interface EamTenantState {
  * Administrator) beyond the scope, so this can fail even with the right
  * consent - callers must treat a failure as "unknown", not "none".
  */
+export function parseEamTenantState(response: unknown): EamTenantState {
+  const configs: Array<Record<string, unknown>> =
+    (response as { authenticationMethodConfigurations?: Array<Record<string, unknown>> } | undefined)
+      ?.authenticationMethodConfigurations ?? [];
+
+  const providers: ExternalAuthMethodConfig[] = configs
+    .filter(
+      (c) =>
+        c["@odata.type"] === "#microsoft.graph.externalAuthenticationMethodConfiguration"
+    )
+    .map((c) => {
+      const includeTargets = (c.includeTargets as Array<Record<string, unknown>>) ?? [];
+      const targetsAllUsers = includeTargets.some(
+        (t) => t.id === "all_users" || t.targetType === "group" && t.id === "all_users"
+      );
+      const includeGroupIds = includeTargets
+        .filter((t) => t.id !== "all_users")
+        .map((t) => String(t.id))
+        .filter(Boolean);
+      return {
+        id: String(c.id ?? ""),
+        appDisplayName: (c.appDisplayName as string) || undefined,
+        state: c.state === "enabled" ? "enabled" : "disabled",
+        targetsAllUsers,
+        includeGroupIds,
+      };
+    });
+
+  const anyEnabled = providers.some((p) => p.state === "enabled");
+  return { state: anyEnabled ? "enabled" : "none", providers };
+}
+
 export async function fetchEamTenantState(client: Client): Promise<EamTenantState> {
   try {
     const response = await client
       .api("/policies/authenticationMethodsPolicy")
       .version("v1.0")
       .get();
-    const configs: Array<Record<string, unknown>> =
-      response?.authenticationMethodConfigurations ?? [];
-
-    const providers: ExternalAuthMethodConfig[] = configs
-      .filter(
-        (c) =>
-          c["@odata.type"] === "#microsoft.graph.externalAuthenticationMethodConfiguration"
-      )
-      .map((c) => {
-        const includeTargets = (c.includeTargets as Array<Record<string, unknown>>) ?? [];
-        const targetsAllUsers = includeTargets.some(
-          (t) => t.id === "all_users" || t.targetType === "group" && t.id === "all_users"
-        );
-        const includeGroupIds = includeTargets
-          .filter((t) => t.id !== "all_users")
-          .map((t) => String(t.id))
-          .filter(Boolean);
-        return {
-          id: String(c.id ?? ""),
-          appDisplayName: (c.appDisplayName as string) || undefined,
-          state: c.state === "enabled" ? "enabled" : "disabled",
-          targetsAllUsers,
-          includeGroupIds,
-        };
-      });
-
-    const anyEnabled = providers.some((p) => p.state === "enabled");
-    return { state: anyEnabled ? "enabled" : "none", providers };
+    return parseEamTenantState(response);
   } catch (error) {
     console.warn("[fetchEamTenantState] could not read authenticationMethodsPolicy:", error);
     return { state: "unknown", providers: [] };
@@ -670,6 +758,14 @@ export async function fetchEamTenantState(client: Client): Promise<EamTenantStat
 
 /** All-zero GUID means "unknown app" in the sign-in logs. */
 const NULL_GUID = "00000000-0000-0000-0000-000000000000";
+
+/**
+ * The sign-in summary can report a resource URI as the appId. Such a row is not
+ * an app that could have a service principal.
+ */
+export function isAppIdGuid(appId: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(appId);
+}
 
 /** signInEventsAppSummary tops out at 1000 rows and covers a fixed 30 days. */
 const APP_SUMMARY_MAX_ROWS = 1000;
@@ -1058,6 +1154,7 @@ export async function fetchUnregisteredSignInApps(
       (row) =>
         row.appId &&
         row.appId !== NULL_GUID &&
+        isAppIdGuid(row.appId) &&
         !servicePrincipals.has(row.appId.toLowerCase())
     )
     .sort((a, b) => (b.signInCount ?? 0) - (a.signInCount ?? 0));
@@ -1278,6 +1375,78 @@ function describeFailureReason(
 }
 
 /**
+ * Attributes sign-in rows to the policies they evaluated. Shared by the live
+ * scan and by offline imports, which replay the rows the export script kept.
+ */
+export function createPolicySignInAccumulator(policies: ConditionalAccessPolicy[]) {
+  const knownPolicyIds = new Set(policies.map((p) => p.id));
+  const byPolicy = new Map<string, PolicySignInMatches>();
+  const baselineAudienceEvidence = new Map<string, string>();
+
+  /** Returns false when the row carries no Conditional Access data. */
+  const add = (row: Record<string, unknown>): boolean => {
+    const applied = normalizeAppliedPolicies(row.appliedConditionalAccessPolicies);
+    if (!applied) return false;
+
+    const isBaselineAudience =
+      typeof row.resourceDisplayName === "string" &&
+      row.resourceDisplayName.trim().toLowerCase() ===
+        WINDOWS_AZURE_AD_RESOURCE_DISPLAY_NAME;
+
+    for (const ap of applied) {
+      if (!ap.id || !knownPolicyIds.has(ap.id)) continue;
+
+      // Evidence collection: regardless of match status, if this policy was
+      // actually evaluated (not notApplied/notEnabled) against a sign-in
+      // whose resource was Windows Azure AD Graph, that's proof the tenant
+      // is already routing baseline-scope requests through this policy -
+      // even if advancedSettings.baselineScopes still reads null/unset.
+      if (isBaselineAudience && policyWasEvaluated(ap.result)) {
+        const existing = baselineAudienceEvidence.get(ap.id);
+        const createdDateTime = row.createdDateTime as string;
+        if (!existing || createdDateTime > existing) {
+          baselineAudienceEvidence.set(ap.id, createdDateTime);
+        }
+      }
+
+      const status: "blocked" | "wouldBlock" | null =
+        ap.result === "failure"
+          ? "blocked"
+          : ap.result === "reportOnlyFailure"
+          ? "wouldBlock"
+          : null;
+      if (!status) continue;
+
+      let entry = byPolicy.get(ap.id);
+      if (!entry) {
+        entry = { matches: [], truncated: false };
+        byPolicy.set(ap.id, entry);
+      }
+      if (entry.matches.length >= POLICY_SIGNIN_MATCHES_PER_POLICY_CAP) {
+        entry.truncated = true;
+        continue;
+      }
+
+      const { reason, detail } = describeFailureReason(ap);
+      entry.matches.push({
+        id: `${row.id}-${ap.id}`,
+        createdDateTime: row.createdDateTime as string,
+        userPrincipalName: (row.userPrincipalName as string) || undefined,
+        ipAddress: (row.ipAddress as string) || undefined,
+        location: formatSignInLocation(row.location),
+        clientAppUsed: (row.clientAppUsed as string) || undefined,
+        status,
+        failureReason: reason,
+        failureDetail: detail,
+      });
+    }
+    return true;
+  };
+
+  return { byPolicy, baselineAudienceEvidence, add };
+}
+
+/**
  * Scans recent sign-ins and attributes each to the Conditional Access
  * policies it matched, keeping only the ones a policy blocked (enabled) or
  * would have blocked (report-only). Requires `AuditLog.Read.All`.
@@ -1302,9 +1471,7 @@ export async function fetchPolicySignInMatches(
   const recentWindowStart = new Date(scanStart - 7 * 24 * 60 * 60 * 1000)
     .toISOString().replace(/\.\d{3}Z$/, ".000Z");
 
-  const knownPolicyIds = new Set(policies.map((p) => p.id));
-  const byPolicy = new Map<string, PolicySignInMatches>();
-  const baselineAudienceEvidence = new Map<string, string>();
+  const { byPolicy, baselineAudienceEvidence, add } = createPolicySignInAccumulator(policies);
   const appEvidence = new Map<string, SignInAppEvidence>();
   let scanTruncated = false;
   let scanError: string | undefined;
@@ -1372,66 +1539,7 @@ export async function fetchPolicySignInMatches(
           previous.displayName = evidence.displayName;
         }
       }
-      const applied = normalizeAppliedPolicies(
-        row.appliedConditionalAccessPolicies
-      );
-      if (!applied) {
-        rowsMissingCaData++;
-        continue;
-      }
-
-      const isBaselineAudience =
-        typeof row.resourceDisplayName === "string" &&
-        row.resourceDisplayName.trim().toLowerCase() ===
-          WINDOWS_AZURE_AD_RESOURCE_DISPLAY_NAME;
-
-      for (const ap of applied) {
-        if (!ap.id || !knownPolicyIds.has(ap.id)) continue;
-
-        // Evidence collection: regardless of match status, if this policy was
-        // actually evaluated (not notApplied/notEnabled) against a sign-in
-        // whose resource was Windows Azure AD Graph, that's proof the tenant
-        // is already routing baseline-scope requests through this policy -
-        // even if advancedSettings.baselineScopes still reads null/unset.
-        if (isBaselineAudience && policyWasEvaluated(ap.result)) {
-          const existing = baselineAudienceEvidence.get(ap.id);
-          const createdDateTime = row.createdDateTime as string;
-          if (!existing || createdDateTime > existing) {
-            baselineAudienceEvidence.set(ap.id, createdDateTime);
-          }
-        }
-
-        const status: "blocked" | "wouldBlock" | null =
-          ap.result === "failure"
-            ? "blocked"
-            : ap.result === "reportOnlyFailure"
-            ? "wouldBlock"
-            : null;
-        if (!status) continue;
-
-        let entry = byPolicy.get(ap.id);
-        if (!entry) {
-          entry = { matches: [], truncated: false };
-          byPolicy.set(ap.id, entry);
-        }
-        if (entry.matches.length >= POLICY_SIGNIN_MATCHES_PER_POLICY_CAP) {
-          entry.truncated = true;
-          continue;
-        }
-
-        const { reason, detail } = describeFailureReason(ap);
-        entry.matches.push({
-          id: `${row.id}-${ap.id}`,
-          createdDateTime: row.createdDateTime as string,
-          userPrincipalName: (row.userPrincipalName as string) || undefined,
-          ipAddress: (row.ipAddress as string) || undefined,
-          location: formatSignInLocation(row.location),
-          clientAppUsed: (row.clientAppUsed as string) || undefined,
-          status,
-          failureReason: reason,
-          failureDetail: detail,
-        });
-      }
+      if (!add(row)) rowsMissingCaData++;
     }
 
     nextLink = response?.["@odata.nextLink"];
@@ -1817,6 +1925,9 @@ export async function loadTenantContext(
     // Permission may not be granted - degrade gracefully
   }
 
+  onProgress?.(RUN_STEPS.adminRoles);
+  const adminRoles = await fetchAdminRoles(client);
+
   onProgress?.(RUN_STEPS.caSettings);
   let conditionalAccessSettings: ConditionalAccessSettings | null = null;
   try {
@@ -1917,5 +2028,5 @@ export async function loadTenantContext(
     if (domain) tenantDisplayName = domain;
   }
 
-  return { tenantDisplayName, tenantId, policies, namedLocations, servicePrincipals, directoryObjects, licenses, licenseSource, authStrengthPolicies, eamState, unregisteredSignInApps, policySignInMatches, conditionalAccessSettings, policyPlans };
+  return { tenantDisplayName, tenantId, policies, namedLocations, servicePrincipals, directoryObjects, licenses, licenseSource, authStrengthPolicies, eamState, unregisteredSignInApps, policySignInMatches, conditionalAccessSettings, policyPlans, adminRoles };
 }

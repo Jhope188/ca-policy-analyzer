@@ -40,18 +40,19 @@ const strengthPolicy = {
     termsOfUse: [], authenticationStrength: { id: "custom-strength", displayName: "Phishing-resistant" } },
 };
 const strengthControl = CIS_CONTROLS.find((control) => control.id === "5.2.2.5")!;
-for (const [methods, expected] of [
-  [["fido2", "windowsHelloForBusiness", "temporaryAccessPassMultiUse"], true],
-  [["fido2", "microsoftAuthenticatorPush", "softwareOath"], false],
-  [["temporaryAccessPassOneTime"], false],
-  [["fido2"], true],
-] as [string[], boolean][]) {
+const holder = (roleDefinitionId: string) => ({ roleDefinitionId, roleName: roleDefinitionId, isBuiltIn: true,
+  directoryScopeId: "/", principalId: "user", principalType: "user" as const });
+const adminContext: typeof context = { ...context, adminRoles: { eligibleCollected: true, assignments: [holder("admin-role")] } };
+for (const [methods, phishingResistant, cisStatus] of [
+  [["fido2", "windowsHelloForBusiness", "temporaryAccessPassMultiUse"], true, "fail"],
+  [["fido2", "microsoftAuthenticatorPush", "softwareOath"], false, "fail"],
+  [["temporaryAccessPassOneTime"], false, "fail"],
+  [["fido2"], true, "pass"],
+] as [string[], boolean, CISStatus][]) {
   const policy = { ...strengthPolicy, grantControls: { ...strengthPolicy.grantControls,
     authenticationStrength: { ...strengthPolicy.grantControls.authenticationStrength, allowedCombinations: methods } } };
-  assert.equal(policyUsesPhishingResistant(policy, context), expected);
-  const cis = strengthControl.check([policy], context);
-  assert.equal(cis.status, expected ? "pass" : "fail");
-  if (methods.includes("temporaryAccessPassMultiUse")) assert.match(cis.detail, /TAP allowed for recovery/);
+  assert.equal(policyUsesPhishingResistant(policy, context), phishingResistant);
+  assert.equal(strengthControl.check([policy], adminContext).status, cisStatus);
 }
 const builtIn = { ...strengthPolicy, grantControls: { ...strengthPolicy.grantControls,
   authenticationStrength: { id: "00000000-0000-0000-0000-000000000004", displayName: "Phishing-resistant MFA" } } };
@@ -59,17 +60,30 @@ assert.equal(policyUsesPhishingResistant(builtIn, context), true);
 assert.equal(assessPhishingResistantStrength(builtIn, context).tapAllowed, false);
 assert.equal(policyUsesPhishingResistant({ ...builtIn, grantControls: { ...builtIn.grantControls,
   operator: "OR", builtInControls: ["compliantDevice"] } }, context), false);
-const riskPolicy = { ...builtIn, displayName: "Risk strength", conditions: {
-  ...builtIn.conditions, signInRiskLevels: ["high"],
-} };
-const registrationPolicy = { ...builtIn, displayName: "Registration strength", conditions: {
-  ...builtIn.conditions, applications: { ...builtIn.conditions.applications,
-    includeUserActions: ["urn:user:registersecurityinfo"] },
-} };
-assert.match(CIS_CONTROLS.find((control) => control.id === "5.2.2.8")!.check([riskPolicy], context).detail,
-  /Risk strength \(authentication strength\)/);
-assert.match(CIS_CONTROLS.find((control) => control.id === "5.2.2.10")!.check([registrationPolicy], context).detail,
-  /Registration strength \(authentication strength\)/);
+const status = (id: string, policy: typeof builtIn, ctx = adminContext) =>
+  CIS_CONTROLS.find((control) => control.id === id)!.check([policy], ctx).status;
+
+// Admin controls must reach every active and eligible role; unreadable data is never a pass.
+const rolesOnly = { ...builtIn, conditions: { ...builtIn.conditions,
+  users: { ...builtIn.conditions.users, includeUsers: [] } } };
+const withRoles = (adminRoles: typeof context.adminRoles) => ({ ...adminContext, adminRoles });
+assert.equal(status("5.2.2.5", rolesOnly), "pass");
+assert.equal(status("5.2.2.5", rolesOnly,
+  withRoles({ eligibleCollected: true, assignments: [holder("admin-role"), holder("other-role")] })), "fail");
+assert.equal(status("5.2.2.5", rolesOnly,
+  withRoles({ eligibleCollected: false, assignments: [holder("admin-role")] })), "manual");
+assert.equal(status("5.2.2.5", rolesOnly, withRoles(undefined)), "manual");
+
+// Only an enforced policy with no resource exclusions counts.
+assert.equal(status("5.2.2.2", builtIn), "pass");
+assert.equal(status("5.2.2.2", { ...builtIn, state: "enabledForReportingButNotEnforced" }), "fail");
+assert.equal(status("5.2.2.2", { ...builtIn, conditions: { ...builtIn.conditions,
+  applications: { ...builtIn.conditions.applications, excludeApplications: ["app-id"] } } }), "fail");
+
+const guestReauth = (value: number) => ({ ...builtIn, sessionControls: { signInFrequency: {
+  isEnabled: true, value, type: "hours", frequencyInterval: "timeBased" } } });
+assert.equal(status("5.2.2.18", guestReauth(24)), "pass");
+assert.equal(status("5.2.2.18", guestReauth(48)), "fail");
 const trustedLocation = {
   id: "trusted-ip", displayName: "Corporate IPs", "@odata.type": "#microsoft.graph.ipNamedLocation",
   isTrusted: true, ipRanges: [{ cidrAddress: "192.0.2.0/24" }],

@@ -424,10 +424,12 @@ export function CISView({ result, initialStatus = "all" }: CISViewProps) {
   const [levelFilter, setLevelFilter] = useState<CISLevel | "all">("all");
 
   // Sort controls by their CIS id numerically (so 5.2.2.2 < 5.2.2.10) and keep
-  // supplementary controls (5.3.x / 5.4.x ids) grouped after the §5.2.2 set.
+  // supplementary controls (SUP-n ids) grouped after the official set.
   const compareCisId = (a: string, b: string) => {
-    const pa = a.split(".").map((n) => parseInt(n, 10));
-    const pb = b.split(".").map((n) => parseInt(n, 10));
+    const supplementary = Number(a.startsWith("SUP")) - Number(b.startsWith("SUP"));
+    if (supplementary) return supplementary;
+    const pa = a.replace("SUP-", "").split(".").map((n) => parseInt(n, 10));
+    const pb = b.replace("SUP-", "").split(".").map((n) => parseInt(n, 10));
     for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
       const x = pa[i] ?? 0;
       const y = pb[i] ?? 0;
@@ -448,7 +450,7 @@ export function CISView({ result, initialStatus = "all" }: CISViewProps) {
   // Group by section (order follows the sorted control order)
   const sections = [...new Set(sortedControls.map((c) => c.control.section))];
 
-  // L1/L2 breakdown reflects only the official CIS v7 §5.2.2 + §1.3.2 scope,
+  // L1/L2 breakdown reflects only the official CIS v8 §5.2.2 + §1.3.2 scope,
   // excluding supplementary CA hardening controls.
   const officialControls = sortedControls.filter((c) => !c.control.supplementary);
   const l1Controls = officialControls.filter((c) => c.control.level === "L1" && c.result.status !== "not-applicable");
@@ -486,7 +488,7 @@ export function CISView({ result, initialStatus = "all" }: CISViewProps) {
         title="CIS alignment"
         sub={
           <>
-            <p>CIS Microsoft 365 Foundations Benchmark v{result.benchmarkVersion ?? "7.0.0"}</p>
+            <p>CIS Microsoft 365 Foundations Benchmark v{result.benchmarkVersion ?? "8.0.0"}</p>
             {result.notApplicableCount > 0 && (
               <p>
                 {result.notApplicableCount} control{result.notApplicableCount > 1 ? "s" : ""} not licensed

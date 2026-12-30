@@ -1,6 +1,6 @@
 {
   "name": "ca-policy-analyzer",
-  "version": "2.3.2",
+  "version": "2.4.1",
   "private": true,
   "workspaces": [
     "packages/mcp"
@@ -12,9 +12,10 @@
     "check:mcp": "npm run build:mcp && npx tsx scripts/check-mcp.ts",
     "start": "next start",
     "lint": "eslint",
+    "report:offline": "tsx scripts/offline-report.ts",
     "export:engine": "npx tsx scripts/export-analyzer-engine.ts",
     "check:engine-export": "npx tsx scripts/export-analyzer-engine.ts --check",
-    "check": "npx tsx scripts/check-policy-app-impact.ts && npx tsx scripts/check-findings-render.tsx && npx tsx scripts/check-links.ts && npx tsx scripts/check-auth-url.ts && npx tsx scripts/check-run-steps.ts && npx tsx scripts/check-run-progress.tsx && npx tsx scripts/check-policy-plan-migration-recommender.ts && npx tsx scripts/check-analysis-export.ts && npx tsx scripts/check-agent-breakglass.ts && npx tsx scripts/check-dashboard-model.ts && npx tsx scripts/check-cis-counts.tsx && npx tsx scripts/check-ps-highlight.ts && npx tsx scripts/check-risk-templates.ts && npx tsx scripts/check-github-template-pruning.ts"
+    "check": "npx tsx scripts/check-policy-app-impact.ts && npx tsx scripts/check-findings-render.tsx && npx tsx scripts/check-links.ts && npx tsx scripts/check-auth-url.ts && npx tsx scripts/check-run-steps.ts && npx tsx scripts/check-run-progress.tsx && npx tsx scripts/check-policy-plan-migration-recommender.ts && npx tsx scripts/check-analysis-export.ts && npx tsx scripts/check-agent-breakglass.ts && npx tsx scripts/check-dashboard-model.ts && npx tsx scripts/check-cis-counts.tsx && npx tsx scripts/check-ps-highlight.ts && npx tsx scripts/check-risk-templates.ts && npx tsx scripts/check-github-template-pruning.ts && tsx scripts/check-offline-report.ts"
   },
   "dependencies": {
     "@azure/msal-browser": "^5.3.0",
@@ -39,6 +40,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.3.4",
     "tailwindcss": "^4",
+    "tsx": "4.23.16",
     "typescript": "^5"
   }
 }

@@ -6,7 +6,7 @@
   <img alt="Policy Analyzer" src="docs/screenshots/policy-analyzer-light-mode.png">
 </picture>
 
-Analyze Microsoft Entra Conditional Access policies for configuration risks, FOCI token sharing, known bypasses, CIS v7.0 alignment, and Microsoft Learn exclusion guidance. The app runs in your browser without an installation.
+Analyze Microsoft Entra Conditional Access policies for configuration risks, FOCI token sharing, known bypasses, CIS v8.0 alignment, and Microsoft Learn exclusion guidance. The app runs in your browser without an installation.
 
 [![Live App](https://img.shields.io/badge/Launch%20App-Policy%20Analyzer-teal)](https://policyanalyzer.conditionalaccess.tech/)
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js) ![TypeScript](https://img.shields.io/badge/TypeScript-5-blue?logo=typescript) ![Tailwind CSS](https://img.shields.io/badge/Tailwind-4-38bdf8?logo=tailwindcss)
@@ -36,8 +36,8 @@ then select macOS or Windows. No manual package download or global installation:
 }
 ```
 
-This repository uses analyzer engine **2.3.2**. Published MCP **1.3.6** bundles
-the same engine. MCP releases are published separately.
+This repository uses analyzer engine **2.4.1**. Published MCP **1.4.0** bundles
+engine 2.4.0. MCP releases are published separately.
 The MCP bundles its engine; it does not fetch the website's latest logic at
 runtime. Restart your MCP client after updating and verify `get_engine_status`.
 Node.js 22+ with npm/npx is required. The MCP runs locally; npm obtains the
@@ -67,7 +67,7 @@ The app runs in your browser and connects directly to Microsoft Graph using dele
 
 ### Offline Mode (No Direct Tenant Access)
 
-You can run analysis fully offline: export your Entra data once with one PowerShell script, move the JSON file to any machine, and import it on the start screen. The script only reads.
+Export your Entra data once with the read-only PowerShell script in step 1. Then choose **one** way to analyze the JSON file: import it into Policy Analyzer or generate a standalone HTML report offline.
 
 #### 1) Export (PowerShell 7 or later)
 
@@ -77,17 +77,45 @@ Unblock-File .\ca-offline-export.ps1    # Windows only: downloaded scripts are b
 
 .\ca-offline-export.ps1                 # writes .\ca-offline-export.json
 .\ca-offline-export.ps1 -SkipSignInLogs # tenants without Entra ID P1 or AuditLog.Read.All
+.\ca-offline-export.ps1 -SignInScanMinutes 45 # allow longer for per-policy sign-in matches (default 15)
+.\ca-offline-export.ps1 -PerformanceReport # also writes .\ca-offline-export.performance.json (timings)
 ```
 
-Download the script from the app (**Or work offline → Show the script**) or use [`public/ca-offline-export.ps1`](public/ca-offline-export.ps1). It needs only `Microsoft.Graph.Authentication` and asks for read-only permissions: `Policy.Read.All`, `Policy.Read.ConditionalAccess`, `Application.Read.All`, `Directory.Read.All`, `Organization.Read.All` and, unless `-SkipSignInLogs` is used, `AuditLog.Read.All`.
+Download the script from the app (**Or work offline → Show the script**) or use [`public/ca-offline-export.ps1`](public/ca-offline-export.ps1). It needs only `Microsoft.Graph.Authentication` and asks for read-only permissions: `Policy.Read.All`, `Policy.Read.ConditionalAccess`, `Application.Read.All`, `Directory.Read.All`, `RoleEligibilitySchedule.Read.Directory`, `Organization.Read.All` and, unless `-SkipSignInLogs` is used, `AuditLog.Read.All`.
 
-The export looks up principals referenced by policies and sign-ins instead of downloading the entire inventory. When unregistered apps are found, it also collects tenant-owned principals for same-name comparisons; very large tenant-owned inventories can still take time, and Graph's eventual-consistency index may lag recent changes. Sign-in evidence is collected in bounded batches. A failed required principal lookup stops the export rather than reporting an unverified absence.
+The export looks up principals referenced by policies and sign-ins instead of downloading the entire inventory. When unregistered apps are found, it also collects tenant-owned principals for same-name comparisons; very large tenant-owned inventories can still take time, and Graph's eventual-consistency index may lag recent changes. Sign-in evidence is collected in bounded batches, one sign-in event type at a time, and stops for each app at the first event type with a sign-in. A failed required principal lookup stops the export rather than reporting an unverified absence.
 
-#### 2) Import
+The export also includes policy plans, external authentication methods and the sign-in rows needed for per-policy blocked/would-block matches. External authentication methods need a role such as Global Reader or Authentication Policy Administrator. Anything that cannot be read is left out, and the analyzer treats it as not collected. The file contains tenant data, including user names and IP addresses from sign-ins; store and share it accordingly.
+
+For certificate (app-only) sign-in, set `$TenantId`, `$ClientId` and `$Thumbprint`; the app registration needs the equivalent application permissions, including `RoleEligibilitySchedule.Read.Directory`.
+
+#### 2) Import into Policy Analyzer
 
 1. Open Policy Analyzer.
 2. On the start screen, under **Or work offline**, choose **Upload export**.
 3. Select `ca-offline-export.json`. The analysis runs in your browser.
+
+#### Offline alternative to step 2: Generate a standalone HTML report
+
+Use the JSON file from step 1 directly. You do not need to open the hosted app or upload the export.
+
+From a clone of this repository, use Node.js 20.9 or later and run `npm ci` with development dependencies once while connected. You can then generate reports with built-in templates offline.
+
+```powershell
+npm run report:offline -- C:\temp\secure-output\ca-offline-export.json
+# or choose the output path and an optional custom template repository
+npm run report:offline -- C:\temp\secure-output\ca-offline-export.json --out C:\temp\secure-output\custom.report.html --templates https://github.com/org/repo
+```
+
+The script writes one self-contained HTML file. It contains the same tabs, policy details, and JSON, Excel, and PowerPoint exports as the browser. Open it in any modern browser. The file makes no network requests; a strict Content Security Policy blocks them.
+
+- The report contains tenant data. Keep both the export and report outside Git working trees. The default is `<export-name>.report.html` in `C:\temp\secure-output` (Windows) or `<tmp>/secure-output` (other platforms).
+- Use `--out` for a different path outside Git working trees. Use `--force` to replace an existing report. It cannot replace the input export or write through a file link.
+- The terminal shows the dashboard posture score and grade. In the Templates tab, switch between the Jon Hope and Lewis Barry baselines to change the comparison and baseline gaps without changing that score.
+- Results are computed when the report is generated. Time-based checks reflect that moment.
+- Custom templates come only from `--templates` (with optional `--templates-fallback <url>`). They require GitHub access during generation. Custom reports stay on that baseline and cannot load a repository later.
+- If the browser blocks storage, theme changes last only until the report closes or reloads.
+- The PowerPoint export from the report has no cover logo.
 
 #### Regression fixture (PowerShell export shape)
 
@@ -117,6 +145,11 @@ The latest updates are summarized below. See [CHANGELOG.md](CHANGELOG.md) for th
 - The dashboard combines the familiar four-column overview with a prominent posture score, visible score breakdown, and a prioritized next step with projected score impact. Policy, finding, persona and baseline details can be expanded as needed.
 - The start screen puts **Connect tenant** first, exports share one menu, and the former MS Learn tab is now **Exclusions**. These interface changes do not alter scoring.
 - Offline exports use targeted, batched service-principal lookups rather than downloading the full inventory, while keeping sign-in evidence and tenant-owned same-name comparisons.
+
+### Engine 2.4.0 / MCP 1.4.0 - CIS v8.0.0
+
+- CIS checks now follow CIS Microsoft 365 Foundations Benchmark 8.0.0. Scores can drop because only enabled policies pass.
+- Admin role controls check active and PIM-eligible assignments, using the new `RoleEligibilitySchedule.Read.Directory` permission. Re-run offline exports with the current script.
 
 ### Engine 2.3.2 / MCP 1.3.6 - Custom control inventory
 
@@ -292,8 +325,8 @@ The screenshot shows the previous MCP 1.2.0 and engine 2.1.0 versions.
    VS Code, or follow the displayed Claude Code/Cline steps. Approve tool trust
    and calls. npm downloads the package automatically on first launch.
 4. Ask: **"Call get_engine_status and report the package version, engine version,
-   knowledge version, source hashes and limitations."** Expect MCP **1.3.6**,
-   engine **2.3.2** and knowledge **1.3.6**. The unpinned npm configuration
+   knowledge version, source hashes and limitations."** Expect MCP **1.4.0**,
+   engine **2.4.0** and knowledge **1.4.0**. The unpinned npm configuration
    can launch a cached version; restart the client and verify its response.
 5. Ask: **"Explain agent-policy emergency-access rules and cite Microsoft Learn."**
 6. To troubleshoot, explicitly provide a **raw CA/offline export**, then ask:
@@ -322,14 +355,14 @@ and registrations remain explicitly unknown rather than confirmed failures.
 Use Node.js 22+ and the client/OS configuration from the
 [live MCP setup page](https://policyanalyzer.conditionalaccess.tech/mcp/).
 For a repeatable test, replace the package argument with
-`capolicyanalyzer-mcp@1.3.6` on both devices, restart each server and approve trust.
+`capolicyanalyzer-mcp@1.4.0` on both devices, restart each server and approve trust.
 No repository clone or manual package installation is required.
 
 Ask the assistant to **call the tools**, not answer from general model knowledge:
 
 | Check | Expected result |
 | --- | --- |
-| `get_engine_status` | MCP/knowledge 1.3.6, engine 2.3.2; identical `sourceHashes` on both devices |
+| `get_engine_status` | MCP/knowledge 1.4.0, engine 2.4.0; identical `sourceHashes` on both devices |
 | `search_history`, query `Report Only`, year `2019` | Report-only mode, with a speaker-recollection caveat |
 | `search_history`, empty query, year `2023` | Four engine-catalogue entries |
 | `search_rules`, query `terms-of-use`, limit `50` | The implemented ToU checks with Microsoft Learn sources |
@@ -406,9 +439,9 @@ Baseline Gap compares analyzed policies with the built-in templates or a loaded 
 
 ![Baseline gap analysis](docs/screenshots/guide/baseline-gap.png)
 
-### CIS v7.0 - Benchmark Alignment
+### CIS v8.0 - Benchmark Alignment
 
-17 Conditional Access controls from the CIS Microsoft 365 Foundations Benchmark v7.0.0 §5.2.2 (plus the §1.3.2 idle-session control) with an alignment score ring. Each control shows pass/fail status, matching policies, and remediation guidance. Five v6 controls with no v7 equivalent are retained as supplementary hardening (shown but not scored). Filter counts show scored controls first and supplementary checks separately as `+N`.
+19 Conditional Access controls from the CIS Microsoft 365 Foundations Benchmark v8.0.0 (§5.2.2 plus the §1.3.2 idle-session control) with an alignment score ring. Each control shows pass/fail/manual status, matching policies, and remediation guidance. Only policies that are **On** can pass; report-only and disabled policies appear as near misses. Five additional hardening checks are shown as supplementary (not scored). Filter counts show scored controls first and supplementary checks separately as `+N`.
 
 ![CIS benchmark alignment](docs/screenshots/guide/cis.png)
 
@@ -445,7 +478,7 @@ Target summaries distinguish All resources from All internet resources with Glob
 
 ![Policy Plans preview with a fictitious tenant](docs/screenshots/guide/policy-plans.png)
 
-Plan rules don't yet feed the Findings, Templates, CIS, or scoring logic, and offline export/import doesn't carry existing plan data yet. If plan data can't be collected, the tab shows "not scanned"; an empty tenant shows that no plans were found. Recommendations from standalone policies are also available after offline import.
+Plan rules don't yet feed the Findings, Templates, CIS, or scoring logic. Offline exports from the current script include plan data. If plan data can't be collected, or the export predates it, the tab shows "not scanned"; an empty tenant shows that no plans were found. Recommendations from standalone policies are also available after offline import.
 
 **Policy overlap detection.** Migrating a policy into a plan does not change the original standalone policy. The tab flags possible overlaps by name or configuration, including client app types, authentication flows, platforms, and risk conditions. Ambiguous structural matches are not attributed. These are advisory matches, not proof of equivalent coverage: review the complete configurations and validate changes before turning off any policy. See [Microsoft's migration guide](https://learn.microsoft.com/entra/identity/conditional-access/how-to-migrate-conditional-access-policy-plan#decommission-the-original-policies).
 
@@ -492,7 +525,7 @@ The Security Posture Score is a **composite 0–100 score** built from three wei
 
 ### Pillar 1: CIS Alignment (50 points)
 
-The CIS component is the dominant factor. Each of the scored CIS v7.0.0 §5.2.2 controls is weighted by level:
+The CIS component is the dominant factor. Each of the scored CIS v8.0.0 controls is weighted by level:
 
 - **L1 (Essential) controls** carry **3× weight** - these are baseline controls every tenant must have
 - **L2 (Defense-in-depth) controls** carry **1× weight** - hardening measures for advanced security
@@ -556,7 +589,7 @@ The app has ten sections accessible after an analysis:
 | **Findings** | Issues grouped by category and severity with affected policies and remediation guidance. **Needs action** is the default; **Info** and **All** include informational findings |
 | **Templates** | Compare policies against built-in templates, Kenneth van Surksum's or Joey Verlinden's baseline, or a public GitHub repository |
 | **Baseline Gap** | Diff the live tenant against the loaded baseline grouped by Zero Trust persona - **Missing** / **Drift** / **Tenant-only** buckets, coverage score, and a **Download deployment bundle** button that ships a ZIP of criticality-ordered README + per-policy Graph-ready JSONs for direct import |
-| **CIS** | CIS Microsoft 365 Foundations Benchmark v7.0.0 alignment - 17 Conditional Access controls in §5.2.2 (plus §1.3.2 idle session) with M365 Message Center advisories surfaced inline |
+| **CIS** | CIS Microsoft 365 Foundations Benchmark v8.0.0 alignment - 19 Conditional Access controls (§5.2.2 plus §1.3.2 idle session) with M365 Message Center advisories surfaced inline |
 | **Locations** | Cross-references every named location (IP ranges, countries, compliant networks) with the CA policies that include or exclude it; flags orphaned references, untrusted locations used with "All Trusted Locations", empty country lists, and overly broad IP ranges |
 | **Personas** | Coverage of the controls applicable to each Zero Trust persona, marked **Present**, **Report-only**, or **Missing** |
 | **Exclusions** | Documented exclusion checks sourced from Microsoft Learn - flags policies missing required exclusions for token protection, Surface Hub, Teams Rooms, break-glass, CAE, External Authentication Methods, and more |
@@ -598,18 +631,18 @@ Re-export the presentation to apply this fix to an older deck.
 | **Missing Service Principals** | Apps in your sign-in logs with no service principal. A recorded CA denial is High when a failed policy's application exclusions suggest registration might help, otherwise Low. Report-only failures and scope previews are Info. These are evidence-based judgments, not proof of cause; CA targets requested resources, so a missing client principal does not prove bypass. Includes a scope preview and optional registration script. |
 | **Phantom Exclusions** | Policies excluding an app by ID that has no service principal. The exclusion protects nothing today and silently becomes live if the app is ever created |
 
-## CIS Benchmark Controls (v7.0.0)
+## CIS Benchmark Controls (v8.0.0)
 
-The 17 Conditional Access controls from **CIS Microsoft 365 Foundations Benchmark v7.0.0 §5.2.2** (plus the §1.3.2 idle-session control). In v7 all CA controls were consolidated into the new **§5.2.2 Conditional Access** section and renumbered:
+The 19 Conditional Access controls from **CIS Microsoft 365 Foundations Benchmark v8.0.0** (§5.2.2 plus §1.3.2). Titles are abbreviated:
 
 | Control | Title | Level |
 |---|---|---|
-| 5.2.2.1 | MFA enabled for all users in administrative roles | L1 |
-| 5.2.2.2 | MFA enabled for all users | L1 |
+| 5.2.2.1 | MFA authentication strength for all users | L1 |
+| 5.2.2.2 | Phishing-resistant MFA strength for all users | L2 |
 | 5.2.2.3 | Block legacy authentication | L1 |
 | 5.2.2.4 | Sign-in frequency + non-persistent browser for admins | L1 |
-| 5.2.2.5 | Phishing-resistant MFA strength for Administrators | L2 |
-| 5.2.2.6 | Identity Protection user risk policies (P2) | L1 |
+| 5.2.2.5 | Phishing-resistant MFA strength for Administrators | L1 |
+| 5.2.2.6 | Risk remediation for high-risk users (P2) | L1 |
 | 5.2.2.7 | Identity Protection sign-in risk policies (P2) | L1 |
 | 5.2.2.8 | Sign-in risk blocked for medium and high (P2) | L2 |
 | 5.2.2.9 | Managed device required for authentication | L1 |
@@ -621,19 +654,22 @@ The 17 Conditional Access controls from **CIS Microsoft 365 Foundations Benchmar
 | 5.2.2.15 | Exclusionary geographic access controls utilized | L2 |
 | 5.2.2.16 | Token Protection enforced for session tokens | L2 |
 | 5.2.2.17 | Authentication transfer blocked | L1 |
+| 5.2.2.18 | Periodic reauthentication required for guest users | L1 |
 | 1.3.2 | Idle session timeout 3h (or less) for unmanaged devices | L2 |
+
+The admin role controls (5.2.2.4, 5.2.2.5) check every role with an active or PIM-eligible assignment. If assignments or eligibility cannot be read, a policy that otherwise qualifies is reported as **Manual**.
 
 ### Supplementary CA hardening (not scored)
 
-These controls existed in CIS v6 but have no direct v7 §5.2.2 equivalent. They are still evaluated and displayed (under a separate "Supplementary" section) but are **excluded from the official v7 alignment score**:
+These are not Conditional Access recommendations in v8. They are still evaluated and displayed (under a separate "Supplementary" section) but are **excluded from the official alignment score**:
 
 | Control | Title | Level |
 |---|---|---|
-| 5.3.3 | MFA required for guest and external users | L1 |
-| 5.3.10 | Continuous access evaluation not disabled | L1 |
-| 5.3.11 | Unknown/unsupported device platforms blocked | L1 |
-| 5.4.1 | High-risk users blocked | L1 |
-| 5.4.5 | App protection policy for mobile devices | L2 |
+| SUP-1 | MFA required for guest and external users | L1 |
+| SUP-2 | Continuous access evaluation not disabled | L1 |
+| SUP-3 | Unknown/unsupported device platforms blocked | L1 |
+| SUP-4 | High-risk users blocked | L1 |
+| SUP-5 | App protection policy for mobile devices | L2 |
 
 ## MS Learn Documented Exclusion Checks
 
@@ -694,19 +730,18 @@ other applicable policies and recorded sign-in evidence before changing it.
 
 ### Example: CIS Control - Pass vs Fail
 
-The CIS tab shows each of the v7.0 §5.2.2 controls with a pass/fail badge, matched policies, and remediation if failing:
+The CIS tab shows each of the v8.0 controls with a pass/fail/manual badge, matched policies, and remediation if failing:
 
 ```
-✅ 5.2.2.2 - Ensure multifactor authentication is enabled for all users    [L1]
-   Found 2 policy(ies) requiring MFA for all users and all apps.
-   Policies: "CA001 - Require MFA for all users", "Baseline - MFA"
+✅ 5.2.2.1 - Ensure 'MFA Strength' is required for all users    [L1]
+   Found 1 enabled policy(ies) requiring an MFA strength: "CA001 - Require MFA for all users".
 
-❌ 5.2.2.5 - Ensure 'Phishing-resistant MFA strength' is required for Administrators [L2]
-   No policy enforces phishing-resistant authentication strength for admin roles.
-   Remediation: Create a CA policy targeting admin roles with authentication
-   strength set to "Phishing-resistant MFA" (FIDO2, CBA, Windows Hello).
+❌ 5.2.2.5 - Ensure 'Phishing-resistant MFA strength' is required for Administrators [L1]
+   No enabled policy requires a phishing-resistant strength for administrators.
+   Remediation: Create a CA policy targeting admin roles with a phishing-resistant
+   authentication strength (FIDO2, CBA, Windows Hello).
 
-✅ 5.3.10 - Ensure continuous access evaluation is not disabled  [Supplementary]
+✅ SUP-2 - Ensure continuous access evaluation is not disabled  [Supplementary]
    No policy disables continuous access evaluation. CAE is active.
 ```
 
@@ -842,7 +877,10 @@ The app requests these Microsoft Graph **delegated** permissions when you sign i
 | `Policy.Read.ConditionalAccess` | Always | Read tenant-wide Conditional Access settings, including the recovery exclusion |
 | `Application.Read.All` | Always | Resolve service principal names referenced in policies |
 | `Directory.Read.All` | Always | Resolve groups, roles, and users referenced in policies |
+| `RoleEligibilitySchedule.Read.Directory` | Always | Read PIM-eligible admin role assignments for the CIS admin role controls |
 | `AuditLog.Read.All` | Only with the sign-in log scan | Read sign-in logs to find enterprise apps that have no service principal |
+
+The [offline export script](public/ca-offline-export.ps1) requests the same permissions through Microsoft Graph PowerShell, plus `Organization.Read.All` to read tenant details and licenses.
 
 All are read-only. Microsoft lists `Policy.Read.ConditionalAccess` as not inherently requiring admin consent for delegated access; tenant consent policies may still require it. The other listed permissions require admin consent. See the [Microsoft Graph permissions reference](https://learn.microsoft.com/en-us/graph/permissions-reference).
 
@@ -850,7 +888,7 @@ The app requests `Policy.Read.ConditionalAccess` automatically on sign-in or whe
 
 > **The sign-in log scan is optional.** It is on by default, and the *Scan sign-in logs*
 > switch on the connect and Run Analysis screens turns it off. With it off, the app only
-> ever asks for the four base scopes and skips the heaviest step of the run; the
+> ever asks for the five base scopes and skips the heaviest step of the run; the
 > *Missing Service Principals* category then reports itself as not scanned. The preference
 > is remembered per browser.
 >
@@ -869,15 +907,17 @@ The app requests `Policy.Read.ConditionalAccess` automatically on sign-in or whe
 
 #### Admin Consent
 
-Before non-admin users can sign in, an admin must grant tenant-wide consent to the app. The minimum Entra ID role required to consent depends on the permission type:
+Before non-admin users can sign in, an admin must grant tenant-wide consent to the app. All permissions here are delegated:
 
 | Role | Can Consent? | Notes |
 |---|---|---|
-| **Cloud Application Administrator** | ✅ Yes | Least-privileged role that can consent to delegated permissions for any app. **Recommended.** |
-| **Application Administrator** | ✅ Yes | Can also consent to delegated permissions; slightly broader than Cloud App Admin |
-| **Global Administrator** | ✅ Yes | Can always consent, but overprivileged for this task |
-| **Privileged Role Administrator** | ❌ No | Cannot consent to app permissions |
-| **Security Administrator** | ❌ No | Cannot consent to app permissions |
+| **Cloud Application Administrator** | ✅ Yes | **Recommended.** Can consent to any permission except Microsoft Graph application permissions, which this app does not use |
+| **Application Administrator** | ✅ Yes | Same consent ability; slightly broader role |
+| **Privileged Role Administrator** | ✅ Yes | Can consent to any permission; more privileged than needed |
+| **Global Administrator** | ✅ Yes | Overprivileged for this task |
+| **Security Administrator** | ❌ No | Cannot grant tenant-wide consent |
+
+A custom role with permission to grant these consents also works. See [Microsoft's admin consent prerequisites](https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/grant-admin-consent#prerequisites).
 
 > **How to consent:** A Cloud Application Administrator (or above) should navigate to the app URL, sign in, and approve the permissions on behalf of the organization on the consent screen.
 >
@@ -885,14 +925,17 @@ Before non-admin users can sign in, an admin must grant tenant-wide consent to t
 
 #### Minimum Role to Run the Tool
 
-Once admin consent has been granted, the minimum Entra ID role a user needs to sign in and run the analysis is:
+Consent alone is not enough: the signed-in user also needs an Entra role that can read the data.
 
-| Role | Works? | Notes |
-|---|---|---|
-| **Security Reader** | ✅ Yes | **Least-privileged.** Read-only access to CA policies, directory objects, and apps. **Recommended.** |
-| **Global Reader** | ✅ Yes | Works but broader than necessary |
-| **Conditional Access Administrator** | ✅ Yes | Overprivileged - has write access the tool doesn't need |
-| **Regular user (no role)** | ⚠️ Partial | Can read basic directory objects but may not read all CA policy details |
+| Role | CA policies | PIM-eligible roles | Sign-in logs | Notes |
+|---|---|---|---|---|
+| **Security Reader** | ✅ | ✅ | ✅ | **Recommended.** Read-only and covers the whole analysis |
+| **Global Reader** | ✅ | ✅ | ✅ | Broader than necessary |
+| **Security Administrator** | ✅ | ✅ | ✅ | Has write access the tool does not need |
+| **Conditional Access Administrator** | ✅ | ❌ | ❌ | Admin role controls (5.2.2.4, 5.2.2.5) may show **Manual**; the sign-in scan is incomplete without another role |
+| **Regular user (no role)** | ❌ | ❌ | ❌ | Cannot run the analysis |
+
+Activate PIM-eligible roles before signing in.
 
 The app uses a multi-tenant app registration. Each tenant must grant the required admin consent.
 
@@ -956,7 +999,7 @@ src/
 ├── components/     # Auth provider, header, dashboard, policy list, findings,
 │                   #   templates view, CIS view, exclusions view, UI primitives
 ├── data/           # FOCI research catalog, CA bypass database (13 apps),
-│                   #   Entra sync attack vectors (8), CIS v7.0 benchmarks (17 controls),
+│                   #   Entra sync attack vectors (8), CIS v8.0 benchmarks (19 controls),
 │                   #   policy templates and MS Learn exclusion checks
 └── lib/            # MSAL config, Graph client, analyzer engine (13 checks),
                     #   template matcher
@@ -980,7 +1023,7 @@ src/
 - **Dirk-jan Mollema & Fabian Bader** - EntraScopes.com
 - **Secureworks** - Family of Client IDs Research
 - **Cloud-Architekt (Thomas Naunheim)** - [AzureAD-Attack-Defense](https://github.com/Cloud-Architekt/AzureAD-Attack-Defense) playbook - Entra Connect sync attack vectors and mitigations
-- **Center for Internet Security (CIS)** - Microsoft 365 Foundations Benchmark v7.0.0
+- Microsoft 365 Foundations Benchmark v8.0.0
 - **Microsoft Learn** - Conditional Access documented exclusions, token protection, Teams Rooms & Surface Hub compatibility
 
 ---

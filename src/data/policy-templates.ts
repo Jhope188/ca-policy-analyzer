@@ -264,7 +264,6 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
     summary: "Require MFA for all users on all cloud apps",
     rationale:
       "The single most important CA policy. MFA blocks 99.9% of account compromise attacks. This is the foundation layer of the Swiss cheese model.",
-    cisControls: ["6.2.1"],
     fingerprint: {
       includeApps: ["All"],
       grantControls: ["mfa"],
@@ -304,7 +303,6 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
     summary: "Require MFA for all privileged admin roles on all cloud apps",
     rationale:
       "Admin accounts are the highest-value targets. Even if the all-users MFA policy exists, a dedicated admin MFA policy ensures admins are never accidentally excluded.",
-    cisControls: ["6.2.3"],
     fingerprint: {
       includeApps: ["All"],
       grantControls: ["mfa"],
@@ -344,7 +342,7 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
     summary: "Block the device code authentication flow for all users",
     rationale:
       "Device code phishing is a top attack vector. Attackers send victims a device code link, the victim authenticates, and the attacker gets the token. Block this flow unless explicitly needed.",
-    cisControls: ["6.2.6"],
+    cisControls: ["5.2.2.12"],
     fingerprint: {
       includeApps: ["All"],
       grantControls: ["block"],
@@ -386,7 +384,7 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
     summary: "Block legacy authentication protocols (EAS, other)",
     rationale:
       "Legacy auth protocols (IMAP, POP3, SMTP, Exchange ActiveSync) cannot perform MFA. They are the #1 vector for password spray attacks.",
-    cisControls: ["6.2.7"],
+    cisControls: ["5.2.2.3"],
     fingerprint: {
       includeApps: ["All"],
       grantControls: ["block"],
@@ -427,7 +425,7 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
     summary: "Block access from non-allowed countries",
     rationale:
       "Geo-blocking reduces your attack surface significantly. Most organizations operate in a small number of countries - block everything else.",
-    cisControls: ["6.2.5"],
+    cisControls: ["5.2.2.15"],
     fingerprint: {
       includeApps: ["All"],
       grantControls: ["block"],
@@ -538,7 +536,6 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
     summary: "Require MFA for B2B partners and service providers",
     rationale:
       "First-party B2B collaboration members, direct-connect users, internal guests and trusted service providers all access tenant resources via federated identity. Always require MFA - these accounts often have elevated standing access to specific apps and should never be exempted.",
-    cisControls: ["6.2.2"],
     fingerprint: {
       includeApps: ["All"],
       grantControls: ["mfa"],
@@ -585,7 +582,6 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
     summary: "Require MFA for invited collaboration guests and ad-hoc external users",
     rationale:
       "B2B collaboration guests (invite-redemption guests) and otherExternalUser identities are the highest-churn external population - they redeem invites from many home tenants you don't control. Requiring MFA on every sign-in keeps the assurance level consistent regardless of the home tenant's security posture.",
-    cisControls: ["6.2.2"],
     fingerprint: {
       includeApps: ["All"],
       grantControls: ["mfa"],
@@ -717,7 +713,6 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
     summary: "Require MFA when registering security info (MFA methods)",
     rationale:
       "An attacker who compromises a password can register their own MFA method. Requiring MFA during security info registration prevents MFA method hijacking.",
-    cisControls: ["6.2.4"],
     fingerprint: {
       includeApps: [],
       grantControls: ["mfa"],
@@ -1336,14 +1331,15 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
     controlType: "SESSION",
     priority: "recommended",
     summary:
-      "Require fresh authentication every time for Microsoft Intune Enrollment",
+      "Require MFA and fresh authentication every time for Microsoft Intune Enrollment",
     rationale:
-      "Device enrollment is a privileged, infrequent action. Requiring full reauthentication at enrollment time prevents a stolen or replayed token from being used to enrol an attacker-controlled device into your Intune tenant. Microsoft applies a five-minute clock skew so users are not prompted more than once every five minutes. This is the Microsoft-recommended pattern for securing sensitive user actions and satisfies CIS v7 §5.2.2.11.",
+      "Device enrollment is a privileged, infrequent action. Requiring MFA and full reauthentication at enrollment time prevents a stolen or replayed token from being used to enrol an attacker-controlled device into your Intune tenant. Microsoft applies a five-minute clock skew so users are not prompted more than once every five minutes. This is the Microsoft-recommended pattern for securing sensitive user actions and satisfies CIS v8 §5.2.2.11.",
     cisControls: ["5.2.2.11"],
     fingerprint: {
       includeApps: ["d4ebce55-015a-49b5-a083-c84d1797ae8c"],
       targetsAllUsers: true,
       clientAppTypes: ["all"],
+      grantControls: ["mfa"],
       sessionSignInFrequencyEveryTime: true,
     },
     deploymentJson: {
@@ -1364,6 +1360,10 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
           includeUserActions: [],
         },
         clientAppTypes: ["all"],
+      },
+      grantControls: {
+        operator: "OR",
+        builtInControls: ["mfa"],
       },
       sessionControls: {
         signInFrequency: {
@@ -1391,7 +1391,6 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
     rationale:
       "Identity Protection high-risk sign-ins indicate likely compromise attempts. Requiring strong MFA (FIDO2, WHfB, certificate) blocks even MFA-bypass attacks like adversary-in-the-middle (AiTM).",
     licenseRequirement: "entraIdP2",
-    cisControls: ["6.3.1"],
     fingerprint: {
       includeApps: ["All"],
       targetsAllUsers: true,
@@ -1438,7 +1437,6 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
     rationale:
       "Medium-risk sign-ins may indicate token replay, unusual travel, or anomalous behavior. Requiring MFA provides a safety net.",
     licenseRequirement: "entraIdP2",
-    cisControls: ["6.3.1"],
     fingerprint: {
       includeApps: ["All"],
       targetsAllUsers: true,
@@ -1488,7 +1486,6 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
     licenseRequirement: "entraIdP2",
     prerequisites:
       "This policy does not cover medium-risk guests or external users. If that population requires coverage, design and validate a separate policy; the high-risk guest block template applies only to high user risk. The generic template uses built-in phishing-resistant MFA; if substituting a tenant custom strength such as Modern MFA + TAP, verify it permits multi-use TAP.",
-    cisControls: ["6.3.2"],
     fingerprint: {
       includeApps: ["All"],
       targetsAllUsers: true,
@@ -2694,7 +2691,7 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
     licenseRequirement: "entraIdP2",
     prerequisites:
       "Guest and external users are excluded because Require risk remediation is unsupported for them. The generic template uses built-in phishing-resistant MFA; if substituting a tenant custom strength such as Modern MFA + TAP, verify it permits multi-use TAP.",
-    cisControls: ["6.3.2"],
+    cisControls: ["5.2.2.6"],
     fingerprint: {
       includeApps: ["All"],
       targetsAllUsers: true,
@@ -2823,7 +2820,6 @@ export const POLICY_TEMPLATES: PolicyTemplate[] = [
     prerequisites:
       "Verify the EAM group contains no guest or external users before deployment. Guest and external users cannot complete Require risk remediation.",
     licenseRequirement: "entraIdP2",
-    cisControls: ["6.3.2"],
     fingerprint: {
       includeApps: ["All"],
       targetsAllUsers: false,

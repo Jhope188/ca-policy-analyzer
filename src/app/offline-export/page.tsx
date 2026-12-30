@@ -8,6 +8,7 @@ const SCOPES = [
   "Policy.Read.ConditionalAccess",
   "Application.Read.All",
   "Directory.Read.All",
+  "RoleEligibilitySchedule.Read.Directory",
   "Organization.Read.All",
   "AuditLog.Read.All",
 ];
@@ -68,12 +69,20 @@ export default function OfflineExportGuidePage() {
           </p>
           <ul className="list-disc space-y-1 pl-5">
             <li>
-              <code className="font-mono text-ink">-SkipSignInLogs</code>: skip the sign-in log scan, for tenants without
-              Entra ID P1 or without <code className="font-mono text-ink">AuditLog.Read.All</code>. On large tenants this
-              scan is the slowest part.
+              <code className="font-mono text-ink">-SkipSignInLogs</code>: skip the sign-in log scans, for tenants without
+              Entra ID P1 or without <code className="font-mono text-ink">AuditLog.Read.All</code>. On large tenants these
+              scans are the slowest part.
+            </li>
+            <li>
+              <code className="font-mono text-ink">-SignInScanMinutes</code>: time limit for per-policy sign-in matches
+              (default 15). A scan that reaches it is reported as incomplete.
             </li>
             <li>
               <code className="font-mono text-ink">-OutputPath</code>: write the file somewhere else.
+            </li>
+            <li>
+              <code className="font-mono text-ink">-PerformanceReport</code>: also write phase and Graph request
+              timings to <code className="font-mono text-ink">ca-offline-export.performance.json</code>. Off by default.
             </li>
           </ul>
           <p>

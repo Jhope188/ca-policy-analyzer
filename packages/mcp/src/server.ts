@@ -42,6 +42,9 @@ const payloadSchema = z.object({
   conditionalAccessSettings: z.unknown().optional(),
   signInApps: z.array(z.unknown()).optional(),
   signInAppsTruncated: z.boolean().optional(),
+  policyPlans: collection,
+  authenticationMethodsPolicy: z.unknown().optional(),
+  policySignInLog: z.unknown().optional(),
 });
 function field(value: Record<string, unknown>, key: string): unknown {
   return Object.entries(value).find(([name]) => name.toLowerCase() === key.toLowerCase())?.[1];
@@ -85,6 +88,9 @@ export function analyzeExport(exportData: Record<string, unknown>) {
     conditionalAccessSettings: field(exportData, "conditionalAccessSettings"),
     signInApps: field(exportData, "signInApps"),
     signInAppsTruncated: field(exportData, "signInAppsTruncated"),
+    policyPlans: unwrap(field(exportData, "policyPlans")),
+    authenticationMethodsPolicy: field(exportData, "authenticationMethodsPolicy"),
+    policySignInLog: field(exportData, "policySignInLog"),
   });
   for (const policy of payload.policies) {
     const id = field(policy, "id");

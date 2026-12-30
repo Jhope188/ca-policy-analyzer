@@ -3,7 +3,16 @@
 Local stdio MCP for Conditional Access troubleshooting and policy drafts using
 the actual Policy Analyzer engine. Requires Node.js 22+.
 
-The MCP 1.3.6 candidate bundles engine 2.3.2, including informational
+MCP 1.4.1 bundles engine 2.4.1. `analyze_export` reads the policy plans,
+external authentication methods and sign-in matches in current offline exports,
+and ignores sign-in summary rows whose app ID is not a GUID.
+
+Engine 2.4.0 aligned the CIS checks with
+CIS Microsoft 365 Foundations Benchmark 8.0.0. CIS scores can drop because only
+enabled policies pass. Admin role controls need the role data collected by the
+current offline export script; older exports report them as manual or failed.
+
+It also includes informational
 inventory findings for custom-control references in standalone policies. It also
 includes explicit agent-identity
 assignment checks, corrected agent policy drafts, and safeguards against
@@ -17,7 +26,7 @@ authentication, an active bypass, or absence of other BroCI activity. Missing
 metadata and actual sign-in impact remain unverified where appropriate.
 It also fixes CIS 5.2.2.14 trusted-location scoring, reviews guest scope for
 user-risk remediation, and limits the Teams platform exception review to missing
-possible Teams groups. CIS remains at version 7.0.0.
+possible Teams groups.
 It also corrects the risk remediation templates, adds a high-risk guest block,
 and handles empty PowerShell SDK shells in imported policy templates.
 

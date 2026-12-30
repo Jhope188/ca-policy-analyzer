@@ -1,27 +1,21 @@
 /**
  * CIS Microsoft 365 Foundations Benchmark - Conditional Access Controls
  *
- * Based on CIS Microsoft 365 Foundations Benchmark v7.0.0
+ * Based on CIS Microsoft 365 Foundations Benchmark v8.0.0
  * Section 1.3: Session Timeout (idle session timeout CA policy)
  * Section 5.2.2: Conditional Access (all CA controls)
  *
- * v7.0 Changes from v6.0:
- *   - MAJOR restructuring: all CA controls relocated from §5.3/§5.4 into the new
- *     §5.2.2 "Conditional Access" section (under Entra ID > ID Protection) and
- *     renumbered 5.2.2.1 – 5.2.2.17.
- *   - Level changes: phishing-resistant MFA for admins → L2 (5.2.2.5);
- *     exclusionary geographic controls → L2 (5.2.2.15); sign-in risk blocking
- *     → L2 (5.2.2.8); admin sign-in frequency → L1 (5.2.2.4); managed device
- *     for authentication → L1 (5.2.2.9).
- *   - New controls added:
- *       5.2.2.11 Sign-in frequency for Intune Enrollment = 'Every time' (L1)
- *       5.2.2.13 Periodic reauthentication required for all users (L1)
- *       5.2.2.14 Trusted 'named locations' defined (L2)
- *       5.2.2.17 Authentication transfer blocked (L1)
- *   - Controls without a v7 §5.2.2 equivalent are retained as "Supplementary"
- *     CA hardening (guest/external MFA, CAE not disabled, block unknown
- *     platforms, block high-risk users, mobile app protection). These are
- *     evaluated and displayed but excluded from the official alignment score.
+ * v8.0 changes from v7.0:
+ *   - 5.2.2.1 now requires an MFA authentication strength for all users; the
+ *     separate admin MFA control is gone.
+ *   - New: 5.2.2.2 phishing-resistant strength for all users (L2) and
+ *     5.2.2.18 guest reauthentication every 24 hours (L1).
+ *   - 5.2.2.5 is now L1; 5.2.2.6 requires risk remediation; 5.2.2.10 requires
+ *     a managed device.
+ *
+ * Only policies that are On satisfy a control. Controls without a §5.2.2
+ * equivalent are retained as "Supplementary" (SUP-n) CA hardening, shown but
+ * excluded from the official alignment score.
  *
  * Each control defines:
  *   - What to check in the tenant's CA policies
@@ -31,7 +25,7 @@
 
 import { ConditionalAccessPolicy, TenantContext, LicenseRequirement, isLicensed } from "@/lib/graph-client";
 import { hasAgentContext } from "@/lib/policy-scope";
-import { assessPhishingResistantStrength, policyUsesPhishingResistant } from "@/lib/phishing-resistant";
+import { blocks, evaluate, evaluateAdminRoles, is } from "@/lib/cis-criteria";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -72,7 +66,7 @@ export interface CISControl {
   description: string;
   /** License required to evaluate this control (undefined = no special license needed) */
   licenseRequirement?: LicenseRequirement;
-  /** Supplementary CA hardening - not part of official CIS v7 §5.2.2; excluded from the alignment score */
+  /** Supplementary CA hardening - not part of official CIS v8 §5.2.2; excluded from the alignment score */
   supplementary?: boolean;
   /** Step-by-step policy creation guidance when the check fails */
   policyGuidance?: PolicyGuidance;
@@ -166,10 +160,9 @@ export interface CISControlResult {
 
 // ─── Helper Functions ────────────────────────────────────────────────────────
 
+/** Only policies that are On count; report-only and disabled ones are near misses. */
 function getEnabled(policies: ConditionalAccessPolicy[]) {
-  return policies.filter(
-    (p) => !hasAgentContext(p) && (p.state === "enabled" || p.state === "enabledForReportingButNotEnforced")
-  );
+  return policies.filter((p) => !hasAgentContext(p) && p.state === "enabled");
 }
 
 function hasGrantControl(
@@ -193,6 +186,10 @@ function hasAdminRoles(policy: ConditionalAccessPolicy): boolean {
 
 function hasAuthStrength(policy: ConditionalAccessPolicy): boolean {
   return policy.grantControls?.authenticationStrength != null;
+}
+
+function hasMfaGrant(policy: ConditionalAccessPolicy): boolean {
+  return hasGrantControl(policy, "mfa") || hasAuthStrength(policy);
 }
 
 /**
@@ -261,25 +258,26 @@ export const CIS_CONTROLS: CISControl[] = [
   // Section 5.2.2 - Conditional Access
   // ═══════════════════════════════════════════════════════════════════════
   {
-    id: "5.2.2.2",
-    title: "Ensure multifactor authentication is enabled for all users",
+    id: "5.2.2.1",
+    title: "Ensure 'MFA Strength' is required for all users",
     level: "L1",
     section: "5.2.2 - Conditional Access",
     description:
-      'A CA policy must exist that targets "All users" and "All cloud apps" with MFA as a grant control ' +
-      "(or authentication strength requiring MFA). The policy must be enabled or in report-only mode.",
+      'An enabled CA policy must target "All users" and all resources with no resource exclusions or limiting ' +
+      "conditions, and require an MFA authentication strength. The plain 'Require multifactor authentication' " +
+      "control no longer qualifies.",
     policyGuidance: {
-      suggestedName: "YOURORG - GLOBAL - GRANT - MFA - AllUsers",
+      suggestedName: "YOURORG - GLOBAL - GRANT - MFAStrength - AllUsers",
       portalSteps: [
-        { tab: "Name", instructions: ["Enter policy name: YOURORG - GLOBAL - GRANT - MFA - AllUsers"] },
+        { tab: "Name", instructions: ["Enter policy name: YOURORG - GLOBAL - GRANT - MFAStrength - AllUsers"] },
         { tab: "Users", instructions: ["Include → All users", "Exclude → select break-glass / emergency access accounts"] },
-        { tab: "Target resources", instructions: ["Cloud apps → Include → All cloud apps"] },
-        { tab: "Grant", instructions: ["Grant access → check Require multifactor authentication"] },
+        { tab: "Target resources", instructions: ["Resources → Include → All resources, with no exclusions"] },
+        { tab: "Grant", instructions: ["Grant access → Require authentication strength → Multifactor authentication (Passwordless or Phishing-resistant also qualify)"] },
         { tab: "Enable policy", instructions: ["Set to Report-only first, then switch to On after validation"] },
       ],
     },
     msLearnLinks: [
-      { label: "MS Learn: Require MFA for all users", url: "https://learn.microsoft.com/entra/identity/conditional-access/policy-all-users-mfa-strength" },
+      { label: "MS Learn: Require MFA strength for all users", url: "https://learn.microsoft.com/entra/identity/conditional-access/policy-all-users-mfa-strength" },
       { label: "MS Learn: Grant controls", url: "https://learn.microsoft.com/entra/identity/conditional-access/concept-conditional-access-grant" },
     ],
     advisories: [
@@ -292,74 +290,54 @@ export const CIS_CONTROLS: CISControl[] = [
         url: "https://deltapulse.app/dashboard?message=MC1223829",
       },
     ],
-    check: (policies) => {
-      const matching = getEnabled(policies).filter(
-        (p) =>
-          targetsAllUsers(p) &&
-          targetsAllApps(p) &&
-          (hasGrantControl(p, "mfa") || hasAuthStrength(p))
-      );
-
-      return {
-        status: matching.length > 0 ? "pass" : "fail",
-        detail:
-          matching.length > 0
-            ? `Found ${matching.length} policy(ies) requiring MFA for all users and all apps.`
-            : "No enabled policy requires MFA for ALL users on ALL cloud apps.",
-        matchingPolicies: matching.map((p) => p.displayName),
+    check: (policies, context) =>
+      evaluate(policies, {
+        criteria: [is.allUsers, is.allApps, is.noAppExclusions, is.unscoped, is.mfaStrength(context)],
+        relevant: (p) => targetsAllUsers(p) && hasMfaGrant(p),
+        passes: "requiring an MFA authentication strength for all users and resources",
+        fails: "No enabled policy requires an MFA authentication strength for all users on all resources.",
         remediation:
-          'Create a CA policy targeting "All users" → "All cloud apps" with grant control "Require multifactor authentication" ' +
-          "or authentication strength requiring MFA. Exclude only break-glass accounts.",
-      };
-    },
+          'Create a CA policy targeting "All users" → "All resources" with no exclusions or limiting conditions, ' +
+          'grant "Require authentication strength: Multifactor authentication". Exclude only break-glass accounts.',
+      }),
   },
   {
-    id: "5.2.2.1",
-    title: "Ensure multifactor authentication is enabled for all users in administrative roles",
-    level: "L1",
+    id: "5.2.2.2",
+    title: "Ensure 'Phishing-resistant MFA strength' is required for all users",
+    level: "L2",
     section: "5.2.2 - Conditional Access",
     description:
-      "A dedicated CA policy must require MFA specifically for admin directory roles. Even if an all-users MFA policy " +
-      "exists, a separate admin policy provides defense-in-depth and can enforce stronger authentication.",
+      "An enabled CA policy must require phishing-resistant MFA (Windows Hello for Business, passkey (FIDO2) or " +
+      "certificate-based) for all users on all resources. Strengths that allow Temporary Access Pass do not qualify.",
     policyGuidance: {
-      suggestedName: "YOURORG - GLOBAL - GRANT - MFA - AllAdmins",
+      suggestedName: "YOURORG - GLOBAL - GRANT - PhishingResistantMFA - AllUsers",
       portalSteps: [
-        { tab: "Name", instructions: ["Enter policy name: YOURORG - GLOBAL - GRANT - MFA - AllAdmins"] },
-        { tab: "Users", instructions: ["Include → Select Directory roles → choose Global Administrator, Exchange Administrator, Security Administrator, SharePoint Administrator, Conditional Access Administrator, Helpdesk Administrator, Billing Administrator, User Administrator, Authentication Administrator, Application Administrator, Cloud Application Administrator, Password Administrator, Privileged Authentication Administrator, Privileged Role Administrator", "Exclude → select break-glass / emergency access accounts"] },
-        { tab: "Target resources", instructions: ["Cloud apps → Include → All cloud apps"] },
-        { tab: "Grant", instructions: ["Grant access → check Require multifactor authentication (or select Require authentication strength → Multifactor authentication)"] },
-        { tab: "Enable policy", instructions: ["Set to Report-only first, then switch to On after validation"] },
+        { tab: "Name", instructions: ["Enter policy name: YOURORG - GLOBAL - GRANT - PhishingResistantMFA - AllUsers"] },
+        { tab: "Users", instructions: ["Include → All users", "Exclude → select break-glass / emergency access accounts"] },
+        { tab: "Target resources", instructions: ["Resources → Include → All resources, with no exclusions"] },
+        { tab: "Grant", instructions: ["Grant access → Require authentication strength → Phishing-resistant MFA"] },
+        { tab: "Enable policy", instructions: ["Confirm every user has a phishing-resistant method registered", "Set to Report-only first, then switch to On after validation"] },
       ],
     },
     msLearnLinks: [
-      { label: "MS Learn: Require MFA for admins", url: "https://learn.microsoft.com/entra/identity/conditional-access/policy-old-require-mfa-admin" },
       { label: "MS Learn: Authentication strengths", url: "https://learn.microsoft.com/entra/identity/authentication/concept-authentication-strengths" },
     ],
-    check: (policies) => {
-      const matching = getEnabled(policies).filter(
-        (p) =>
-          hasAdminRoles(p) &&
-          (hasGrantControl(p, "mfa") || hasAuthStrength(p))
-      );
-
-      return {
-        status: matching.length > 0 ? "pass" : "fail",
-        detail:
-          matching.length > 0
-            ? `Found ${matching.length} policy(ies) requiring MFA for admin roles.`
-            : "No dedicated policy requires MFA for administrative roles.",
-        matchingPolicies: matching.map((p) => p.displayName),
+    check: (policies, context) =>
+      evaluate(policies, {
+        criteria: [is.allUsers, is.allApps, is.noAppExclusions, is.unscoped, is.phishingResistant(context)],
+        relevant: (p) => targetsAllUsers(p) && hasMfaGrant(p),
+        passes: "requiring phishing-resistant MFA for all users and resources",
+        fails: "No enabled policy requires phishing-resistant MFA for all users on all resources.",
         remediation:
-          "Create a CA policy targeting admin directory roles (Global Admin, Exchange Admin, Security Admin, etc.) " +
-          "with MFA or phishing-resistant authentication strength as the grant control.",
-      };
-    },
+          'Create a CA policy targeting "All users" → "All resources" with grant ' +
+          '"Require authentication strength: Phishing-resistant MFA". Exclude only break-glass accounts.',
+      }),
   },
   {
-    id: "5.3.3",
+    id: "SUP-1",
     title: "Ensure multifactor authentication is required for guest and external users",
     level: "L1",
-    section: "Supplementary - CA Hardening (not in CIS v7 §5.2.2)",
+    section: "Supplementary - CA Hardening (not in CIS v8 §5.2.2)",
     supplementary: true,
     description:
       "A CA policy must require MFA for guest, B2B collaboration, and external users to prevent unauthorized access " +
@@ -425,18 +403,18 @@ export const CIS_CONTROLS: CISControl[] = [
   {
     id: "5.2.2.5",
     title: "Ensure 'Phishing-resistant MFA strength' is required for Administrators",
-    level: "L2",
+    level: "L1",
     section: "5.2.2 - Conditional Access",
     description:
-      "Administrative roles must be protected with phishing-resistant MFA (FIDO2, certificate-based, or Windows Hello). " +
-      "Standard MFA (push notifications, OTP) is not sufficient for admin accounts due to MFA fatigue and social engineering risks.",
+      "Every role with an active or eligible assignment must require phishing-resistant MFA (Windows Hello, " +
+      "passkey (FIDO2) or certificate; no Temporary Access Pass) on all resources, with no limiting conditions.",
     policyGuidance: {
       suggestedName: "YOURORG - GLOBAL - GRANT - PhishingResistantMFA - AllAdmins",
       portalSteps: [
         { tab: "Name", instructions: ["Enter policy name: YOURORG - GLOBAL - GRANT - PhishingResistantMFA - AllAdmins"] },
-        { tab: "Users", instructions: ["Include → Select Directory roles → choose Global Administrator, Exchange Administrator, Security Administrator, SharePoint Administrator, Conditional Access Administrator, Privileged Authentication Administrator, Privileged Role Administrator", "Exclude → select break-glass / emergency access accounts"] },
-        { tab: "Target resources", instructions: ["Cloud apps → Include → All cloud apps"] },
-        { tab: "Grant", instructions: ["Grant access → check Require authentication strength → select Phishing-resistant MFA (includes FIDO2, Certificate-based authentication, Windows Hello for Business)"] },
+        { tab: "Users", instructions: ["Include → Directory roles → every role with an active or eligible assignment (see Roles & admins)", "Include → users who hold custom or administrative-unit-scoped roles", "Exclude → select break-glass / emergency access accounts"] },
+        { tab: "Target resources", instructions: ["Resources → Include → All resources"] },
+        { tab: "Grant", instructions: ["Grant access → Require authentication strength → Phishing-resistant MFA"] },
         { tab: "Enable policy", instructions: ["Set to Report-only first, then switch to On after validation"] },
       ],
     },
@@ -444,79 +422,49 @@ export const CIS_CONTROLS: CISControl[] = [
       { label: "MS Learn: Require phishing-resistant MFA for admins", url: "https://learn.microsoft.com/entra/identity/conditional-access/policy-admin-phish-resistant-mfa" },
       { label: "MS Learn: Authentication strengths", url: "https://learn.microsoft.com/entra/identity/authentication/concept-authentication-strengths" },
     ],
-    check: (policies, context) => {
-      const matching = getEnabled(policies).filter(
-        (p) => hasAdminRoles(p) && policyUsesPhishingResistant(p, context)
-      );
-
-      if (matching.length > 0) {
-        return {
-          status: "pass",
-          detail: `Found ${matching.length} policy(ies) requiring phishing-resistant MFA for admin roles.` +
-            (matching.some((p) => assessPhishingResistantStrength(p, context).tapAllowed)
-              ? " TAP allowed for recovery. Limit who can issue it and keep its lifetime short." : ""),
-          matchingPolicies: matching.map((p) => p.displayName),
-        };
-      }
-
-      return {
-        status: "fail",
-        detail: "No policy enforces phishing-resistant authentication strength for admin roles.",
-        matchingPolicies: [],
+    check: (policies, context) =>
+      evaluateAdminRoles(policies, context, {
+        criteria: [is.allApps, is.unscoped, is.phishingResistant(context)],
+        relevant: (p) => hasAdminRoles(p) && hasMfaGrant(p),
+        passes: "requires phishing-resistant MFA",
+        fails: "No enabled policy requires phishing-resistant MFA for admin roles on all resources.",
         remediation:
-          "Create a CA policy targeting admin roles with authentication strength set to " +
-          '"Phishing-resistant MFA" (includes FIDO2 security keys, certificate-based auth, and Windows Hello for Business).',
-      };
-    },
+          "Create a CA policy including every assigned admin role → All resources, grant " +
+          '"Require authentication strength: Phishing-resistant MFA".',
+      }),
   },
   {
     id: "5.2.2.10",
     title: "Ensure a managed device is required to register security information",
     level: "L1",
     section: "5.2.2 - Conditional Access",
+    licenseRequirement: "intunePlan1",
     description:
-      "A CA policy must require MFA for the user action 'Register or join devices' OR 'Register security information', " +
-      "preventing unauthorized device registration.",
+      "An enabled CA policy for all users must require a compliant device (optionally OR hybrid joined) for the " +
+      "'Register security information' user action.",
     policyGuidance: {
-      suggestedName: "YOURORG - GLOBAL - GRANT - MFA - RegisterSecurityInfo",
+      suggestedName: "YOURORG - INTUNE - GRANT - ManagedDevice - RegisterSecurityInfo",
       portalSteps: [
-        { tab: "Name", instructions: ["Enter policy name: YOURORG - GLOBAL - GRANT - MFA - RegisterSecurityInfo"] },
+        { tab: "Name", instructions: ["Enter policy name: YOURORG - INTUNE - GRANT - ManagedDevice - RegisterSecurityInfo"] },
         { tab: "Users", instructions: ["Include → All users", "Exclude → select break-glass / emergency access accounts"] },
         { tab: "Target resources", instructions: ["Select User actions → check Register security information"] },
-        { tab: "Grant", instructions: ["Grant access → check Require multifactor authentication"] },
-        { tab: "Enable policy", instructions: ["Set to Report-only first, then switch to On after validation"] },
+        { tab: "Grant", instructions: ["Grant access → Require device to be marked as compliant", "Optionally add Require Microsoft Entra hybrid joined device and choose Require one of the selected controls"] },
+        { tab: "Enable policy", instructions: ["Plan how new users register on an unmanaged device before turning on", "Set to Report-only first, then switch to On after validation"] },
       ],
     },
     msLearnLinks: [
-      { label: "MS Learn: Require MFA for device registration", url: "https://learn.microsoft.com/entra/identity/conditional-access/policy-all-users-device-registration" },
-      { label: "MS Learn: Device registration as user action", url: "https://learn.microsoft.com/entra/identity/conditional-access/concept-conditional-access-cloud-apps#user-actions" },
+      { label: "MS Learn: User actions", url: "https://learn.microsoft.com/entra/identity/conditional-access/concept-conditional-access-cloud-apps#user-actions" },
     ],
-    check: (policies) => {
-      const matching = getEnabled(policies).filter((p) => {
-        const actions = p.conditions.applications.includeUserActions;
-        return (
-          (actions.includes("urn:user:registersecurityinfo") ||
-            actions.includes("urn:user:registerdevice")) &&
-          (hasGrantControl(p, "mfa") || hasAuthStrength(p))
-        );
-      });
-
-      return {
-        status: matching.length > 0 ? "pass" : "fail",
-        detail:
-          matching.length > 0
-            ? `Device/security registration is covered by: ${matching.map((p) =>
-              `${p.displayName} (${[
-                hasGrantControl(p, "mfa") ? "MFA" : "",
-                hasAuthStrength(p) ? "authentication strength" : "",
-              ].filter(Boolean).join(" and ")})`).join(", ")}.`
-            : "No policy requires MFA for registering security info or joining devices.",
-        matchingPolicies: matching.map((p) => p.displayName),
+    check: (policies) =>
+      evaluate(policies, {
+        criteria: [is.allUsers, is.registerSecurityInfo, is.managedDeviceOnly],
+        relevant: (p) => p.conditions.applications.includeUserActions.includes("urn:user:registersecurityinfo"),
+        passes: "requiring a managed device to register security information",
+        fails: "No enabled policy requires a managed device to register security information.",
         remediation:
-          'Create a CA policy targeting user action "Register or join devices" or "Register security information" ' +
-          "with MFA grant control.",
-      };
-    },
+          'Create a CA policy targeting All users → user action "Register security information" with grant ' +
+          '"Require device to be marked as compliant".',
+      }),
   },
   {
     id: "5.2.2.7",
@@ -525,16 +473,17 @@ export const CIS_CONTROLS: CISControl[] = [
     section: "5.2.2 - Conditional Access",
     licenseRequirement: "entraIdP2",
     description:
-      "A risk-based CA policy must require MFA or block access for medium and high-risk sign-ins " +
-      "detected by Identity Protection. Requires Entra ID P2; classified E5 Level 1 in CIS v7.",
+      "An enabled CA policy must require MFA with sign-in frequency 'Every time' for high and medium risk sign-ins, " +
+      "for all users and resources. Requires Entra ID P2; classified E5 Level 1 in CIS v8.",
     policyGuidance: {
       suggestedName: "YOURORG - P2 - GLOBAL - GRANT - SignInRisk-MediumHigh",
       portalSteps: [
         { tab: "Name", instructions: ["Enter policy name: YOURORG - P2 - GLOBAL - GRANT - SignInRisk-MediumHigh"] },
         { tab: "Users", instructions: ["Include → All users", "Exclude → select break-glass / emergency access accounts"] },
-        { tab: "Target resources", instructions: ["Cloud apps → Include → All cloud apps"] },
+        { tab: "Target resources", instructions: ["Resources → Include → All resources, with no exclusions"] },
         { tab: "Conditions", instructions: ["Sign-in risk → Configure Yes → check High and Medium"] },
         { tab: "Grant", instructions: ["Grant access → check Require multifactor authentication"] },
+        { tab: "Session", instructions: ["Sign-in frequency → Every time"] },
         { tab: "Enable policy", instructions: ["Set to Report-only first, then switch to On after validation", "Requires Entra ID P2 license"] },
       ],
     },
@@ -552,64 +501,40 @@ export const CIS_CONTROLS: CISControl[] = [
         url: "https://learn.microsoft.com/entra/id-protection/howto-identity-protection-configure-risk-policies#migrate-risk-policies-to-conditional-access",
       },
     ],
-    check: (policies) => {
-      const matching = getEnabled(policies).filter((p) => {
-        const riskLevels = p.conditions.signInRiskLevels ?? [];
-        return (
-          riskLevels.length > 0 &&
-          (hasGrantControl(p, "mfa") ||
-            hasGrantControl(p, "block") ||
-            hasAuthStrength(p))
-        );
-      });
-
-      const coversHigh = matching.some((p) =>
-        p.conditions.signInRiskLevels?.includes("high")
-      );
-      const coversMedium = matching.some((p) =>
-        p.conditions.signInRiskLevels?.includes("medium")
-      );
-
-      let status: CISStatus = "fail";
-      if (coversHigh && coversMedium) status = "pass";
-      else if (coversHigh || coversMedium) status = "pass";
-
-      return {
-        status,
-        detail:
-          status === "pass"
-            ? `Sign-in risk policies cover: ${coversHigh ? "High" : ""}${coversHigh && coversMedium ? " + " : ""}${coversMedium ? "Medium" : ""} risk levels.`
-            : "No sign-in risk-based CA policy found. Requires Entra ID P2.",
-        matchingPolicies: matching.map((p) => p.displayName),
+    check: (policies) =>
+      evaluate(policies, {
+        criteria: [is.allUsers, is.allApps, is.noAppExclusions, is.signInRisk, is.blockOrMfa, is.blockOrEveryTime, is.noUserRisk],
+        relevant: (p) => !!p.conditions.signInRiskLevels?.length,
+        passes: "challenging high and medium risk sign-ins",
+        fails: "No enabled policy challenges both high and medium risk sign-ins for all users and resources. Requires Entra ID P2.",
         remediation:
-          'Create CA policies targeting "All users" → "All cloud apps" with sign-in risk condition set to ' +
-          '"High" and "Medium" with appropriate grant controls. Requires Entra ID P2 license.',
-      };
-    },
+          'Create a CA policy targeting "All users" → "All resources" with sign-in risk "High" and "Medium", ' +
+          'grant "Require multifactor authentication" and sign-in frequency "Every time".',
+      }),
   },
   {
     id: "5.2.2.6",
-    title: "Enable Identity Protection user risk policies",
+    title: "Ensure 'Require risk remediation' is enforced for high risk users",
     level: "L1",
     section: "5.2.2 - Conditional Access",
     licenseRequirement: "entraIdP2",
     description:
-      "A risk-based CA policy must require password change and MFA (or Require Risk Remediation) for medium and high-risk users " +
-      "detected by Identity Protection. Requires Entra ID P2; classified E5 Level 1 in CIS v7.",
+      "An enabled CA policy must require risk remediation with an authentication strength and sign-in frequency " +
+      "'Every time' for high-risk users, for all users and resources. Requires Entra ID P2; E5 Level 1 in CIS v8.",
     policyGuidance: {
-      suggestedName: "YOURORG - P2 - GLOBAL - GRANT - UserRisk-MediumHigh",
+      suggestedName: "YOURORG - P2 - GLOBAL - GRANT - UserRisk-High-Remediation",
       portalSteps: [
-        { tab: "Name", instructions: ["Enter policy name: YOURORG - P2 - GLOBAL - GRANT - UserRisk-MediumHigh"] },
+        { tab: "Name", instructions: ["Enter policy name: YOURORG - P2 - GLOBAL - GRANT - UserRisk-High-Remediation"] },
         { tab: "Users", instructions: ["Include → All users", "Exclude → select break-glass / emergency access accounts"] },
-        { tab: "Target resources", instructions: ["Cloud apps → Include → All cloud apps"] },
-        { tab: "Conditions", instructions: ["User risk → Configure Yes → check High and Medium"] },
-        { tab: "Grant", instructions: ["Grant access → check Require multifactor authentication AND Require password change", "OR use the new Require risk remediation control (preview) - automatically applies auth strength + sign-in frequency every time"] },
+        { tab: "Target resources", instructions: ["Resources → Include → All resources, with no exclusions"] },
+        { tab: "Conditions", instructions: ["User risk → Configure Yes → check High", "Leave sign-in risk unconfigured"] },
+        { tab: "Grant", instructions: ["Grant access → Require risk remediation", "Require authentication strength → Multifactor authentication"] },
+        { tab: "Session", instructions: ["Sign-in frequency → Every time (added automatically)"] },
         { tab: "Enable policy", instructions: ["Set to Report-only first, then switch to On after validation", "Requires Entra ID P2 license"] },
       ],
     },
     msLearnLinks: [
-      { label: "MS Learn: Require password change for high-risk users", url: "https://learn.microsoft.com/entra/identity/conditional-access/policy-risk-based-user" },
-      { label: "MS Learn: Require risk remediation (preview)", url: "https://learn.microsoft.com/entra/id-protection/concept-identity-protection-policies#require-risk-remediation-with-microsoft-managed-remediation-preview" },
+      { label: "MS Learn: Require risk remediation", url: "https://learn.microsoft.com/entra/id-protection/concept-identity-protection-policies#require-risk-remediation-with-microsoft-managed-remediation-preview" },
       { label: "MS Learn: Configure risk policies", url: "https://learn.microsoft.com/entra/id-protection/howto-identity-protection-configure-risk-policies" },
     ],
     advisories: [
@@ -622,43 +547,16 @@ export const CIS_CONTROLS: CISControl[] = [
         url: "https://learn.microsoft.com/entra/id-protection/howto-identity-protection-configure-risk-policies#migrate-risk-policies-to-conditional-access",
       },
     ],
-    check: (policies) => {
-      const matching = getEnabled(policies).filter((p) => {
-        const riskLevels = p.conditions.userRiskLevels ?? [];
-        return (
-          riskLevels.length > 0 &&
-          (hasGrantControl(p, "passwordChange") ||
-            hasGrantControl(p, "mfa") ||
-            hasGrantControl(p, "block") ||
-            hasRiskRemediation(p))
-        );
-      });
-
-      const coversHigh = matching.some((p) =>
-        p.conditions.userRiskLevels?.includes("high")
-      );
-      const coversMedium = matching.some((p) =>
-        p.conditions.userRiskLevels?.includes("medium")
-      );
-
-      let status: CISStatus = "fail";
-      if (coversHigh && coversMedium) status = "pass";
-      else if (coversHigh || coversMedium) status = "pass";
-
-      return {
-        status,
-        detail:
-          status === "pass"
-            ? `User risk policies cover: ${coversHigh ? "High" : ""}${coversHigh && coversMedium ? " + " : ""}${coversMedium ? "Medium" : ""} risk levels` +
-              (matching.some((p) => hasRiskRemediation(p)) ? " (using Require Risk Remediation)." : ".")
-            : "No user risk-based CA policy found. Requires Entra ID P2.",
-        matchingPolicies: matching.map((p) => p.displayName),
+    check: (policies) =>
+      evaluate(policies, {
+        criteria: [is.allUsers, is.allApps, is.noAppExclusions, is.highUserRisk, is.riskRemediation, is.sifEveryTime, is.noSignInRisk],
+        relevant: (p) => !!p.conditions.userRiskLevels?.length,
+        passes: "requiring risk remediation for high-risk users",
+        fails: "No enabled policy requires risk remediation for high-risk users. Requires Entra ID P2.",
         remediation:
-          'Create a CA policy targeting "All users" → "All cloud apps" with user risk condition set to ' +
-          '"High" and "Medium". Use either Require password change + MFA, or the new Require Risk Remediation ' +
-            "control (preview) which handles both password and passwordless flows. Requires Entra ID P2.",
-      };
-    },
+          'Create a CA policy targeting "All users" → "All resources" with user risk "High", grant ' +
+          '"Require risk remediation" plus an authentication strength, and sign-in frequency "Every time".',
+      }),
   },
   {
     id: "5.2.2.15",
@@ -683,99 +581,16 @@ export const CIS_CONTROLS: CISControl[] = [
       { label: "MS Learn: Named locations in Conditional Access", url: "https://learn.microsoft.com/entra/identity/conditional-access/concept-assignment-network" },
       { label: "MS Learn: Block access by location", url: "https://learn.microsoft.com/entra/identity/conditional-access/howto-conditional-access-policy-location" },
     ],
-    check: (policies) => {
-      const matching = getEnabled(policies).filter((p) => {
-        const locs = p.conditions.locations;
-        return (
-          targetsAllUsers(p) &&
-          targetsAllApps(p) &&
-          hasGrantControl(p, "block") &&
-          locs != null &&
-          locs.includeLocations.length > 0
-        );
-      });
-
-      // ── Near-miss detection for geo-blocking policies ──────────────
-      // Catches policies that have block + location conditions but are
-      // missing Cloud Apps or Users scope, or are disabled/report-only.
-      const nearMissPolicies: NearMissPolicy[] = [];
-
-      if (matching.length === 0) {
-        for (const p of getEnabled(policies)) {
-          const locs = p.conditions.locations;
-          const hasBlock = hasGrantControl(p, "block");
-          const hasLocations = locs != null && locs.includeLocations.length > 0;
-
-          // Only consider policies that look like geo-blocking attempts
-          if (!hasBlock || !hasLocations) continue;
-
-          const met: string[] = [];
-          const gaps: string[] = [];
-
-          met.push("Grant control: Block access ✓");
-          met.push("Location conditions configured ✓");
-
-          if (targetsAllUsers(p)) {
-            met.push("Targets: All users ✓");
-          } else {
-            gaps.push("Users not set to \"All users\" - geo-block may not cover all accounts");
-          }
-
-          if (targetsAllApps(p)) {
-            met.push("Cloud apps: All cloud apps ✓");
-          } else {
-            gaps.push("Cloud apps not set to \"All cloud apps\" - geo-block does not protect any resources");
-          }
-
-          if (gaps.length > 0) {
-            nearMissPolicies.push({
-              policyName: p.displayName,
-              state: p.state as NearMissPolicy["state"],
-              met,
-              gaps,
-            });
-          }
-        }
-
-        // Also check disabled/report-only policies that would fully pass
-        for (const p of policies.filter(
-          (pol) => pol.state === "disabled" || pol.state === "enabledForReportingButNotEnforced"
-        )) {
-          const locs = p.conditions.locations;
-          if (
-            targetsAllUsers(p) &&
-            targetsAllApps(p) &&
-            hasGrantControl(p, "block") &&
-            locs != null &&
-            locs.includeLocations.length > 0
-          ) {
-            nearMissPolicies.push({
-              policyName: p.displayName,
-              state: p.state as NearMissPolicy["state"],
-              met: ["Satisfies all geo-blocking criteria"],
-              gaps: [
-                p.state === "disabled"
-                  ? "Policy is disabled - enable it to enforce the geo-block"
-                  : "Policy is in report-only mode - switch to On to enforce",
-              ],
-            });
-          }
-        }
-      }
-
-      return {
-        status: matching.length > 0 ? "pass" : "fail",
-        detail:
-          matching.length > 0
-            ? `Found ${matching.length} geo-blocking policy(ies).`
-            : "No policy blocks access from non-allowed countries.",
-        matchingPolicies: matching.map((p) => p.displayName),
-        nearMissPolicies: nearMissPolicies.length > 0 ? nearMissPolicies : undefined,
+    check: (policies) =>
+      evaluate(policies, {
+        criteria: [is.allUsers, is.allApps, is.noAppExclusions, is.geoInclude, is.geoExclude, is.block],
+        relevant: (p) => blocks(p) && !!p.conditions.locations?.includeLocations?.length,
+        passes: "blocking access outside permitted locations",
+        fails: "No enabled policy blocks access from non-permitted locations for all users and resources.",
         remediation:
           "Create a named location with allowed countries, then create a CA policy targeting All users → " +
-            "All cloud apps → block access from all locations except the allowed country list.",
-      };
-    },
+          "All resources → block access from any location except the allowed list.",
+      }),
   },
   {
     id: "5.2.2.3",
@@ -799,34 +614,22 @@ export const CIS_CONTROLS: CISControl[] = [
     msLearnLinks: [
       { label: "MS Learn: Block legacy authentication", url: "https://learn.microsoft.com/entra/identity/conditional-access/policy-block-legacy-authentication" },
     ],
-    check: (policies) => {
-      const matching = getEnabled(policies).filter((p) => {
-        const types = p.conditions.clientAppTypes;
-        return (
-          targetsAllUsers(p) &&
-          (types.includes("exchangeActiveSync") || types.includes("other")) &&
-          hasGrantControl(p, "block")
-        );
-      });
-
-      return {
-        status: matching.length > 0 ? "pass" : "fail",
-        detail:
-          matching.length > 0
-            ? `Found ${matching.length} policy(ies) blocking legacy authentication.`
-            : "No policy blocks legacy authentication protocols.",
-        matchingPolicies: matching.map((p) => p.displayName),
+    check: (policies) =>
+      evaluate(policies, {
+        criteria: [is.allUsers, is.allApps, is.noAppExclusions, is.legacyClients, is.block],
+        relevant: (p) => blocks(p) && p.conditions.clientAppTypes.some((t) => t === "exchangeActiveSync" || t === "other"),
+        passes: "blocking legacy authentication",
+        fails: "No enabled policy blocks both legacy client types for all users and resources.",
         remediation:
-          'Create a CA policy targeting "All users" → "All cloud apps" with client apps "Exchange ActiveSync clients" ' +
+          'Create a CA policy targeting "All users" → "All resources" with client apps "Exchange ActiveSync clients" ' +
           'and "Other clients" and grant control "Block access".',
-      };
-    },
+      }),
   },
   {
-    id: "5.3.10",
+    id: "SUP-2",
     title: "Ensure continuous access evaluation is not disabled",
     level: "L1",
-    section: "Supplementary - CA Hardening (not in CIS v7 §5.2.2)",
+    section: "Supplementary - CA Hardening (not in CIS v8 §5.2.2)",
     supplementary: true,
     description:
       "Continuous access evaluation (CAE) enables real-time revocation of access tokens when security events occur. " +
@@ -864,10 +667,10 @@ export const CIS_CONTROLS: CISControl[] = [
     },
   },
   {
-    id: "5.3.11",
+    id: "SUP-3",
     title: "Ensure unknown or unsupported device platforms are blocked",
     level: "L1",
-    section: "Supplementary - CA Hardening (not in CIS v7 §5.2.2)",
+    section: "Supplementary - CA Hardening (not in CIS v8 §5.2.2)",
     supplementary: true,
     description:
       "Users should be blocked from accessing resources when the device type is unknown or unsupported. " +
@@ -962,35 +765,16 @@ export const CIS_CONTROLS: CISControl[] = [
       { label: "MS Learn: Block device code flow", url: "https://learn.microsoft.com/entra/identity/conditional-access/policy-block-authentication-flows" },
       { label: "MS Learn: Authentication flows condition", url: "https://learn.microsoft.com/entra/identity/conditional-access/concept-conditional-access-conditions#authentication-flows" },
     ],
-    check: (policies) => {
-      const matching = getEnabled(policies).filter((p) => {
-        const authFlows = (p.conditions as Record<string, unknown>)
-          .authenticationFlows as
-          | { transferMethods?: string }
-          | null
-          | undefined;
-        const blocksDeviceCode =
-          authFlows?.transferMethods != null &&
-          authFlows.transferMethods.toLowerCase().includes("devicecodeflow");
-        return (
-          targetsAllUsers(p) &&
-          hasGrantControl(p, "block") &&
-          blocksDeviceCode
-        );
-      });
-
-      return {
-        status: matching.length > 0 ? "pass" : "fail",
-        detail:
-          matching.length > 0
-            ? `Found ${matching.length} policy(ies) blocking device code / auth transfer flows.`
-            : "No policy blocks device code authentication flow.",
-        matchingPolicies: matching.map((p) => p.displayName),
+    check: (policies) =>
+      evaluate(policies, {
+        criteria: [is.allUsers, is.allApps, is.deviceCodeFlow, is.block],
+        relevant: is.deviceCodeFlow.ok,
+        passes: "blocking the device code flow",
+        fails: "No enabled policy blocks the device code flow for all users and resources.",
         remediation:
-          'Create a CA policy targeting "All users" → "All cloud apps" with authentication flow condition ' +
+          'Create a CA policy targeting "All users" → "All resources" with authentication flow condition ' +
           '"Device code flow" and grant control "Block access". Exclude Teams device resource accounts if needed.',
-      };
-    },
+      }),
   },
   {
     id: "5.2.2.4",
@@ -1005,9 +789,9 @@ export const CIS_CONTROLS: CISControl[] = [
       suggestedName: "YOURORG - APP - SESSION - AdminPortal-SIF(4Hours)",
       portalSteps: [
         { tab: "Name", instructions: ["Enter policy name: YOURORG - APP - SESSION - AdminPortal-SIF(4Hours)"] },
-        { tab: "Users", instructions: ["Include → Directory roles → select all privileged admin roles (Global Administrator, Security Administrator, Exchange Administrator, SharePoint Administrator, etc.)"] },
-        { tab: "Target resources", instructions: ["Cloud apps → Include → Select apps → Microsoft Admin Portals (includes Azure portal, Microsoft 365 admin center, Exchange admin center, etc.)"] },
-        { tab: "Session", instructions: ["Sign-in frequency → set to 4 hours", "Persistent browser session → optionally set to 'Never persistent'"] },
+        { tab: "Users", instructions: ["Include → Directory roles → every role with an active or eligible assignment", "Include → users who hold custom or scoped roles", "Exclude → select break-glass / emergency access accounts"] },
+        { tab: "Target resources", instructions: ["Resources → Include → All resources, with no exclusions"] },
+        { tab: "Session", instructions: ["Sign-in frequency → 4 hours or less", "Persistent browser session → Never persistent"] },
         { tab: "Enable policy", instructions: ["Set to Report-only first, confirm admin workflows are not disrupted, then switch to On"] },
       ],
     },
@@ -1015,36 +799,26 @@ export const CIS_CONTROLS: CISControl[] = [
       { label: "MS Learn: Sign-in frequency", url: "https://learn.microsoft.com/entra/identity/conditional-access/concept-session-lifetime#user-sign-in-frequency" },
       { label: "MS Learn: Session controls", url: "https://learn.microsoft.com/entra/identity/conditional-access/concept-conditional-access-session" },
     ],
-    check: (policies) => {
-      const matching = getEnabled(policies).filter((p) => {
-        return (
-          hasAdminRoles(p) &&
-          p.sessionControls?.signInFrequency?.isEnabled === true
-        );
-      });
-
-      return {
-        status: matching.length > 0 ? "pass" : "fail",
-        detail:
-          matching.length > 0
-            ? `Found ${matching.length} policy(ies) limiting admin sign-in frequency.`
-            : "No policy limits sign-in frequency for admin roles.",
-        matchingPolicies: matching.map((p) => p.displayName),
+    check: (policies, context) =>
+      evaluateAdminRoles(policies, context, {
+        criteria: [is.allApps, is.noAppExclusions, is.unscoped, is.sifWithin(4, "4 hours"), is.neverPersistent],
+        relevant: (p) => hasAdminRoles(p) && !!p.sessionControls?.signInFrequency?.isEnabled,
+        passes: "enforces 4-hour, non-persistent sessions",
+        fails: "No enabled policy limits admin sign-in frequency to 4 hours with non-persistent browser sessions.",
         remediation:
-          "Create a CA policy targeting admin roles (or Microsoft Admin Portals) with session control " +
-          "sign-in frequency set to 4 hours or less.",
-      };
-    },
+          "Create a CA policy including every assigned admin role → All resources, with sign-in frequency of " +
+          "4 hours or less and persistent browser session 'Never persistent'.",
+      }),
   },
 
   // ═══════════════════════════════════════════════════════════════════════
-  // Identity Protection, device & risk controls (CIS v7 §5.2.2)
+  // Identity Protection, device & risk controls (CIS v8 §5.2.2)
   // ═══════════════════════════════════════════════════════════════════════
   {
-    id: "5.4.1",
+    id: "SUP-4",
     title: "Ensure high-risk users are blocked",
     level: "L1",
-    section: "Supplementary - CA Hardening (not in CIS v7 §5.2.2)",
+    section: "Supplementary - CA Hardening (not in CIS v8 §5.2.2)",
     supplementary: true,
     licenseRequirement: "entraIdP2",
     description:
@@ -1097,16 +871,15 @@ export const CIS_CONTROLS: CISControl[] = [
     section: "5.2.2 - Conditional Access",
     licenseRequirement: "entraIdP2",
     description:
-      "A CA policy should block access for sign-ins with high risk level. High-risk sign-ins indicate " +
-      "strong likelihood of compromised credentials or anomalous behavior.",
+      "An enabled CA policy must block sign-ins with high or medium risk for all users and resources.",
     policyGuidance: {
-      suggestedName: "YOURORG - P2 - GLOBAL - BLOCK - HighRiskSignIns",
+      suggestedName: "YOURORG - P2 - GLOBAL - BLOCK - SignInRisk-MediumHigh",
       portalSteps: [
-        { tab: "Name", instructions: ["Enter policy name: YOURORG - P2 - GLOBAL - BLOCK - HighRiskSignIns"] },
+        { tab: "Name", instructions: ["Enter policy name: YOURORG - P2 - GLOBAL - BLOCK - SignInRisk-MediumHigh"] },
         { tab: "Users", instructions: ["Include → All users", "Exclude → break-glass / emergency access accounts"] },
-        { tab: "Target resources", instructions: ["Cloud apps → Include → All cloud apps"] },
-        { tab: "Conditions", instructions: ["Sign-in risk → Configure Yes → select 'High'"] },
-        { tab: "Grant", instructions: ["Block access (or Grant access → Require multifactor authentication)"] },
+        { tab: "Target resources", instructions: ["Resources → Include → All resources, with no exclusions"] },
+        { tab: "Conditions", instructions: ["Sign-in risk → Configure Yes → check High and Medium"] },
+        { tab: "Grant", instructions: ["Block access"] },
         { tab: "Enable policy", instructions: ["Set to Report-only first, review Identity Protection risk reports, then switch to On"] },
       ],
     },
@@ -1114,32 +887,16 @@ export const CIS_CONTROLS: CISControl[] = [
       { label: "MS Learn: Block access for high-risk sign-ins", url: "https://learn.microsoft.com/entra/identity/conditional-access/policy-risk-based-sign-in" },
       { label: "MS Learn: ID Protection - risk policies", url: "https://learn.microsoft.com/entra/id-protection/howto-identity-protection-configure-risk-policies" },
     ],
-    check: (policies) => {
-      const matching = getEnabled(policies).filter((p) => {
-        const riskLevels = p.conditions.signInRiskLevels ?? [];
-        return (
-          riskLevels.includes("high") &&
-          (hasGrantControl(p, "block") || hasGrantControl(p, "mfa") || hasAuthStrength(p))
-        );
-      });
-
-      return {
-        status: matching.length > 0 ? "pass" : "fail",
-        detail:
-          matching.length > 0
-            ? `High-risk sign-ins are addressed by: ${matching.map((p) =>
-              `${p.displayName} (${[
-                hasGrantControl(p, "block") ? "block" : "",
-                hasGrantControl(p, "mfa") ? "MFA" : "",
-                hasAuthStrength(p) ? "authentication strength" : "",
-              ].filter(Boolean).join(" and ")})`).join(", ")}.`
-            : "No policy addresses high-risk sign-ins.",
-        matchingPolicies: matching.map((p) => p.displayName),
+    check: (policies) =>
+      evaluate(policies, {
+        criteria: [is.allUsers, is.allApps, is.noAppExclusions, is.signInRisk, is.block, is.noUserRisk],
+        relevant: (p) => !!p.conditions.signInRiskLevels?.length,
+        passes: "blocking high and medium risk sign-ins",
+        fails: "No enabled policy blocks both high and medium risk sign-ins for all users and resources.",
         remediation:
-          'Create a CA policy targeting "All users" with sign-in risk condition set to "High" and ' +
-          'grant control "Block access" or "Require MFA". Requires Entra ID P2.',
-      };
-    },
+          'Create a CA policy targeting "All users" → "All resources" with sign-in risk "High" and "Medium" and ' +
+          'grant control "Block access". Requires Entra ID P2.',
+      }),
   },
   {
     id: "5.2.2.9",
@@ -1166,62 +923,16 @@ export const CIS_CONTROLS: CISControl[] = [
       { label: "MS Learn: Intune device compliance", url: "https://learn.microsoft.com/mem/intune/protect/device-compliance-get-started" },
       { label: "MS Learn: Grant controls", url: "https://learn.microsoft.com/entra/identity/conditional-access/concept-conditional-access-grant#require-device-to-be-marked-as-compliant" },
     ],
-    check: (policies) => {
-      const matching = getEnabled(policies).filter((p) =>
-        hasGrantControl(p, "compliantDevice")
-      );
-
-      if (matching.length > 0) {
-        return {
-          status: "pass",
-          detail: `Found ${matching.length} policy(ies) requiring compliant devices.`,
-          matchingPolicies: matching.map((p) => p.displayName),
-        };
-      }
-
-      // Near-miss: find policies with related device grant controls
-      const nearMissPolicies: NearMissPolicy[] = [];
-      for (const p of policies) {
-        const met: string[] = [];
-        const gaps: string[] = [];
-
-        const isActive = p.state === "enabled" || p.state === "enabledForReportingButNotEnforced";
-        const hasCompliant = hasGrantControl(p, "compliantDevice");
-        const hasDomainJoined = hasGrantControl(p, "domainJoinedDevice");
-
-        if (!hasCompliant && !hasDomainJoined) continue;
-
-        if (isActive) met.push("Policy is " + (p.state === "enabledForReportingButNotEnforced" ? "report-only" : "enabled"));
-        else gaps.push("Policy is disabled - enable it or set to report-only");
-
-        if (hasCompliant) met.push("Has 'Require compliant device' grant control");
-        else gaps.push("Missing 'Require compliant device' grant control");
-
-        if (hasDomainJoined && !hasCompliant) {
-          met.push("Has 'Require Hybrid Azure AD joined device'");
-          gaps.push("Hybrid join alone does not satisfy CIS - add 'Require device to be marked as compliant'");
-        }
-
-        if (gaps.length > 0) {
-          nearMissPolicies.push({
-            policyName: p.displayName,
-            state: p.state as NearMissPolicy["state"],
-            met,
-            gaps,
-          });
-        }
-      }
-
-      return {
-        status: "fail",
-        detail: "No policy requires device compliance.",
-        matchingPolicies: [],
-        nearMissPolicies: nearMissPolicies.length > 0 ? nearMissPolicies : undefined,
+    check: (policies) =>
+      evaluate(policies, {
+        criteria: [is.allUsers, is.allApps, is.managedDeviceOnly, is.noRisk],
+        relevant: (p) => hasGrantControl(p, "compliantDevice") || hasGrantControl(p, "domainJoinedDevice"),
+        passes: "requiring a managed device for authentication",
+        fails: "No enabled policy requires a compliant device for all users and resources.",
         remediation:
-          'Create a CA policy with grant control "Require device to be marked as compliant". ' +
-          "This requires Intune enrollment and device compliance policies.",
-      };
-    },
+          'Create a CA policy targeting All users → All resources with grant control "Require device to be ' +
+          'marked as compliant" (optionally OR hybrid joined). This requires Intune compliance policies.',
+      }),
   },
   {
     id: "5.2.2.16",
@@ -1237,7 +948,7 @@ export const CIS_CONTROLS: CISControl[] = [
         { tab: "Name", instructions: ["Enter policy name: YOURORG - APP - SESSION - Windows - TokenProtection"] },
         { tab: "Users", instructions: ["Include → All users", "Exclude → break-glass accounts, Surface Hub device accounts, Teams Rooms accounts"] },
         { tab: "Target resources", instructions: ["Cloud apps → Include → Select apps → Office 365 Exchange Online, Office 365 SharePoint Online, Microsoft Teams"] },
-        { tab: "Conditions", instructions: ["Device platforms → Configure Yes → Include: Windows only", "Client apps → Browser, Mobile apps and desktop clients"] },
+        { tab: "Conditions", instructions: ["Device platforms → Configure Yes → Include: Windows only", "Client apps → Configure Yes → Mobile apps and desktop clients only"] },
         { tab: "Session", instructions: ["Require token protection for sign-in sessions → Enabled"] },
         { tab: "Enable policy", instructions: ["Set to Report-only first - token protection is in preview and may affect non-Windows clients. Verify Windows SSO works, then switch to On"] },
       ],
@@ -1246,32 +957,17 @@ export const CIS_CONTROLS: CISControl[] = [
       { label: "MS Learn: Token protection", url: "https://learn.microsoft.com/entra/identity/conditional-access/concept-token-protection" },
       { label: "MS Learn: Protecting tokens in Entra", url: "https://learn.microsoft.com/entra/identity/devices/protecting-tokens-microsoft-entra-id" },
     ],
-    check: (policies) => {
-      const matching = getEnabled(policies).filter((p) => {
-        const session = p.sessionControls as Record<string, unknown> | undefined;
-        if (!session) return false;
-        const ssis = session.secureSignInSession as
-          | { isEnabled?: boolean }
-          | undefined;
-        const tp = session.tokenProtection as
-          | { signInSessionTokenProtection?: { isEnabled?: boolean } }
-          | undefined;
-        return ssis?.isEnabled || tp?.signInSessionTokenProtection?.isEnabled;
-      });
-
-      return {
-        status: matching.length > 0 ? "pass" : "fail",
-        detail:
-          matching.length > 0
-            ? `Found ${matching.length} policy(ies) enforcing token protection.`
-            : "No policy enforces token protection for sign-in sessions.",
-        matchingPolicies: matching.map((p) => p.displayName),
+    check: (policies) =>
+      evaluate(policies, {
+        criteria: [is.someUsers, is.tokenApps, is.windows, is.desktopClientsOnly, is.tokenProtection],
+        relevant: is.tokenProtection.ok,
+        passes: "enforcing token protection",
+        fails: "No enabled policy enforces token protection for Exchange, SharePoint and Teams on Windows.",
         remediation:
           "Create a CA policy targeting Exchange Online, SharePoint Online, and Teams Services with session " +
           'control "Require token protection for sign-in sessions". Target Windows platform only, ' +
           "desktop clients only. Exclude Surface Hub and Teams Rooms device accounts.",
-      };
-    },
+      }),
   },
   {
     id: "5.2.2.11",
@@ -1288,6 +984,7 @@ export const CIS_CONTROLS: CISControl[] = [
         { tab: "Name", instructions: ["Enter policy name: YOURORG - APP - SESSION - IntuneEnrollment-SIF(EveryTime)"] },
         { tab: "Users", instructions: ["Include → All users", "Exclude → break-glass / emergency access accounts"] },
         { tab: "Target resources", instructions: ["Resources (cloud apps) → Include → Select resources → Microsoft Intune Enrollment", "Note: if the app is missing, create the service principal for app ID d4ebce55-015a-49b5-a083-c84d1797ae8c"] },
+        { tab: "Grant", instructions: ["Grant access → Require multifactor authentication (or an authentication strength)"] },
         { tab: "Session", instructions: ["Sign-in frequency → Every time"] },
         { tab: "Enable policy", instructions: ["Set to Report-only first, verify enrollment still works, then switch to On"] },
       ],
@@ -1296,28 +993,16 @@ export const CIS_CONTROLS: CISControl[] = [
       { label: "MS Learn: Require reauthentication every time", url: "https://learn.microsoft.com/entra/identity/conditional-access/policy-all-users-device-registration" },
       { label: "MS Learn: Sign-in frequency", url: "https://learn.microsoft.com/entra/identity/conditional-access/concept-session-lifetime#user-sign-in-frequency" },
     ],
-    check: (policies) => {
-      const INTUNE_ENROLLMENT_APP = "d4ebce55-015a-49b5-a083-c84d1797ae8c";
-      const matching = getEnabled(policies).filter((p) => {
-        const apps = p.conditions.applications.includeApplications.map((a) => a.toLowerCase());
-        const targetsIntune = apps.includes(INTUNE_ENROLLMENT_APP);
-        const sif = p.sessionControls?.signInFrequency;
-        const everyTime = sif?.isEnabled === true && sif.frequencyInterval === "everyTime";
-        return targetsIntune && everyTime;
-      });
-
-      return {
-        status: matching.length > 0 ? "pass" : "fail",
-        detail:
-          matching.length > 0
-            ? `Found ${matching.length} policy(ies) requiring 'Every time' sign-in for Intune Enrollment.`
-            : "No policy sets sign-in frequency to 'Every time' for the Microsoft Intune Enrollment resource.",
-        matchingPolicies: matching.map((p) => p.displayName),
+    check: (policies) =>
+      evaluate(policies, {
+        criteria: [is.allUsers, is.intuneEnrollment, is.mfa, is.sifEveryTime],
+        relevant: is.intuneEnrollment.ok,
+        passes: "requiring MFA every time for Intune Enrollment",
+        fails: "No enabled policy requires MFA with 'Every time' sign-in for Microsoft Intune Enrollment.",
         remediation:
-          "Create a CA policy targeting All users → Microsoft Intune Enrollment resource with session control " +
-          "sign-in frequency set to 'Every time'. Exclude only break-glass accounts.",
-      };
-    },
+          "Create a CA policy targeting All users → Microsoft Intune Enrollment with MFA and sign-in frequency " +
+          "'Every time'. Exclude only break-glass accounts.",
+      }),
   },
   {
     id: "5.2.2.13",
@@ -1340,33 +1025,16 @@ export const CIS_CONTROLS: CISControl[] = [
     msLearnLinks: [
       { label: "MS Learn: User sign-in frequency", url: "https://learn.microsoft.com/entra/identity/conditional-access/concept-session-lifetime#user-sign-in-frequency" },
     ],
-    check: (policies) => {
-      const matching = getEnabled(policies).filter((p) => {
-        const sif = p.sessionControls?.signInFrequency;
-        if (!sif?.isEnabled || sif.value == null) return false;
-        if (sif.frequencyInterval === "everyTime") return false; // that is 5.2.2.11, not periodic
-        const minutes =
-          sif.type === "hours"
-            ? sif.value * 60
-            : sif.type === "days"
-              ? sif.value * 24 * 60
-              : sif.value;
-        const within7Days = minutes <= 7 * 24 * 60;
-        return targetsAllUsers(p) && targetsAllApps(p) && within7Days;
-      });
-
-      return {
-        status: matching.length > 0 ? "pass" : "fail",
-        detail:
-          matching.length > 0
-            ? `Found ${matching.length} policy(ies) enforcing periodic reauthentication (≤ 7 days) for all users.`
-            : "No policy enforces periodic reauthentication of 7 days or less for all users.",
-        matchingPolicies: matching.map((p) => p.displayName),
+    check: (policies) =>
+      evaluate(policies, {
+        criteria: [is.allUsers, is.allApps, is.sifWithin(168, "7 days"), is.noRisk],
+        relevant: (p) => targetsAllUsers(p) && !!p.sessionControls?.signInFrequency?.isEnabled,
+        passes: "enforcing periodic reauthentication of 7 days or less",
+        fails: "No enabled policy enforces periodic reauthentication of 7 days or less for all users.",
         remediation:
-          "Create a CA policy targeting All users → All cloud apps with session control 'Periodic reauthentication' " +
+          "Create a CA policy targeting All users → All resources with session control 'Periodic reauthentication' " +
           "set to 7 days or less. Exclude only break-glass accounts.",
-      };
-    },
+      }),
   },
   {
     id: "5.2.2.14",
@@ -1429,34 +1097,52 @@ export const CIS_CONTROLS: CISControl[] = [
     msLearnLinks: [
       { label: "MS Learn: Authentication flows condition", url: "https://learn.microsoft.com/entra/identity/conditional-access/concept-conditional-access-conditions#authentication-flows" },
     ],
-    check: (policies) => {
-      const matching = getEnabled(policies).filter((p) => {
-        const authFlows = (p.conditions as Record<string, unknown>)
-          .authenticationFlows as { transferMethods?: string } | null | undefined;
-        const blocksTransfer =
-          authFlows?.transferMethods != null &&
-          authFlows.transferMethods.toLowerCase().includes("authenticationtransfer");
-        return targetsAllUsers(p) && hasGrantControl(p, "block") && blocksTransfer;
-      });
-
-      return {
-        status: matching.length > 0 ? "pass" : "fail",
-        detail:
-          matching.length > 0
-            ? `Found ${matching.length} policy(ies) blocking the authentication transfer flow.`
-            : "No policy blocks the authentication transfer flow.",
-        matchingPolicies: matching.map((p) => p.displayName),
+    check: (policies) =>
+      evaluate(policies, {
+        criteria: [is.allUsers, is.allApps, is.noAppExclusions, is.authTransfer, is.block],
+        relevant: is.authTransfer.ok,
+        passes: "blocking authentication transfer",
+        fails: "No enabled policy blocks authentication transfer for all users and resources.",
         remediation:
-          'Create a CA policy targeting All users → All cloud apps with the authentication flow condition ' +
+          'Create a CA policy targeting All users → All resources with the authentication flow condition ' +
           '"Authentication transfer" and grant control "Block access". Exclude only break-glass accounts.',
-      };
-    },
+      }),
   },
   {
-    id: "5.4.5",
+    id: "5.2.2.18",
+    title: "Ensure that periodic reauthentication is required for guest users",
+    level: "L1",
+    section: "5.2.2 - Conditional Access",
+    description:
+      "An enabled CA policy must require guests (or all users) to reauthenticate at least every 24 hours on all resources.",
+    policyGuidance: {
+      suggestedName: "YOURORG - GLOBAL - SESSION - Guests - PeriodicReauth(1Day)",
+      portalSteps: [
+        { tab: "Name", instructions: ["Enter policy name: YOURORG - GLOBAL - SESSION - Guests - PeriodicReauth(1Day)"] },
+        { tab: "Users", instructions: ["Include → Guest or external users → B2B collaboration guest, Local guest and Other external users, from All organizations", "Exclude → select break-glass / emergency access accounts"] },
+        { tab: "Target resources", instructions: ["Resources → Include → All resources"] },
+        { tab: "Session", instructions: ["Sign-in frequency → Periodic reauthentication → 1 day (24 hours) or less"] },
+        { tab: "Enable policy", instructions: ["Set to Report-only first, then switch to On after validation"] },
+      ],
+    },
+    msLearnLinks: [
+      { label: "MS Learn: User sign-in frequency", url: "https://learn.microsoft.com/entra/identity/conditional-access/concept-session-lifetime#user-sign-in-frequency" },
+    ],
+    check: (policies) =>
+      evaluate(policies, {
+        criteria: [is.coversGuests, is.allApps, is.unscoped, is.sifWithin(24, "24 hours")],
+        relevant: (p) => is.coversGuests.ok(p) && !!p.sessionControls?.signInFrequency?.isEnabled,
+        passes: "requiring guests to reauthenticate at least daily",
+        fails: "No enabled policy requires guest users to reauthenticate every 24 hours or less.",
+        remediation:
+          "Create a CA policy targeting guest and external users → All resources with periodic reauthentication of 1 day or less.",
+      }),
+  },
+  {
+    id: "SUP-5",
     title: "Ensure app protection policy is required for mobile devices",
     level: "L2",
-    section: "Supplementary - CA Hardening (not in CIS v7 §5.2.2)",
+    section: "Supplementary - CA Hardening (not in CIS v8 §5.2.2)",
     supplementary: true,
     licenseRequirement: "intunePlan1",
     description:
@@ -1583,14 +1269,10 @@ export const CIS_CONTROLS: CISControl[] = [
     level: "L2",
     section: "1.3 - Session Timeout",
     description:
-      "CIS §1.3.2 is satisfied by TWO settings working together: (1) the Global Idle Session Timeout in the " +
-      "Microsoft 365 admin center set to 3 hours or less, AND (2) a Conditional Access policy with the " +
-      '"Use app enforced restrictions" session control targeting Office 365 with browser client apps. ' +
-      "App enforced restrictions is the mechanism that signals SharePoint/OWA to apply the idle timeout, and the " +
-      "app-enforced-restrictions protocol itself only applies the timeout to unmanaged (non-compliant, non-domain-joined) " +
-      "devices - managed devices with SSO are exempt. A sign-in-frequency policy scoped to unmanaged devices is " +
-      "accepted as an equivalent alternative. Note: the admin-center timeout value cannot be read via Graph, so this " +
-      "check verifies the Conditional Access half of the control.",
+      "CIS §1.3.2 needs the Microsoft 365 admin center idle session timeout set to 3 hours or less, AND an " +
+      "enabled CA policy for all users targeting Office 365, browser client apps only, with 'Use app enforced " +
+      "restrictions'. App enforced restrictions applies the timeout to unmanaged devices. The admin-center " +
+      "timeout cannot be read via Graph, so this check verifies the Conditional Access half.",
     policyGuidance: {
       suggestedName: "YOURORG - APP - SESSION - O365 - IdleTimeout-Unmanaged",
       portalSteps: [
@@ -1607,70 +1289,19 @@ export const CIS_CONTROLS: CISControl[] = [
       { label: "MS Learn: M365 idle session timeout", url: "https://learn.microsoft.com/microsoft-365/admin/manage/idle-session-timeout-web-apps" },
       { label: "MS Learn: App enforced restrictions", url: "https://learn.microsoft.com/entra/identity/conditional-access/concept-conditional-access-session#application-enforced-restrictions" },
     ],
-    check: (policies) => {
-      const targetsOffice365 = (p: ConditionalAccessPolicy) =>
-        p.conditions.applications.includeApplications.some(
-          (a) => a.toLowerCase() === "office365"
-        );
-
-      // Primary CIS mechanism: "Use app enforced restrictions" on Office 365.
-      // The app-enforced-restrictions protocol itself differentiates managed vs
-      // unmanaged devices, so no device filter is required here.
-      const appEnforced = getEnabled(policies).filter((p) => {
-        const aer = p.sessionControls?.applicationEnforcedRestrictions?.isEnabled === true;
-        return aer && (targetsOffice365(p) || targetsAllApps(p)) && targetsAllUsers(p);
-      });
-
-      // Accepted alternative: a sign-in-frequency policy (≤ 3h) scoped to
-      // unmanaged devices.
-      const signInFreq = getEnabled(policies).filter((p) => {
-        const sif = p.sessionControls?.signInFrequency;
-        if (!sif?.isEnabled || sif.value == null) return false;
-        const minutes =
-          sif.type === "hours"
-            ? sif.value * 60
-            : sif.type === "days"
-              ? sif.value * 24 * 60
-              : sif.value;
-        if (minutes > 180) return false;
-        const broadTarget =
-          targetsAllUsers(p) || p.conditions.users.includeGroups.length > 0;
-        const hasDeviceFilter = p.conditions.devices?.deviceFilter != null;
-        const persistentNever =
-          p.sessionControls?.persistentBrowser?.isEnabled === true &&
-          p.sessionControls?.persistentBrowser?.mode === "never";
-        return broadTarget && (hasDeviceFilter || persistentNever);
-      });
-
-      const matching = [...new Set([...appEnforced, ...signInFreq])];
-
-      const detailParts: string[] = [];
-      if (appEnforced.length > 0) {
-        detailParts.push(
-          `${appEnforced.length} policy(ies) use 'app enforced restrictions' on Office 365 (CIS-canonical idle-timeout mechanism)`
-        );
-      }
-      if (signInFreq.length > 0) {
-        detailParts.push(
-          `${signInFreq.length} policy(ies) enforce sign-in frequency ≤ 3h for unmanaged devices (accepted alternative)`
-        );
-      }
-
-      return {
-        status: matching.length > 0 ? "pass" : "fail",
-        detail:
-          matching.length > 0
-            ? `${detailParts.join("; ")}. Confirm the Microsoft 365 admin-center Idle session timeout is also set to ≤ 3 hours (not readable via Graph).`
-            : "No CA policy applies app enforced restrictions on Office 365 (or a sign-in-frequency ≤ 3h policy for unmanaged devices).",
-        matchingPolicies: matching.map((p) => p.displayName),
+    check: (policies) =>
+      evaluate(policies, {
+        criteria: [is.allUsers, ...is.idleTimeout],
+        relevant: (p) => !!p.sessionControls?.applicationEnforcedRestrictions?.isEnabled,
+        passes:
+          "applying app enforced restrictions to Office 365 in the browser (also confirm the Microsoft 365 " +
+          "admin center idle session timeout is 3 hours or less, which Graph cannot read)",
+        fails: "No enabled policy applies app enforced restrictions to Office 365 in the browser for all users.",
         remediation:
           "Two parts are required for CIS §1.3.2: " +
           "(1) Microsoft 365 admin center → Settings → Org settings → Security & Privacy → Idle session timeout → set to 3 hours or less; AND " +
-          '(2) a Conditional Access policy targeting All users → Office 365, Client apps = Browser only, Session = "Use app enforced restrictions", enabled. ' +
-          "App enforced restrictions automatically scopes the timeout to unmanaged devices. " +
-          "(Alternatively, a sign-in-frequency ≤ 3h policy scoped to unmanaged devices via a device filter is accepted.)",
-      };
-    },
+          '(2) a Conditional Access policy targeting All users → Office 365, Client apps = Browser only, Session = "Use app enforced restrictions", enabled.',
+      }),
   },
 ];
 
@@ -1703,35 +1334,6 @@ export function runCISAlignment(context: TenantContext): CISAlignmentResult {
 
     const result = control.check(context.policies, context);
 
-    // If check passed, verify at least one matching policy is truly enforced.
-    // Report-only policies don't actually enforce controls - downgrade to manual
-    // so the operator knows to flip the policy to "On".
-    if (result.status === "pass" && result.matchingPolicies.length > 0) {
-      const hasEnforcedMatch = result.matchingPolicies.some((name) =>
-        context.policies.some(
-          (p) => p.displayName === name && p.state === "enabled"
-        )
-      );
-
-      if (!hasEnforcedMatch) {
-        return {
-          control,
-          result: {
-            ...result,
-            status: "manual" as CISStatus,
-            detail:
-              result.detail.replace(/\.$/, "") +
-              " (report-only - not currently enforced).",
-            remediation:
-              "Matching policy(ies) are in report-only mode and not actively enforcing. " +
-              "Switch to enabled: " +
-              result.matchingPolicies.join(", ") +
-              ".",
-          },
-        };
-      }
-    }
-
     // Generic near-miss detection for failed checks - if the check
     // didn't already provide check-specific near-misses, scan all
     // policies individually to find disabled/partial matches.
@@ -1746,7 +1348,7 @@ export function runCISAlignment(context: TenantContext): CISAlignmentResult {
   });
 
   // Supplementary controls are extra CA hardening not part of the official
-  // CIS v7 §5.2.2 set - they are evaluated and shown, but excluded from the
+  // CIS v8 §5.2.2 set - they are evaluated and shown, but excluded from the
   // headline counts and the alignment score.
   const official = results.filter((r) => !r.control.supplementary);
 
@@ -1778,6 +1380,6 @@ export function runCISAlignment(context: TenantContext): CISAlignmentResult {
     notApplicableCount,
     totalControls: official.length,
     alignmentScore,
-    benchmarkVersion: "7.0.0",
+    benchmarkVersion: "8.0.0",
   };
 }

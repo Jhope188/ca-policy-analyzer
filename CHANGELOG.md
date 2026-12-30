@@ -7,7 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Sign-in requests `RoleEligibilitySchedule.Read.Directory` to read PIM-eligible role assignments. Tenants see a new consent prompt, and self-hosted app registrations must add the permission.
+- The offline export script collects admin role definitions and assignments. Re-run the export to evaluate the admin role controls.
+- `npm run report:offline -- <export.json>` generates a self-contained, network-free interactive HTML report from an offline export. It uses the browser's analysis pipeline and posture score, defaults to the secure output directory, rejects Git working trees, and requires `--force` to replace a report.
+
 ### Changed
+- **Engine 2.4.0 / MCP 1.4.0:** align the CIS checks with CIS Microsoft 365 Foundations Benchmark **v8.0.0** (19 controls). Adds 5.2.2.2 (phishing-resistant MFA for all users) and 5.2.2.18 (guest reauthentication); removes the separate admin MFA control; 5.2.2.5 is now Level 1.
+- **CIS scores can drop.** Only policies that are On can pass, so report-only policies now fail. Controls also require the v8 grant, session, resource and exclusion settings.
+- Admin role controls check every role with an active or PIM-eligible assignment, and report **Manual** when that cannot be verified.
+- Supplementary checks are renumbered SUP-1 to SUP-5.
+- The Intune enrollment template now requires MFA, and template CIS tags use v8 numbering.
 - Refresh the dashboard and analysis views with clearer score explanations, prioritized actions, and more compact lists, thanks to Lewis Barry.
 - Surface informational custom-control reference inventories for every collected
   standalone policy, including disabled and non-human-scoped policies.
@@ -16,11 +26,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Use the new Policy Analyzer graphic on the PowerPoint cover.
 
 ### Fixed
+- **Engine 2.4.1 / MCP 1.4.1:** the offline export now carries Conditional Access policy plans, so the Policy Plans tab works after import ([#68](https://github.com/Jhope188/ca-policy-analyzer/issues/68)).
+- The offline export now carries external authentication method state and per-policy sign-in matches, including the baseline-audience evidence. The sign-in scan is limited by `-SignInScanMinutes` (default 15) and skipped with `-SkipSignInLogs`. Re-run the export to include them.
+- Sign-in summary rows whose app ID is a URI are no longer reported as missing service principals ([#69](https://github.com/Jhope188/ca-policy-analyzer/issues/69)).
 - Speed up offline exports with bounded, batched service-principal and sign-in evidence lookups while retaining tenant-owned same-name comparisons.
 - Require explicit agent-identity selectors for agent-specific classification;
   agent risk alone no longer implies an agent identity or assistive-agent scope.
 - Correct high-risk and approved-agent policy drafts, add scope-verification
   findings, and keep agent risk out of human sign-in-risk coverage.
+- Stage offline export sign-in evidence lookups by event type, make the export
+  performance report opt-in (`-PerformanceReport`), and match the online collector's
+  unknown-enum and sign-in app summary paging behaviour.
 - Include agent selectors, agent risk/context and target resources in policy-plan
   structural conflict matching.
 

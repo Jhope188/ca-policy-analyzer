@@ -43,5 +43,10 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# offline HTML reports and exports contain tenant data
+*.report.html
+ca-offline-export*.json
+*.performance.json
+
 # local-only security audit (never commit)
 /.security/

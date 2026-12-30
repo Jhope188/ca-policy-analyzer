@@ -14,8 +14,15 @@ import {
   SignInEventType,
   SIGNIN_EVENT_TYPE_LABELS,
   buildSignInLogQueryUrl,
+  buildAdminRoles,
   inferLicensesFromPolicies,
   inferLicensesFromSubscribedSkus,
+  isAppIdGuid,
+  parseEamTenantState,
+  createPolicySignInAccumulator,
+  ConditionalAccessPolicyPlanWithRules,
+  EamTenantState,
+  PolicySignInLogResult,
 } from "./graph-client";
 
 type UnknownRecord = Record<string, unknown>;
@@ -34,10 +41,21 @@ export interface OfflineExportPayload {
   licenses?: Partial<TenantLicenses>;
   subscribedSkus?: unknown[];
   conditionalAccessSettings?: unknown;
+  /** Absent in exports predating the CIS v8 admin role checks. */
+  roleDefinitions?: unknown[];
+  roleAssignments?: unknown[];
+  /** Omitted when eligibility could not be read; [] when there is none. */
+  roleEligibilitySchedules?: unknown[];
   /** Absent in exports predating the sign-in block - the analyzer then reports
    * the check as unavailable rather than silently showing nothing. */
   signInApps?: unknown[];
   signInAppsTruncated?: boolean;
+  /** Absent in exports predating policy plans, or when they could not be read. */
+  policyPlans?: unknown[];
+  /** External provider entries only; absent means EAM state was not collected. */
+  authenticationMethodsPolicy?: unknown;
+  /** Sign-in rows the export script kept for per-policy matches. */
+  policySignInLog?: unknown;
 }
 
 export function isAnalysisResultsExport(value: OfflineExportPayload): boolean {
@@ -474,7 +492,7 @@ function normalizeSignInApps(
   for (const entry of raw) {
     const record = toRecord(entry);
     const appId = typeof record.appId === "string" ? record.appId : "";
-    if (!appId || appId === "00000000-0000-0000-0000-000000000000") continue;
+    if (!isAppIdGuid(appId) || appId === "00000000-0000-0000-0000-000000000000") continue;
     if (servicePrincipals.has(appId.toLowerCase())) continue;
 
     const str = (...keys: string[]): string | undefined => {
@@ -552,6 +570,50 @@ function normalizeSignInApps(
   // property means "not scanned", and the caller already handles that.
   apps.sort((a, b) => b.signInCount - a.signInCount);
   return { apps, truncated, evidenceCapped, windowStart };
+}
+
+/** Unlike unwrapCollection, keeps "not collected" distinct from empty. */
+function optionalCollection(value: unknown): unknown[] | undefined {
+  return Array.isArray(value) || Array.isArray(toRecord(value).value) ? unwrapCollection(value) : undefined;
+}
+
+function normalizePolicyPlans(value: unknown): ConditionalAccessPolicyPlanWithRules[] | undefined {
+  return optionalCollection(value)
+    ?.map(toRecord)
+    .filter((plan) => typeof plan.id === "string" && plan.id)
+    .map((plan) => ({
+      ...plan,
+      displayName: typeof plan.displayName === "string" ? plan.displayName : "(unnamed plan)",
+      rules: unwrapCollection(plan.rules),
+    }) as unknown as ConditionalAccessPolicyPlanWithRules);
+}
+
+function normalizeEamState(value: unknown): EamTenantState | undefined {
+  return Array.isArray(toRecord(value).authenticationMethodConfigurations)
+    ? parseEamTenantState(value)
+    : undefined;
+}
+
+function normalizePolicySignInLog(
+  value: unknown,
+  policies: ConditionalAccessPolicy[]
+): PolicySignInLogResult | undefined {
+  const log = toRecord(value);
+  if (!Array.isArray(log.rows)) return undefined;
+  const { byPolicy, baselineAudienceEvidence, add } = createPolicySignInAccumulator(policies);
+  for (const row of log.rows) add(toRecord(row));
+  const count = (input: unknown) => (typeof input === "number" ? input : 0);
+  return {
+    byPolicy,
+    baselineAudienceEvidence,
+    appEvidence: new Map(),
+    windowStart: typeof log.windowStart === "string" ? log.windowStart : "",
+    scanTruncated: log.scanTruncated === true,
+    recentWindowComplete: log.recentWindowComplete === true,
+    rowsScanned: count(log.rowsScanned),
+    rowsMissingCaData: count(log.rowsMissingCaData),
+    scanError: typeof log.scanError === "string" ? log.scanError : undefined,
+  };
 }
 
 export function buildTenantContextFromOfflineExport(
@@ -660,5 +722,13 @@ export function buildTenantContextFromOfflineExport(
     termsOfUseAgreements,
     unregisteredSignInApps,
     conditionalAccessSettings: normalizeConditionalAccessSettings(normalized.conditionalAccessSettings),
+    policyPlans: normalizePolicyPlans(normalized.policyPlans),
+    eamState: normalizeEamState(normalized.authenticationMethodsPolicy),
+    policySignInMatches: normalizePolicySignInLog(normalized.policySignInLog, policies),
+    adminRoles: buildAdminRoles(
+      optionalCollection(normalized.roleDefinitions),
+      optionalCollection(normalized.roleAssignments),
+      optionalCollection(normalized.roleEligibilitySchedules)
+    ),
   };
 }
