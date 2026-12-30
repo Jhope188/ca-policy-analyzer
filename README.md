@@ -852,6 +852,8 @@ The app requests these Microsoft Graph **delegated** permissions when you sign i
 | `RoleEligibilitySchedule.Read.Directory` | Always | Read PIM-eligible admin role assignments for the CIS admin role controls |
 | `AuditLog.Read.All` | Only with the sign-in log scan | Read sign-in logs to find enterprise apps that have no service principal |
 
+The [offline export script](public/ca-offline-export.ps1) requests the same permissions through Microsoft Graph PowerShell, plus `Organization.Read.All` to read tenant details and licenses.
+
 All are read-only. Microsoft lists `Policy.Read.ConditionalAccess` as not inherently requiring admin consent for delegated access; tenant consent policies may still require it. The other listed permissions require admin consent. See the [Microsoft Graph permissions reference](https://learn.microsoft.com/en-us/graph/permissions-reference).
 
 The app requests `Policy.Read.ConditionalAccess` automatically on sign-in or when an existing session requests a new token. If consent is required but unavailable, live sign-in or scanning may be blocked until it is granted. After successful authentication, an unavailable beta settings endpoint is reported as an unverified recovery exclusion state. Offline exports without settings also report it as unverified.
@@ -877,15 +879,17 @@ The app requests `Policy.Read.ConditionalAccess` automatically on sign-in or whe
 
 #### Admin Consent
 
-Before non-admin users can sign in, an admin must grant tenant-wide consent to the app. The minimum Entra ID role required to consent depends on the permission type:
+Before non-admin users can sign in, an admin must grant tenant-wide consent to the app. All permissions here are delegated:
 
 | Role | Can Consent? | Notes |
 |---|---|---|
-| **Cloud Application Administrator** | ✅ Yes | Least-privileged role that can consent to delegated permissions for any app. **Recommended.** |
-| **Application Administrator** | ✅ Yes | Can also consent to delegated permissions; slightly broader than Cloud App Admin |
-| **Global Administrator** | ✅ Yes | Can always consent, but overprivileged for this task |
-| **Privileged Role Administrator** | ❌ No | Cannot consent to app permissions |
-| **Security Administrator** | ❌ No | Cannot consent to app permissions |
+| **Cloud Application Administrator** | ✅ Yes | **Recommended.** Can consent to any permission except Microsoft Graph application permissions, which this app does not use |
+| **Application Administrator** | ✅ Yes | Same consent ability; slightly broader role |
+| **Privileged Role Administrator** | ✅ Yes | Can consent to any permission; more privileged than needed |
+| **Global Administrator** | ✅ Yes | Overprivileged for this task |
+| **Security Administrator** | ❌ No | Cannot grant tenant-wide consent |
+
+A custom role with permission to grant these consents also works. See [Microsoft's admin consent prerequisites](https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/grant-admin-consent#prerequisites).
 
 > **How to consent:** A Cloud Application Administrator (or above) should navigate to the app URL, sign in, and approve the permissions on behalf of the organization on the consent screen.
 >
@@ -893,14 +897,17 @@ Before non-admin users can sign in, an admin must grant tenant-wide consent to t
 
 #### Minimum Role to Run the Tool
 
-Once admin consent has been granted, the minimum Entra ID role a user needs to sign in and run the analysis is:
+Consent alone is not enough: the signed-in user also needs an Entra role that can read the data.
 
-| Role | Works? | Notes |
-|---|---|---|
-| **Security Reader** | ✅ Yes | **Least-privileged.** Read-only access to CA policies, directory objects, and apps. **Recommended.** |
-| **Global Reader** | ✅ Yes | Works but broader than necessary |
-| **Conditional Access Administrator** | ✅ Yes | Overprivileged - has write access the tool doesn't need |
-| **Regular user (no role)** | ⚠️ Partial | Can read basic directory objects but may not read all CA policy details |
+| Role | CA policies | PIM-eligible roles | Sign-in logs | Notes |
+|---|---|---|---|---|
+| **Security Reader** | ✅ | ✅ | ✅ | **Recommended.** Read-only and covers the whole analysis |
+| **Global Reader** | ✅ | ✅ | ✅ | Broader than necessary |
+| **Security Administrator** | ✅ | ✅ | ✅ | Has write access the tool does not need |
+| **Conditional Access Administrator** | ✅ | ❌ | ❌ | Admin role controls (5.2.2.4, 5.2.2.5) may show **Manual**; the sign-in scan is incomplete without another role |
+| **Regular user (no role)** | ❌ | ❌ | ❌ | Cannot run the analysis |
+
+Activate PIM-eligible roles before signing in.
 
 The app uses a multi-tenant app registration. Each tenant must grant the required admin consent.
 
