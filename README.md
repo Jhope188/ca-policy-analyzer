@@ -36,8 +36,8 @@ then select macOS or Windows. No manual package download or global installation:
 }
 ```
 
-This repository uses analyzer engine **2.4.0**. Published MCP **1.3.6** bundles
-engine 2.3.2; MCP 1.4.0 with the CIS v8 checks is not published yet. MCP releases are published separately.
+This repository uses analyzer engine **2.4.0**. Published MCP **1.4.0** bundles
+engine 2.4.0. MCP releases are published separately.
 The MCP bundles its engine; it does not fetch the website's latest logic at
 runtime. Restart your MCP client after updating and verify `get_engine_status`.
 Node.js 22+ with npm/npx is required. The MCP runs locally; npm obtains the
@@ -117,6 +117,11 @@ The latest updates are summarized below. See [CHANGELOG.md](CHANGELOG.md) for th
 - The dashboard combines the familiar four-column overview with a prominent posture score, visible score breakdown, and a prioritized next step with projected score impact. Policy, finding, persona and baseline details can be expanded as needed.
 - The start screen puts **Connect tenant** first, exports share one menu, and the former MS Learn tab is now **Exclusions**. These interface changes do not alter scoring.
 - Offline exports use targeted, batched service-principal lookups rather than downloading the full inventory, while keeping sign-in evidence and tenant-owned same-name comparisons.
+
+### Engine 2.4.0 / MCP 1.4.0 - CIS v8.0.0
+
+- CIS checks now follow CIS Microsoft 365 Foundations Benchmark 8.0.0. Scores can drop because only enabled policies pass.
+- Admin role controls check active and PIM-eligible assignments, using the new `RoleEligibilitySchedule.Read.Directory` permission. Re-run offline exports with the current script.
 
 ### Engine 2.3.2 / MCP 1.3.6 - Custom control inventory
 
@@ -292,8 +297,8 @@ The screenshot shows the previous MCP 1.2.0 and engine 2.1.0 versions.
    VS Code, or follow the displayed Claude Code/Cline steps. Approve tool trust
    and calls. npm downloads the package automatically on first launch.
 4. Ask: **"Call get_engine_status and report the package version, engine version,
-   knowledge version, source hashes and limitations."** Expect MCP **1.3.6**,
-   engine **2.3.2** and knowledge **1.3.6**. The unpinned npm configuration
+   knowledge version, source hashes and limitations."** Expect MCP **1.4.0**,
+   engine **2.4.0** and knowledge **1.4.0**. The unpinned npm configuration
    can launch a cached version; restart the client and verify its response.
 5. Ask: **"Explain agent-policy emergency-access rules and cite Microsoft Learn."**
 6. To troubleshoot, explicitly provide a **raw CA/offline export**, then ask:
@@ -322,14 +327,14 @@ and registrations remain explicitly unknown rather than confirmed failures.
 Use Node.js 22+ and the client/OS configuration from the
 [live MCP setup page](https://policyanalyzer.conditionalaccess.tech/mcp/).
 For a repeatable test, replace the package argument with
-`capolicyanalyzer-mcp@1.3.6` on both devices, restart each server and approve trust.
+`capolicyanalyzer-mcp@1.4.0` on both devices, restart each server and approve trust.
 No repository clone or manual package installation is required.
 
 Ask the assistant to **call the tools**, not answer from general model knowledge:
 
 | Check | Expected result |
 | --- | --- |
-| `get_engine_status` | MCP/knowledge 1.3.6, engine 2.3.2; identical `sourceHashes` on both devices |
+| `get_engine_status` | MCP/knowledge 1.4.0, engine 2.4.0; identical `sourceHashes` on both devices |
 | `search_history`, query `Report Only`, year `2019` | Report-only mode, with a speaker-recollection caveat |
 | `search_history`, empty query, year `2023` | Four engine-catalogue entries |
 | `search_rules`, query `terms-of-use`, limit `50` | The implemented ToU checks with Microsoft Learn sources |
