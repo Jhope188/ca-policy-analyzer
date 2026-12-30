@@ -14,6 +14,7 @@ import {
   SignInEventType,
   SIGNIN_EVENT_TYPE_LABELS,
   buildSignInLogQueryUrl,
+  buildAdminRoles,
   inferLicensesFromPolicies,
   inferLicensesFromSubscribedSkus,
 } from "./graph-client";
@@ -34,6 +35,11 @@ export interface OfflineExportPayload {
   licenses?: Partial<TenantLicenses>;
   subscribedSkus?: unknown[];
   conditionalAccessSettings?: unknown;
+  /** Absent in exports predating the CIS v8 admin role checks. */
+  roleDefinitions?: unknown[];
+  roleAssignments?: unknown[];
+  /** Omitted when eligibility could not be read; [] when there is none. */
+  roleEligibilitySchedules?: unknown[];
   /** Absent in exports predating the sign-in block - the analyzer then reports
    * the check as unavailable rather than silently showing nothing. */
   signInApps?: unknown[];
@@ -554,6 +560,11 @@ function normalizeSignInApps(
   return { apps, truncated, evidenceCapped, windowStart };
 }
 
+/** Unlike unwrapCollection, keeps "not collected" distinct from empty. */
+function optionalCollection(value: unknown): unknown[] | undefined {
+  return Array.isArray(value) || Array.isArray(toRecord(value).value) ? unwrapCollection(value) : undefined;
+}
+
 export function buildTenantContextFromOfflineExport(
   payload: OfflineExportPayload
 ): TenantContext {
@@ -660,5 +671,10 @@ export function buildTenantContextFromOfflineExport(
     termsOfUseAgreements,
     unregisteredSignInApps,
     conditionalAccessSettings: normalizeConditionalAccessSettings(normalized.conditionalAccessSettings),
+    adminRoles: buildAdminRoles(
+      optionalCollection(normalized.roleDefinitions),
+      optionalCollection(normalized.roleAssignments),
+      optionalCollection(normalized.roleEligibilitySchedules)
+    ),
   };
 }

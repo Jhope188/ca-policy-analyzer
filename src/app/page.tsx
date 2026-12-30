@@ -449,7 +449,8 @@ export default function Home() {
             <p className="leading-relaxed">
               Reads live from Microsoft Graph with delegated permissions:{" "}
               <code className="font-mono text-ink2">Policy.Read.All</code>, <code className="font-mono text-ink2">Policy.Read.ConditionalAccess</code>,{" "}
-              <code className="font-mono text-ink2">Application.Read.All</code> and <code className="font-mono text-ink2">Directory.Read.All</code>
+              <code className="font-mono text-ink2">Application.Read.All</code>, <code className="font-mono text-ink2">Directory.Read.All</code> and{" "}
+              <code className="font-mono text-ink2">RoleEligibilitySchedule.Read.Directory</code>
               {includeSignInLogs && (
                 <>
                   , plus <code className="font-mono text-ink2">AuditLog.Read.All</code> for the sign-in log scan

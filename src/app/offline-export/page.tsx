@@ -8,6 +8,7 @@ const SCOPES = [
   "Policy.Read.ConditionalAccess",
   "Application.Read.All",
   "Directory.Read.All",
+  "RoleEligibilitySchedule.Read.Directory",
   "Organization.Read.All",
   "AuditLog.Read.All",
 ];

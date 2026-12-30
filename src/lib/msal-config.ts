@@ -64,6 +64,8 @@ export const graphScopes = {
   applicationRead: "Application.Read.All",
   /** Read directory objects (groups, roles, users referenced in policies) */
   directoryRead: "Directory.Read.All",
+  /** Read PIM-eligible role assignments for the CIS admin role controls */
+  roleEligibilityRead: "RoleEligibilitySchedule.Read.Directory",
   /** Read sign-in logs, to find apps with no service principal */
   auditLogRead: "AuditLog.Read.All",
 };
@@ -78,6 +80,7 @@ const baseScopes = [
   graphScopes.policySettingsRead,
   graphScopes.applicationRead,
   graphScopes.directoryRead,
+  graphScopes.roleEligibilityRead,
 ];
 
 export function scopesFor(includeSignInLogs: boolean): string[] {

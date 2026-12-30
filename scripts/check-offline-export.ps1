@@ -90,6 +90,7 @@ function global:Invoke-MgGraphRequest {
             appOwnerOrganizationId = $global:tenant; servicePrincipalType = 'Application'; tags = @()
         }) }
     }
+    if ($Uri -like '*/roleManagement/directory/*') { return @{ value = @() } }
     if ($Uri -like '*/policies/authenticationStrengthPolicies' -or $Uri -like '*/subscribedSkus') {
         return @{ value = @() }
     }

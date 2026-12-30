@@ -55,6 +55,8 @@ export interface ConditionalAccessPolicy {
     servicePrincipalRiskLevels?: string[];
     devices?: {
       deviceFilter?: { mode: string; rule: string };
+      includeDevices?: string[];
+      excludeDevices?: string[];
     };
     clientApplications?: {
       includeServicePrincipals: string[];
@@ -357,7 +359,88 @@ export interface TermsOfUseAgreement {
   isPerDeviceAcceptanceRequired?: boolean;
 }
 
+export interface AdminRoleAssignment {
+  roleDefinitionId: string;
+  roleName: string;
+  isBuiltIn: boolean;
+  principalId: string;
+  /** "user", "group" or "servicePrincipal" when known */
+  principalType?: string;
+  directoryScopeId: string;
+}
+
+export interface AdminRoles {
+  /** Active plus (when readable) PIM-eligible directory role assignments */
+  assignments: AdminRoleAssignment[];
+  eligibleCollected: boolean;
+}
+
+/**
+ * Combines the raw roleDefinitions, roleAssignments and roleEligibilitySchedules
+ * collections. Pass `eligible` as undefined when it could not be read, and []
+ * when the tenant has no PIM eligibility.
+ */
+export function buildAdminRoles(
+  definitions: unknown[] | undefined,
+  active: unknown[] | undefined,
+  eligible: unknown[] | undefined
+): AdminRoles | undefined {
+  if (!definitions?.length || !active) return undefined;
+  type Raw = Record<string, unknown>;
+  const roles = new Map((definitions as Raw[]).map((d) => [String(d.id), d]));
+  const assignments = ([...active, ...(eligible ?? [])] as Raw[]).map((a) => {
+    const role = roles.get(String(a.roleDefinitionId));
+    const principal = a.principal as Raw | undefined;
+    const type = principal?.["@odata.type"];
+    return {
+      roleDefinitionId: String(a.roleDefinitionId),
+      roleName: String(role?.displayName ?? a.roleDefinitionId),
+      isBuiltIn: role?.isBuiltIn !== false,
+      principalId: String(a.principalId),
+      principalType: typeof type === "string" ? type.replace("#microsoft.graph.", "") : undefined,
+      directoryScopeId: String(a.directoryScopeId ?? "/"),
+    };
+  });
+  return { assignments, eligibleCollected: eligible !== undefined };
+}
+
+async function fetchCollection(client: Client, path: string): Promise<unknown[]> {
+  const items: unknown[] = [];
+  let next: string | undefined = path;
+  while (next) {
+    const response: { value?: unknown[]; "@odata.nextLink"?: string } = await client.api(next).get();
+    items.push(...(response.value ?? []));
+    next = response["@odata.nextLink"];
+  }
+  return items;
+}
+
+async function fetchAdminRoles(client: Client): Promise<AdminRoles | undefined> {
+  const base = "/roleManagement/directory";
+  let definitions: unknown[];
+  let active: unknown[];
+  try {
+    definitions = await fetchCollection(client, `${base}/roleDefinitions`);
+    active = await fetchCollection(client, `${base}/roleAssignments?$expand=principal`);
+  } catch (error) {
+    console.warn("Admin role assignments could not be read; admin CIS checks need manual review.", error);
+    return undefined;
+  }
+  let eligible: unknown[] | undefined;
+  try {
+    eligible = await fetchCollection(client, `${base}/roleEligibilitySchedules?$expand=principal`);
+  } catch (error) {
+    const { code, message } = error as { code?: string; message?: string };
+    // Tenants without PIM licensing have no eligible assignments to miss.
+    if (`${code} ${message}`.includes("AadPremiumLicenseRequired")) eligible = [];
+    else console.warn("PIM-eligible role assignments could not be read.", error);
+  }
+  return buildAdminRoles(definitions, active, eligible);
+}
+
 export interface TenantContext {
+  /** Active and eligible admin role assignments; undefined when not collected */
+  adminRoles?: AdminRoles;
   /** Entra ID tenant display name (from /organization) */
   tenantDisplayName: string;
   /** Entra ID tenant ID */
@@ -1817,6 +1900,9 @@ export async function loadTenantContext(
     // Permission may not be granted - degrade gracefully
   }
 
+  onProgress?.(RUN_STEPS.adminRoles);
+  const adminRoles = await fetchAdminRoles(client);
+
   onProgress?.(RUN_STEPS.caSettings);
   let conditionalAccessSettings: ConditionalAccessSettings | null = null;
   try {
@@ -1917,5 +2003,5 @@ export async function loadTenantContext(
     if (domain) tenantDisplayName = domain;
   }
 
-  return { tenantDisplayName, tenantId, policies, namedLocations, servicePrincipals, directoryObjects, licenses, licenseSource, authStrengthPolicies, eamState, unregisteredSignInApps, policySignInMatches, conditionalAccessSettings, policyPlans };
+  return { tenantDisplayName, tenantId, policies, namedLocations, servicePrincipals, directoryObjects, licenses, licenseSource, authStrengthPolicies, eamState, unregisteredSignInApps, policySignInMatches, conditionalAccessSettings, policyPlans, adminRoles };
 }

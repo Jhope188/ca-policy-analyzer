@@ -21,6 +21,8 @@
       Policy.Read.ConditionalAccess   CA policies, named locations, CA settings
       Application.Read.All            Service principals
       Directory.Read.All              Users, groups and roles referenced by policies
+      RoleEligibilitySchedule.Read.Directory
+                                      PIM-eligible admin roles (CIS admin checks)
       Organization.Read.All           Tenant name and subscribed SKUs (licenses)
       AuditLog.Read.All               Sign-in app summary (not requested with -SkipSignInLogs)
 
@@ -194,6 +196,7 @@ $scopes = @(
     'Policy.Read.ConditionalAccess'
     'Application.Read.All'
     'Directory.Read.All'
+    'RoleEligibilitySchedule.Read.Directory'
     'Organization.Read.All'
 )
 if (-not $SkipSignInLogs) { $scopes += 'AuditLog.Read.All' }
@@ -294,6 +297,28 @@ $authStrengthPolicies = Invoke-Optional 'Authentication strength policies' {
     Get-GraphCollection "$beta/policies/authenticationStrengthPolicies"
 } @()
 Write-Done "$($authStrengthPolicies.Count) authentication strengths"
+
+Write-Step 'Admin role assignments'
+$roleDefinitions = $null
+$roleAssignments = $null
+$roleEligibility = $null
+try {
+    $roleDefinitions = Get-GraphCollection "$v1/roleManagement/directory/roleDefinitions"
+    $roleAssignments = Get-GraphCollection "$v1/roleManagement/directory/roleAssignments?`$expand=principal"
+} catch {
+    Write-Warning "Admin role assignments skipped: $($_.Exception.Message)"
+}
+try {
+    $roleEligibility = Get-GraphCollection "$v1/roleManagement/directory/roleEligibilitySchedules?`$expand=principal"
+} catch {
+    # Without PIM licensing there are no eligible assignments to miss.
+    if ("$($_.Exception.Message) $($_.ErrorDetails.Message)" -match 'AadPremiumLicenseRequired') {
+        $roleEligibility = @()
+    } else {
+        Write-Warning "PIM-eligible role assignments skipped: $($_.Exception.Message)"
+    }
+}
+Write-Done "$(@($roleAssignments).Count) active, $(@($roleEligibility).Count) eligible"
 
 Write-Step 'Subscribed SKUs'
 $subscribedSkus = Invoke-Optional 'Subscribed SKUs' {
@@ -501,6 +526,10 @@ $export = [ordered]@{
     signInApps                     = $signInApps
     signInAppsTruncated            = $signInAppsTruncated
 }
+# A dataset that could not be read is omitted, not written as empty.
+if ($null -ne $roleDefinitions) { $export['roleDefinitions'] = @($roleDefinitions) }
+if ($null -ne $roleAssignments) { $export['roleAssignments'] = @($roleAssignments) }
+if ($null -ne $roleEligibility) { $export['roleEligibilitySchedules'] = @($roleEligibility) }
 $json = ConvertTo-Json -InputObject $export -Depth 30
 $fullPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputPath)
 [System.IO.File]::WriteAllText($fullPath, $json, [System.Text.UTF8Encoding]::new($false))

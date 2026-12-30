@@ -137,7 +137,7 @@ const checks: Array<[string, () => void]> = [
       assert.ok(mfaCoverage, "agent-context scope cannot prove broad user MFA coverage");
       const mfaPolicy = { ...p, grantControls: { ...p.grantControls!, builtInControls: ["mfa"] } };
       const mfaContext = { ...imported, policies: [mfaPolicy] };
-      const cisMfa = CIS_CONTROLS.find((control) => control.id === "5.2.2.2");
+      const cisMfa = CIS_CONTROLS.find((control) => control.id === "5.2.2.1");
       assert.equal(cisMfa?.check([mfaPolicy], mfaContext).status, "fail");
       const coverage = analyzePersonaCoverage(mfaContext);
       assert.ok(!coverage.rows.flatMap((persona) => persona.controls)
