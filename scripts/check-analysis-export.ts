@@ -89,6 +89,33 @@ assert.equal(withoutOptional.guidNames[group], undefined);
 assert.equal(isAnalysisResultsExport(withoutOptional), true);
 console.log("JSON analysis export checks passed");
 
+assert.equal(context.policyPlans, undefined);
+assert.equal(context.eamState, undefined);
+assert.equal(context.policySignInMatches, undefined);
+const signInRow = (id: string, result: string, resourceDisplayName: string) => ({
+  Id: id, CreatedDateTime: "2026-12-01T10:00:00Z", ResourceDisplayName: resourceDisplayName,
+  AppliedConditionalAccessPolicies: [{ Id: "policy-1", Result: result }],
+});
+const collected = buildTenantContextFromOfflineExport({
+  policies: [{ id: "policy-1", displayName: "Fixture policy", state: "enabled" }],
+  policyPlans: [{ Id: "plan-1", DisplayName: "Fixture plan", Rules: [] }],
+  authenticationMethodsPolicy: { authenticationMethodConfigurations: [{
+    "@odata.type": "#microsoft.graph.externalAuthenticationMethodConfiguration", id: "eam", state: "enabled",
+  }] },
+  policySignInLog: { rowsScanned: 9, recentWindowComplete: true, rows: [
+    signInRow("blocked", "failure", "Fixture resource"),
+    signInRow("audience", "success", "Windows Azure Active Directory"),
+  ] },
+  signInApps: [{ appId: "https://fixture.example/api" }, { appId: app }],
+});
+assert.equal(collected.policyPlans?.[0].displayName, "Fixture plan");
+assert.equal(collected.eamState?.state, "enabled");
+assert.equal(collected.policySignInMatches?.rowsScanned, 9);
+assert.equal(collected.policySignInMatches?.byPolicy.get("policy-1")?.matches[0].status, "blocked");
+assert.ok(collected.policySignInMatches?.baselineAudienceEvidence.has("policy-1"));
+assert.deepEqual(collected.unregisteredSignInApps?.apps.map((entry) => entry.appId), [app]);
+console.log("Offline plan, EAM, sign-in match and app ID checks passed");
+
 async function checkCISPowerPointExport() {
   const originalWriteFile = PptxGenJS.prototype.writeFile;
   let output: Uint8Array | undefined;

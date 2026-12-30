@@ -3,7 +3,11 @@
 Local stdio MCP for Conditional Access troubleshooting and policy drafts using
 the actual Policy Analyzer engine. Requires Node.js 22+.
 
-MCP 1.4.0 bundles engine 2.4.0, which aligns the CIS checks with
+MCP 1.4.1 bundles engine 2.4.1. `analyze_export` reads the policy plans,
+external authentication methods and sign-in matches in current offline exports,
+and ignores sign-in summary rows whose app ID is not a GUID.
+
+Engine 2.4.0 aligned the CIS checks with
 CIS Microsoft 365 Foundations Benchmark 8.0.0. CIS scores can drop because only
 enabled policies pass. Admin role controls need the role data collected by the
 current offline export script; older exports report them as manual or failed.

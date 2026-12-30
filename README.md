@@ -36,7 +36,7 @@ then select macOS or Windows. No manual package download or global installation:
 }
 ```
 
-This repository uses analyzer engine **2.4.0**. Published MCP **1.4.0** bundles
+This repository uses analyzer engine **2.4.1**. Published MCP **1.4.0** bundles
 engine 2.4.0. MCP releases are published separately.
 The MCP bundles its engine; it does not fetch the website's latest logic at
 runtime. Restart your MCP client after updating and verify `get_engine_status`.
@@ -77,12 +77,17 @@ Unblock-File .\ca-offline-export.ps1    # Windows only: downloaded scripts are b
 
 .\ca-offline-export.ps1                 # writes .\ca-offline-export.json
 .\ca-offline-export.ps1 -SkipSignInLogs # tenants without Entra ID P1 or AuditLog.Read.All
+.\ca-offline-export.ps1 -SignInScanMinutes 45 # allow longer for per-policy sign-in matches (default 15)
 .\ca-offline-export.ps1 -PerformanceReport # also writes .\ca-offline-export.performance.json (timings)
 ```
 
 Download the script from the app (**Or work offline → Show the script**) or use [`public/ca-offline-export.ps1`](public/ca-offline-export.ps1). It needs only `Microsoft.Graph.Authentication` and asks for read-only permissions: `Policy.Read.All`, `Policy.Read.ConditionalAccess`, `Application.Read.All`, `Directory.Read.All`, `RoleEligibilitySchedule.Read.Directory`, `Organization.Read.All` and, unless `-SkipSignInLogs` is used, `AuditLog.Read.All`.
 
 The export looks up principals referenced by policies and sign-ins instead of downloading the entire inventory. When unregistered apps are found, it also collects tenant-owned principals for same-name comparisons; very large tenant-owned inventories can still take time, and Graph's eventual-consistency index may lag recent changes. Sign-in evidence is collected in bounded batches, one sign-in event type at a time, and stops for each app at the first event type with a sign-in. A failed required principal lookup stops the export rather than reporting an unverified absence.
+
+The export also includes policy plans, external authentication methods and the sign-in rows needed for per-policy blocked/would-block matches. External authentication methods need a role such as Global Reader or Authentication Policy Administrator. Anything that cannot be read is left out, and the analyzer treats it as not collected. The file contains tenant data, including user names and IP addresses from sign-ins; store and share it accordingly.
+
+For certificate (app-only) sign-in, set `$TenantId`, `$ClientId` and `$Thumbprint`; the app registration needs the equivalent application permissions, including `RoleEligibilitySchedule.Read.Directory`.
 
 #### 2) Import into Policy Analyzer
 
@@ -473,7 +478,7 @@ Target summaries distinguish All resources from All internet resources with Glob
 
 ![Policy Plans preview with a fictitious tenant](docs/screenshots/guide/policy-plans.png)
 
-Plan rules don't yet feed the Findings, Templates, CIS, or scoring logic, and offline export/import doesn't carry existing plan data yet. If plan data can't be collected, the tab shows "not scanned"; an empty tenant shows that no plans were found. Recommendations from standalone policies are also available after offline import.
+Plan rules don't yet feed the Findings, Templates, CIS, or scoring logic. Offline exports from the current script include plan data. If plan data can't be collected, or the export predates it, the tab shows "not scanned"; an empty tenant shows that no plans were found. Recommendations from standalone policies are also available after offline import.
 
 **Policy overlap detection.** Migrating a policy into a plan does not change the original standalone policy. The tab flags possible overlaps by name or configuration, including client app types, authentication flows, platforms, and risk conditions. Ambiguous structural matches are not attributed. These are advisory matches, not proof of equivalent coverage: review the complete configurations and validate changes before turning off any policy. See [Microsoft's migration guide](https://learn.microsoft.com/entra/identity/conditional-access/how-to-migrate-conditional-access-policy-plan#decommission-the-original-policies).
 

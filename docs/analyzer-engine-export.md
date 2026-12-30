@@ -40,7 +40,7 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [docs/conditional-access-terms-of-use.md](../docs/conditional-access-terms-of-use.md) | 9482 | `f93088ef3b51c8a7d0cc9b14bc26f68b4afbce2172e3b08c731014e10b8e1acb` |
 | [docs/conditional-access-timeline-source.md](../docs/conditional-access-timeline-source.md) | 10136 | `09a8ebc6cc19185fbc63b1c6d4e65f67a5ebb79fe9c7c8601d3d800b096e6e70` |
 | [docs/conditional-access-timeline.md](../docs/conditional-access-timeline.md) | 2705 | `3bfa319e28724b32981ef9e853bd998cc07aaaa48a119055f1e4d68e07e99517` |
-| [package.json](../package.json) | 1917 | `e11e61495c7577c721be3c63270039fa8b422845e438f38d15066c228f519c49` |
+| [package.json](../package.json) | 1917 | `efa602a1713953ab8c87781b2dc8ee7aa3edbafeee8ebf37297d9051f3a44798` |
 | [scripts/export-analyzer-engine.ts](../scripts/export-analyzer-engine.ts) | 13483 | `4e5da2b4065ce12e16ed2e6747b260dbdea45ca7a8f475968576c03f8ef207b1` |
 | [src/data/app-descriptions.ts](../src/data/app-descriptions.ts) | 19204 | `9b2e8fe15d07aa4998d860f290e99692df6c3904f2e71b06a003bb8bf242a622` |
 | [src/data/ca-bypass-database.ts](../src/data/ca-bypass-database.ts) | 20419 | `b465a0d907a2edad5635915820dab96d669554246f56616662821ba14b75e5e0` |
@@ -58,10 +58,10 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [src/lib/cis-criteria.ts](../src/lib/cis-criteria.ts) | 19828 | `f6a66150ffb69f03033d4c6cf8d57478e4f5e98d8a20210792eae1d130a79094` |
 | [src/lib/condition-labels.ts](../src/lib/condition-labels.ts) | 2865 | `00fc69f66b8077c31d76199eb1cb4c5415c14b9951ef51df7b0a1f938a625f9e` |
 | [src/lib/deployment-plan.ts](../src/lib/deployment-plan.ts) | 18147 | `fa9338ff0bd199c5dcb14e78d5f7ca285768d893d88d8a29e18ba38551d1ab48` |
-| [src/lib/graph-client.ts](../src/lib/graph-client.ts) | 80488 | `730dcef9c5514880c5654edbc0974c9462099ffdc94cc7a6259c134ce548ee5e` |
+| [src/lib/graph-client.ts](../src/lib/graph-client.ts) | 81406 | `815bd444677cd2aca9ecd9406b0c04c6d4d05328692f38b5f3bd69097fd74a9d` |
 | [src/lib/location-analyzer.ts](../src/lib/location-analyzer.ts) | 19442 | `0a1786b32e4b69b1a523db999ec686cefd83948dcafcdf318c3dbb49733b64bc` |
 | [src/lib/msal-config.ts](../src/lib/msal-config.ts) | 3888 | `4bdb238f461a34c6e06a120443cee8a244d78b908c17d84f81d63f3374f0b4af` |
-| [src/lib/offline-import.ts](../src/lib/offline-import.ts) | 26865 | `6c64e5b03087cd231258ee8b3fd9296e8696ce2b1acef6b6aa9ba56bd3807f21` |
+| [src/lib/offline-import.ts](../src/lib/offline-import.ts) | 29126 | `be20be6016d2404013b2a04128e3238cd816838d0d51c1df12046cc87abcd097` |
 | [src/lib/persona-coverage.ts](../src/lib/persona-coverage.ts) | 16802 | `1fd524264041c3a72aa6caa1de3988db18bbca90cb819adce35185da5dae5424` |
 | [src/lib/personas.ts](../src/lib/personas.ts) | 14100 | `2a4731bc55cfc72b73d2af74ee64b0421eca7271b4babc38880213d9d76a2a09` |
 | [src/lib/phishing-resistant.ts](../src/lib/phishing-resistant.ts) | 2355 | `c9f6dc2ed28f99106813f39b58c0d98edd0f911a4a88b167f33d67eea78450a9` |
@@ -105,7 +105,7 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [src/lib/cis-criteria.ts](../src/lib/cis-criteria.ts) | `Criterion`, `blocks`, `is`, `evaluate`, `evaluateAdminRoles` |
 | [src/lib/condition-labels.ts](../src/lib/condition-labels.ts) | `summarizeGuestsOrExternalUsers`, `describeGuestsOrExternalUsers`, `describeAuthenticationFlows`, `describeTermsOfUse` |
 | [src/lib/deployment-plan.ts](../src/lib/deployment-plan.ts) | `DeploymentPlanPolicy`, `DeploymentPlanSummary`, `DeploymentPlan`, `buildDeploymentPlan`, `downloadDeploymentPlan`, `deploymentPlanToFileMap`, `downloadDeploymentBundle` |
-| [src/lib/graph-client.ts](../src/lib/graph-client.ts) | `ConditionalAccessPolicy`, `ConditionalAccessConditionSet`, `ConditionalAccessPolicyRuleControls`, `ConditionalAccessPolicyRule`, `ConditionalAccessPolicyPlan`, `ConditionalAccessPolicyPlanWithRules`, `NamedLocation`, `ServicePrincipal`, `DirectoryObject`, `targetsDeviceCodeFlow`, `AppliedCaPolicy`, `UnregisteredSignInApp`, `UnregisteredSignInAppsResult`, `SignInAppEvidence`, `isConfirmedCaBlock`, `PolicySignInMatch`, `PolicySignInMatches`, `PolicySignInLogResult`, `AuthenticationStrengthPolicy`, `LicenseRequirement`, `TenantLicenses`, `LicenseSource`, `TermsOfUseAgreement`, `AdminRoleAssignment`, `AdminRoles`, `buildAdminRoles`, `TenantContext`, `ConditionalAccessSettings`, `fetchConditionalAccessPolicies`, `fetchNamedLocations`, `fetchConditionalAccessPolicyPlans`, `fetchConditionalAccessPolicyPlanRules`, `fetchConditionalAccessPolicyPlansWithRules`, `fetchServicePrincipals`, `fetchAuthenticationStrengthPolicies`, `ExternalAuthMethodConfig`, `EamTenantState`, `fetchEamTenantState`, `POLICY_SIGNIN_WINDOW_DAYS`, `SignInEventType`, `SIGNIN_EVENT_TYPE_LABELS`, `buildSignInLogQueryUrl`, `buildPolicySignInLogQueryUrl`, `buildSignInMatchLogQueryUrl`, `ENTRA_SIGNIN_LOGS_URL`, `ENTRA_SIGNIN_LOGS_PATH`, `fetchUnregisteredSignInApps`, `fetchPolicySignInMatches`, `fetchConditionalAccessSettings`, `collectPlanUserIds`, `resolveDirectoryObjects`, `inferLicensesFromSubscribedSkus`, `inferLicensesFromPolicies`, `isLicensed`, `loadTenantContext` |
+| [src/lib/graph-client.ts](../src/lib/graph-client.ts) | `ConditionalAccessPolicy`, `ConditionalAccessConditionSet`, `ConditionalAccessPolicyRuleControls`, `ConditionalAccessPolicyRule`, `ConditionalAccessPolicyPlan`, `ConditionalAccessPolicyPlanWithRules`, `NamedLocation`, `ServicePrincipal`, `DirectoryObject`, `targetsDeviceCodeFlow`, `AppliedCaPolicy`, `UnregisteredSignInApp`, `UnregisteredSignInAppsResult`, `SignInAppEvidence`, `isConfirmedCaBlock`, `PolicySignInMatch`, `PolicySignInMatches`, `PolicySignInLogResult`, `AuthenticationStrengthPolicy`, `LicenseRequirement`, `TenantLicenses`, `LicenseSource`, `TermsOfUseAgreement`, `AdminRoleAssignment`, `AdminRoles`, `buildAdminRoles`, `TenantContext`, `ConditionalAccessSettings`, `fetchConditionalAccessPolicies`, `fetchNamedLocations`, `fetchConditionalAccessPolicyPlans`, `fetchConditionalAccessPolicyPlanRules`, `fetchConditionalAccessPolicyPlansWithRules`, `fetchServicePrincipals`, `fetchAuthenticationStrengthPolicies`, `ExternalAuthMethodConfig`, `EamTenantState`, `parseEamTenantState`, `fetchEamTenantState`, `isAppIdGuid`, `POLICY_SIGNIN_WINDOW_DAYS`, `SignInEventType`, `SIGNIN_EVENT_TYPE_LABELS`, `buildSignInLogQueryUrl`, `buildPolicySignInLogQueryUrl`, `buildSignInMatchLogQueryUrl`, `ENTRA_SIGNIN_LOGS_URL`, `ENTRA_SIGNIN_LOGS_PATH`, `fetchUnregisteredSignInApps`, `createPolicySignInAccumulator`, `fetchPolicySignInMatches`, `fetchConditionalAccessSettings`, `collectPlanUserIds`, `resolveDirectoryObjects`, `inferLicensesFromSubscribedSkus`, `inferLicensesFromPolicies`, `isLicensed`, `loadTenantContext` |
 | [src/lib/location-analyzer.ts](../src/lib/location-analyzer.ts) | `LocationWarningLevel`, `LocationWarning`, `PolicyReference`, `LocationAnalysis`, `OrphanedLocationRef`, `LocationAnalysisResult`, `analyzeNamedLocations`, `getLocationType`, `getLocationSummary` |
 | [src/lib/msal-config.ts](../src/lib/msal-config.ts) | `msalConfig`, `graphScopes`, `scopesFor`, `loginRequest`, `graphTokenRequest`, `hasAuthResponseInUrl` |
 | [src/lib/offline-import.ts](../src/lib/offline-import.ts) | `OfflineExportPayload`, `isAnalysisResultsExport`, `buildTenantContextFromOfflineExport` |
@@ -15867,40 +15867,45 @@ export interface EamTenantState {
  * Administrator) beyond the scope, so this can fail even with the right
  * consent - callers must treat a failure as "unknown", not "none".
  */
+export function parseEamTenantState(response: unknown): EamTenantState {
+  const configs: Array<Record<string, unknown>> =
+    (response as { authenticationMethodConfigurations?: Array<Record<string, unknown>> } | undefined)
+      ?.authenticationMethodConfigurations ?? [];
+
+  const providers: ExternalAuthMethodConfig[] = configs
+    .filter(
+      (c) =>
+        c["@odata.type"] === "#microsoft.graph.externalAuthenticationMethodConfiguration"
+    )
+    .map((c) => {
+      const includeTargets = (c.includeTargets as Array<Record<string, unknown>>) ?? [];
+      const targetsAllUsers = includeTargets.some(
+        (t) => t.id === "all_users" || t.targetType === "group" && t.id === "all_users"
+      );
+      const includeGroupIds = includeTargets
+        .filter((t) => t.id !== "all_users")
+        .map((t) => String(t.id))
+        .filter(Boolean);
+      return {
+        id: String(c.id ?? ""),
+        appDisplayName: (c.appDisplayName as string) || undefined,
+        state: c.state === "enabled" ? "enabled" : "disabled",
+        targetsAllUsers,
+        includeGroupIds,
+      };
+    });
+
+  const anyEnabled = providers.some((p) => p.state === "enabled");
+  return { state: anyEnabled ? "enabled" : "none", providers };
+}
+
 export async function fetchEamTenantState(client: Client): Promise<EamTenantState> {
   try {
     const response = await client
       .api("/policies/authenticationMethodsPolicy")
       .version("v1.0")
       .get();
-    const configs: Array<Record<string, unknown>> =
-      response?.authenticationMethodConfigurations ?? [];
-
-    const providers: ExternalAuthMethodConfig[] = configs
-      .filter(
-        (c) =>
-          c["@odata.type"] === "#microsoft.graph.externalAuthenticationMethodConfiguration"
-      )
-      .map((c) => {
-        const includeTargets = (c.includeTargets as Array<Record<string, unknown>>) ?? [];
-        const targetsAllUsers = includeTargets.some(
-          (t) => t.id === "all_users" || t.targetType === "group" && t.id === "all_users"
-        );
-        const includeGroupIds = includeTargets
-          .filter((t) => t.id !== "all_users")
-          .map((t) => String(t.id))
-          .filter(Boolean);
-        return {
-          id: String(c.id ?? ""),
-          appDisplayName: (c.appDisplayName as string) || undefined,
-          state: c.state === "enabled" ? "enabled" : "disabled",
-          targetsAllUsers,
-          includeGroupIds,
-        };
-      });
-
-    const anyEnabled = providers.some((p) => p.state === "enabled");
-    return { state: anyEnabled ? "enabled" : "none", providers };
+    return parseEamTenantState(response);
   } catch (error) {
     console.warn("[fetchEamTenantState] could not read authenticationMethodsPolicy:", error);
     return { state: "unknown", providers: [] };
@@ -15911,6 +15916,14 @@ export async function fetchEamTenantState(client: Client): Promise<EamTenantStat
 
 /** All-zero GUID means "unknown app" in the sign-in logs. */
 const NULL_GUID = "00000000-0000-0000-0000-000000000000";
+
+/**
+ * The sign-in summary can report a resource URI as the appId. Such a row is not
+ * an app that could have a service principal.
+ */
+export function isAppIdGuid(appId: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(appId);
+}
 
 /** signInEventsAppSummary tops out at 1000 rows and covers a fixed 30 days. */
 const APP_SUMMARY_MAX_ROWS = 1000;
@@ -16299,6 +16312,7 @@ export async function fetchUnregisteredSignInApps(
       (row) =>
         row.appId &&
         row.appId !== NULL_GUID &&
+        isAppIdGuid(row.appId) &&
         !servicePrincipals.has(row.appId.toLowerCase())
     )
     .sort((a, b) => (b.signInCount ?? 0) - (a.signInCount ?? 0));
@@ -16519,6 +16533,78 @@ function describeFailureReason(
 }
 
 /**
+ * Attributes sign-in rows to the policies they evaluated. Shared by the live
+ * scan and by offline imports, which replay the rows the export script kept.
+ */
+export function createPolicySignInAccumulator(policies: ConditionalAccessPolicy[]) {
+  const knownPolicyIds = new Set(policies.map((p) => p.id));
+  const byPolicy = new Map<string, PolicySignInMatches>();
+  const baselineAudienceEvidence = new Map<string, string>();
+
+  /** Returns false when the row carries no Conditional Access data. */
+  const add = (row: Record<string, unknown>): boolean => {
+    const applied = normalizeAppliedPolicies(row.appliedConditionalAccessPolicies);
+    if (!applied) return false;
+
+    const isBaselineAudience =
+      typeof row.resourceDisplayName === "string" &&
+      row.resourceDisplayName.trim().toLowerCase() ===
+        WINDOWS_AZURE_AD_RESOURCE_DISPLAY_NAME;
+
+    for (const ap of applied) {
+      if (!ap.id || !knownPolicyIds.has(ap.id)) continue;
+
+      // Evidence collection: regardless of match status, if this policy was
+      // actually evaluated (not notApplied/notEnabled) against a sign-in
+      // whose resource was Windows Azure AD Graph, that's proof the tenant
+      // is already routing baseline-scope requests through this policy -
+      // even if advancedSettings.baselineScopes still reads null/unset.
+      if (isBaselineAudience && policyWasEvaluated(ap.result)) {
+        const existing = baselineAudienceEvidence.get(ap.id);
+        const createdDateTime = row.createdDateTime as string;
+        if (!existing || createdDateTime > existing) {
+          baselineAudienceEvidence.set(ap.id, createdDateTime);
+        }
+      }
+
+      const status: "blocked" | "wouldBlock" | null =
+        ap.result === "failure"
+          ? "blocked"
+          : ap.result === "reportOnlyFailure"
+          ? "wouldBlock"
+          : null;
+      if (!status) continue;
+
+      let entry = byPolicy.get(ap.id);
+      if (!entry) {
+        entry = { matches: [], truncated: false };
+        byPolicy.set(ap.id, entry);
+      }
+      if (entry.matches.length >= POLICY_SIGNIN_MATCHES_PER_POLICY_CAP) {
+        entry.truncated = true;
+        continue;
+      }
+
+      const { reason, detail } = describeFailureReason(ap);
+      entry.matches.push({
+        id: `${row.id}-${ap.id}`,
+        createdDateTime: row.createdDateTime as string,
+        userPrincipalName: (row.userPrincipalName as string) || undefined,
+        ipAddress: (row.ipAddress as string) || undefined,
+        location: formatSignInLocation(row.location),
+        clientAppUsed: (row.clientAppUsed as string) || undefined,
+        status,
+        failureReason: reason,
+        failureDetail: detail,
+      });
+    }
+    return true;
+  };
+
+  return { byPolicy, baselineAudienceEvidence, add };
+}
+
+/**
  * Scans recent sign-ins and attributes each to the Conditional Access
  * policies it matched, keeping only the ones a policy blocked (enabled) or
  * would have blocked (report-only). Requires `AuditLog.Read.All`.
@@ -16543,9 +16629,7 @@ export async function fetchPolicySignInMatches(
   const recentWindowStart = new Date(scanStart - 7 * 24 * 60 * 60 * 1000)
     .toISOString().replace(/\.\d{3}Z$/, ".000Z");
 
-  const knownPolicyIds = new Set(policies.map((p) => p.id));
-  const byPolicy = new Map<string, PolicySignInMatches>();
-  const baselineAudienceEvidence = new Map<string, string>();
+  const { byPolicy, baselineAudienceEvidence, add } = createPolicySignInAccumulator(policies);
   const appEvidence = new Map<string, SignInAppEvidence>();
   let scanTruncated = false;
   let scanError: string | undefined;
@@ -16613,66 +16697,7 @@ export async function fetchPolicySignInMatches(
           previous.displayName = evidence.displayName;
         }
       }
-      const applied = normalizeAppliedPolicies(
-        row.appliedConditionalAccessPolicies
-      );
-      if (!applied) {
-        rowsMissingCaData++;
-        continue;
-      }
-
-      const isBaselineAudience =
-        typeof row.resourceDisplayName === "string" &&
-        row.resourceDisplayName.trim().toLowerCase() ===
-          WINDOWS_AZURE_AD_RESOURCE_DISPLAY_NAME;
-
-      for (const ap of applied) {
-        if (!ap.id || !knownPolicyIds.has(ap.id)) continue;
-
-        // Evidence collection: regardless of match status, if this policy was
-        // actually evaluated (not notApplied/notEnabled) against a sign-in
-        // whose resource was Windows Azure AD Graph, that's proof the tenant
-        // is already routing baseline-scope requests through this policy -
-        // even if advancedSettings.baselineScopes still reads null/unset.
-        if (isBaselineAudience && policyWasEvaluated(ap.result)) {
-          const existing = baselineAudienceEvidence.get(ap.id);
-          const createdDateTime = row.createdDateTime as string;
-          if (!existing || createdDateTime > existing) {
-            baselineAudienceEvidence.set(ap.id, createdDateTime);
-          }
-        }
-
-        const status: "blocked" | "wouldBlock" | null =
-          ap.result === "failure"
-            ? "blocked"
-            : ap.result === "reportOnlyFailure"
-            ? "wouldBlock"
-            : null;
-        if (!status) continue;
-
-        let entry = byPolicy.get(ap.id);
-        if (!entry) {
-          entry = { matches: [], truncated: false };
-          byPolicy.set(ap.id, entry);
-        }
-        if (entry.matches.length >= POLICY_SIGNIN_MATCHES_PER_POLICY_CAP) {
-          entry.truncated = true;
-          continue;
-        }
-
-        const { reason, detail } = describeFailureReason(ap);
-        entry.matches.push({
-          id: `${row.id}-${ap.id}`,
-          createdDateTime: row.createdDateTime as string,
-          userPrincipalName: (row.userPrincipalName as string) || undefined,
-          ipAddress: (row.ipAddress as string) || undefined,
-          location: formatSignInLocation(row.location),
-          clientAppUsed: (row.clientAppUsed as string) || undefined,
-          status,
-          failureReason: reason,
-          failureDetail: detail,
-        });
-      }
+      if (!add(row)) rowsMissingCaData++;
     }
 
     nextLink = response?.["@odata.nextLink"];
@@ -17741,6 +17766,12 @@ import {
   buildAdminRoles,
   inferLicensesFromPolicies,
   inferLicensesFromSubscribedSkus,
+  isAppIdGuid,
+  parseEamTenantState,
+  createPolicySignInAccumulator,
+  ConditionalAccessPolicyPlanWithRules,
+  EamTenantState,
+  PolicySignInLogResult,
 } from "./graph-client";
 
 type UnknownRecord = Record<string, unknown>;
@@ -17768,6 +17799,12 @@ export interface OfflineExportPayload {
    * the check as unavailable rather than silently showing nothing. */
   signInApps?: unknown[];
   signInAppsTruncated?: boolean;
+  /** Absent in exports predating policy plans, or when they could not be read. */
+  policyPlans?: unknown[];
+  /** External provider entries only; absent means EAM state was not collected. */
+  authenticationMethodsPolicy?: unknown;
+  /** Sign-in rows the export script kept for per-policy matches. */
+  policySignInLog?: unknown;
 }
 
 export function isAnalysisResultsExport(value: OfflineExportPayload): boolean {
@@ -18204,7 +18241,7 @@ function normalizeSignInApps(
   for (const entry of raw) {
     const record = toRecord(entry);
     const appId = typeof record.appId === "string" ? record.appId : "";
-    if (!appId || appId === "00000000-0000-0000-0000-000000000000") continue;
+    if (!isAppIdGuid(appId) || appId === "00000000-0000-0000-0000-000000000000") continue;
     if (servicePrincipals.has(appId.toLowerCase())) continue;
 
     const str = (...keys: string[]): string | undefined => {
@@ -18287,6 +18324,45 @@ function normalizeSignInApps(
 /** Unlike unwrapCollection, keeps "not collected" distinct from empty. */
 function optionalCollection(value: unknown): unknown[] | undefined {
   return Array.isArray(value) || Array.isArray(toRecord(value).value) ? unwrapCollection(value) : undefined;
+}
+
+function normalizePolicyPlans(value: unknown): ConditionalAccessPolicyPlanWithRules[] | undefined {
+  return optionalCollection(value)
+    ?.map(toRecord)
+    .filter((plan) => typeof plan.id === "string" && plan.id)
+    .map((plan) => ({
+      ...plan,
+      displayName: typeof plan.displayName === "string" ? plan.displayName : "(unnamed plan)",
+      rules: unwrapCollection(plan.rules),
+    }) as unknown as ConditionalAccessPolicyPlanWithRules);
+}
+
+function normalizeEamState(value: unknown): EamTenantState | undefined {
+  return Array.isArray(toRecord(value).authenticationMethodConfigurations)
+    ? parseEamTenantState(value)
+    : undefined;
+}
+
+function normalizePolicySignInLog(
+  value: unknown,
+  policies: ConditionalAccessPolicy[]
+): PolicySignInLogResult | undefined {
+  const log = toRecord(value);
+  if (!Array.isArray(log.rows)) return undefined;
+  const { byPolicy, baselineAudienceEvidence, add } = createPolicySignInAccumulator(policies);
+  for (const row of log.rows) add(toRecord(row));
+  const count = (input: unknown) => (typeof input === "number" ? input : 0);
+  return {
+    byPolicy,
+    baselineAudienceEvidence,
+    appEvidence: new Map(),
+    windowStart: typeof log.windowStart === "string" ? log.windowStart : "",
+    scanTruncated: log.scanTruncated === true,
+    recentWindowComplete: log.recentWindowComplete === true,
+    rowsScanned: count(log.rowsScanned),
+    rowsMissingCaData: count(log.rowsMissingCaData),
+    scanError: typeof log.scanError === "string" ? log.scanError : undefined,
+  };
 }
 
 export function buildTenantContextFromOfflineExport(
@@ -18395,6 +18471,9 @@ export function buildTenantContextFromOfflineExport(
     termsOfUseAgreements,
     unregisteredSignInApps,
     conditionalAccessSettings: normalizeConditionalAccessSettings(normalized.conditionalAccessSettings),
+    policyPlans: normalizePolicyPlans(normalized.policyPlans),
+    eamState: normalizeEamState(normalized.authenticationMethodsPolicy),
+    policySignInMatches: normalizePolicySignInLog(normalized.policySignInLog, policies),
     adminRoles: buildAdminRoles(
       optionalCollection(normalized.roleDefinitions),
       optionalCollection(normalized.roleAssignments),
@@ -23834,7 +23913,7 @@ export function buildZeroTrustScorecard(
 ```json
 {
   "name": "ca-policy-analyzer",
-  "version": "2.4.0",
+  "version": "2.4.1",
   "private": true,
   "workspaces": [
     "packages/mcp"

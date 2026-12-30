@@ -30,6 +30,10 @@
     permissions from $ClientId and $Thumbprint. Admin consent and the private
     key must already be available. No delegated scopes are requested.
 
+    Policy plans (preview), external authentication methods and per-policy
+    sign-in matches are optional. External authentication methods also need a
+    role such as Global Reader or Authentication Policy Administrator.
+
     Like the online analyzer, it stops with an error if Conditional Access
     policies, named locations or service principals cannot be read: an empty
     list there would read as "none" and produce false findings. If an optional
@@ -39,13 +43,17 @@
     script warns and leaves it out.
 
 .PARAMETER OutputPath
-    Path of the JSON file to write. Defaults to ca-offline-export.json beside
-    this script.
+    Path of the JSON file to write. Defaults to .\ca-offline-export.json.
 
 .PARAMETER SkipSignInLogs
-    Skips the unregistered sign-in app summary. Use for tenants without
-    Entra ID P1 or without AuditLog.Read.All consent. The analyzer then reports
-    that check as unavailable.
+    Skips the unregistered sign-in app summary and the per-policy sign-in
+    matches. Use for tenants without Entra ID P1 or without AuditLog.Read.All
+    consent. The analyzer then reports those as unavailable.
+
+.PARAMETER SignInScanMinutes
+    Time limit for reading the last 14 days of sign-ins for per-policy matches.
+    Default 15. A scan that hits the limit is reported as incomplete. Use 0 to
+    skip it.
 
 .PARAMETER PerformanceReport
     Records phase and Graph request timings, prints a performance summary and
@@ -85,8 +93,10 @@
     Justification = 'Interactive progress for the person running the export; nothing here is pipeline output.')]
 [CmdletBinding()]
 param(
-    [string]$OutputPath = (Join-Path $PSScriptRoot 'ca-offline-export.json'),
+    [string]$OutputPath = '.\ca-offline-export.json',
     [switch]$SkipSignInLogs,
+    [ValidateRange(0, 1440)]
+    [int]$SignInScanMinutes = 15,
     [switch]$PerformanceReport,
     [string]$TenantId,
     [string]$ClientId,
@@ -369,18 +379,102 @@ function Get-TargetedServicePrincipals {
     foreach ($id in $AppIds) {
         $response = $responses[$id]
         if ($response['status'] -eq 404) { continue }
-        $matches = @(
+        $found = @(
             if ($response['status'] -eq 200 -and $response['body'] -and
                     $response['body'].ContainsKey('value')) {
                 $response['body']['value'] | Where-Object { $_['appId'] -eq $id }
             }
         )
-        if ($response['status'] -ne 200 -or $matches.Count -gt 1) {
+        if ($response['status'] -ne 200 -or $found.Count -gt 1) {
             throw "Could not verify service principal for app $id (HTTP $($response['status']))."
         }
-        if ($matches.Count -eq 1) { $items.Add($matches[0]) }
+        if ($found.Count -eq 1) { $items.Add($found[0]) }
     }
     , $items.ToArray()
+}
+
+# Scans 14 days of sign-ins, newest week first, and keeps only the rows that can
+# change a result: per-policy blocked/would-block samples and the newest Azure AD
+# Graph audience evidence. The app attributes these rows exactly as it does live.
+function Get-PolicySignInLog {
+    param([string[]]$PolicyIds, [int]$Minutes)
+    $format = 'yyyy-MM-ddTHH:mm:ss.fffZ'
+    $now = [datetime]::UtcNow
+    $start = $now.AddDays(-14).ToString($format)
+    $middle = $now.AddDays(-7).ToString($format)
+    $known = [System.Collections.Generic.HashSet[string]]::new([string[]]$PolicyIds, [System.StringComparer]::OrdinalIgnoreCase)
+    $select = 'id,createdDateTime,userPrincipalName,ipAddress,location,clientAppUsed,' +
+        'resourceDisplayName,appliedConditionalAccessPolicies'
+    $rows = [System.Collections.Generic.List[object]]::new()
+    $keptIds = [System.Collections.Generic.HashSet[string]]::new()
+    $matchCount = @{}
+    $audienceSeen = @{}
+    $scanned = 0
+    $missingCaData = 0
+    $recentComplete = $false
+    $truncated = $false
+    $scanError = $null
+    $timer = [System.Diagnostics.Stopwatch]::StartNew()
+    foreach ($window in @{ From = $middle; To = $now.ToString($format); Recent = $true },
+            @{ From = $start; To = $middle; Recent = $false }) {
+        $filter = [uri]::EscapeDataString("createdDateTime ge $($window.From) and createdDateTime le $($window.To)")
+        $uri = "$beta/auditLogs/signIns?`$filter=$filter&`$select=$select&`$top=50"
+        while ($uri) {
+            if ($timer.Elapsed.TotalMinutes -ge $Minutes) {
+                $truncated = $true
+                $scanError = "Stopped after $Minutes minute(s). Re-run with a larger -SignInScanMinutes."
+                break
+            }
+            try {
+                $page = Invoke-GraphGet -Uri $uri -Headers $includeUnknownEnums
+                if (-not $page.ContainsKey('value') -or $null -eq $page['value']) { throw 'Sign-in page omitted its value array.' }
+            } catch {
+                $truncated = $true
+                $scanError = $_.Exception.Message
+                Write-Warning "Per-policy sign-in scan stopped early: $scanError"
+                break
+            }
+            foreach ($row in @($page['value'])) {
+                if (-not $row) { continue }
+                $scanned++
+                $applied = $row['appliedConditionalAccessPolicies']
+                if ($null -eq $applied) { $missingCaData++; continue }
+                $isAudience = "$($row['resourceDisplayName'])".Trim() -eq 'Windows Azure Active Directory'
+                $keep = [System.Collections.Generic.List[object]]::new()
+                foreach ($policy in @($applied)) {
+                    $id = [string]$policy['id']
+                    if (-not $known.Contains($id)) { continue }
+                    $result = [string]$policy['result']
+                    $wanted = $false
+                    if ($isAudience -and -not $audienceSeen.ContainsKey($id) -and
+                            $result -in 'success', 'failure', 'reportOnlySuccess', 'reportOnlyFailure') {
+                        $audienceSeen[$id] = $true
+                        $wanted = $true
+                    }
+                    # One past the app's cap of 25 so it can report truncation.
+                    if ($result -in 'failure', 'reportOnlyFailure' -and [int]$matchCount[$id] -lt 26) {
+                        $matchCount[$id] = [int]$matchCount[$id] + 1
+                        $wanted = $true
+                    }
+                    if ($wanted) { $keep.Add($policy) }
+                }
+                if ($keep.Count -and $keptIds.Add([string]$row['id'])) {
+                    $row['appliedConditionalAccessPolicies'] = $keep.ToArray()
+                    $rows.Add($row)
+                }
+            }
+            $uri = $page['@odata.nextLink']
+            Write-Progress -Activity 'Sign-in matches per policy' -Status "$scanned sign-ins scanned"
+        }
+        if ($truncated) { break }
+        if ($window.Recent) { $recentComplete = $true }
+    }
+    Write-Progress -Activity 'Sign-in matches per policy' -Completed
+    [ordered]@{
+        windowStart = $start; scanTruncated = $truncated; recentWindowComplete = $recentComplete
+        rowsScanned = $scanned; rowsMissingCaData = $missingCaData; scanError = $scanError
+        rows = $rows.ToArray()
+    }
 }
 
 function Write-Step {
@@ -470,6 +564,38 @@ $namedLocations = Get-RequiredCollection 'named locations' "$beta/identity/condi
     'The signed-in account needs Policy.Read.ConditionalAccess.'
 Write-Done "$($namedLocations.Count) named locations"
 
+# --- Conditional Access policy plans (preview, optional) --------------------
+Write-Step 'Conditional Access policy plans'
+$policyPlans = Invoke-Optional 'Policy plans' {
+    $plans = Get-GraphCollection "$beta/identity/conditionalAccess/plans" $includeUnknownEnums
+    foreach ($plan in $plans) {
+        $plan['rules'] = Get-GraphCollection "$beta/identity/conditionalAccess/plans/$($plan['id'])/rules" $includeUnknownEnums
+    }
+    , $plans
+} $null
+if ($null -eq $policyPlans) { $unavailable.Add('policy plans') } else { Write-Done "$($policyPlans.Count) plans" }
+# Shared and per-rule conditions of every plan.
+$planConditions = @(
+    foreach ($plan in @($policyPlans)) {
+        if (-not $plan) { continue }
+        $plan['sharedConditions']
+        foreach ($rule in @($plan['rules'])) { if ($rule) { $rule['conditions'] } }
+    }
+) | Where-Object { $_ }
+
+# --- External authentication methods (optional) -----------------------------
+# Needs Global Reader or Authentication Policy Administrator. Only external
+# provider entries are kept.
+Write-Step 'External authentication methods'
+$authMethodsPolicy = Invoke-Optional 'Authentication methods policy' {
+    $response = Invoke-GraphGet "$v1/policies/authenticationMethodsPolicy"
+    @{ authenticationMethodConfigurations = @(@($response['authenticationMethodConfigurations']) | Where-Object {
+                $_ -and $_['@odata.type'] -eq '#microsoft.graph.externalAuthenticationMethodConfiguration'
+            }) }
+} $null
+if ($null -eq $authMethodsPolicy) { $unavailable.Add('external authentication methods') }
+else { Write-Done "$($authMethodsPolicy.authenticationMethodConfigurations.Count) external providers" }
+
 $guid = '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
 $appSummary = $null
 $signInAppsTruncated = $false
@@ -495,6 +621,13 @@ foreach ($policy in $policies) {
     $conditions = $policy['conditions']
     if (-not $conditions -or -not $conditions['applications']) { continue }
     $apps = $conditions['applications']
+    foreach ($id in @($apps['includeApplications']) + @($apps['excludeApplications'])) {
+        if ($id -is [string] -and $id -match $guid) { [void]$appIds.Add($id) }
+    }
+}
+foreach ($conditions in $planConditions) {
+    $apps = $conditions['applications']
+    if (-not $apps) { continue }
     foreach ($id in @($apps['includeApplications']) + @($apps['excludeApplications'])) {
         if ($id -is [string] -and $id -match $guid) { [void]$appIds.Add($id) }
     }
@@ -569,6 +702,22 @@ foreach ($policy in $policies) {
             @($flows['transferMethods'] -split ',' | ForEach-Object { $_.Trim() }) -contains 'deviceCodeFlow') {
             foreach ($id in @($users['includeGroups']) + @($users['excludeGroups'])) {
                 if ($id -is [string] -and $id -match $guid) { [void]$deviceCodeGroupIds.Add($id) }
+            }
+        }
+    }
+}
+foreach ($plan in @($policyPlans)) {
+    if (-not $plan) { continue }
+    foreach ($id in @($plan['owners'])) { if ($id -is [string] -and $id -match $guid) { [void]$objectIds.Add($id) } }
+}
+foreach ($conditions in $planConditions) {
+    $users = $conditions['users']
+    if (-not $users) { continue }
+    foreach ($key in 'includeUsers', 'excludeUsers', 'includeGroups', 'excludeGroups', 'includeRoles', 'excludeRoles') {
+        foreach ($id in @($users[$key])) {
+            if ($id -is [string] -and $id -match $guid) {
+                [void]$objectIds.Add($id)
+                if ($key -like '*Roles') { [void]$roleIds.Add($id) }
             }
         }
     }
@@ -706,15 +855,15 @@ if ($null -ne $appSummary) {
         $appName = $evidence['appDisplayName']
         $registration = $registrations[$row['appId']]
         if (-not $appName -and $registration) {
-            $matches = @(
+            $appMatches = @(
                 if ($registration['status'] -eq 200 -and $registration['body'] -and
                         $registration['body'].ContainsKey('value')) {
                     $registration['body']['value'] | Where-Object { $_['appId'] -eq $row['appId'] }
                 }
             )
-            if ($matches.Count -eq 1) {
-                $appName = $matches[0]['displayName']
-            } elseif ($registration['status'] -ne 200 -or $matches.Count -gt 1) {
+            if ($appMatches.Count -eq 1) {
+                $appName = $appMatches[0]['displayName']
+            } elseif ($registration['status'] -ne 200 -or $appMatches.Count -gt 1) {
                 Write-Warning "App-name lookup failed or returned a different app ID for $($row['appId'])."
                 $unavailable.Add('some app names')
             }
@@ -755,6 +904,19 @@ if ($null -ne $appSummary) {
 }
 $servicePrincipals = @($principalByAppId.Values)
 
+# --- Sign-in matches per policy (optional, time boxed) -----------------------
+$policySignInLog = $null
+if (-not $SkipSignInLogs -and $SignInScanMinutes -gt 0) {
+    Write-Step "Sign-in matches per policy (last 14 days, up to $SignInScanMinutes minutes)"
+    $policySignInLog = Invoke-Optional 'Per-policy sign-in matches' {
+        Get-PolicySignInLog -PolicyIds @($policies | ForEach-Object { $_['id'] } | Where-Object { $_ }) -Minutes $SignInScanMinutes
+    } $null
+}
+if ($null -eq $policySignInLog) { $unavailable.Add('per-policy sign-in matches') }
+else {
+    Write-Done "$($policySignInLog.rowsScanned) sign-ins scanned$(if ($policySignInLog.scanTruncated) { ' (incomplete)' })"
+}
+
 # --- Write file -------------------------------------------------------------
 Write-Step 'Serialize and write export'
 $export = [ordered]@{
@@ -774,6 +936,9 @@ $export = [ordered]@{
 if ($null -ne $roleDefinitions) { $export['roleDefinitions'] = @($roleDefinitions) }
 if ($null -ne $roleAssignments) { $export['roleAssignments'] = @($roleAssignments) }
 if ($null -ne $roleEligibility) { $export['roleEligibilitySchedules'] = @($roleEligibility) }
+if ($null -ne $policyPlans) { $export['policyPlans'] = @($policyPlans) }
+if ($null -ne $authMethodsPolicy) { $export['authenticationMethodsPolicy'] = $authMethodsPolicy }
+if ($null -ne $policySignInLog) { $export['policySignInLog'] = $policySignInLog }
 $json = ConvertTo-Json -InputObject $export -Depth 30
 $fullPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputPath)
 $outputDirectory = [System.IO.Path]::GetDirectoryName($fullPath)

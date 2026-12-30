@@ -7,6 +7,8 @@ $global:registered = '22222222-2222-2222-2222-222222222222'
 $global:missing = '33333333-3333-3333-3333-333333333333'
 $global:resource = '44444444-4444-4444-4444-444444444444'
 $global:owned = '55555555-5555-5555-5555-555555555555'
+$global:planApp = '66666666-6666-6666-6666-666666666666'
+$global:failPlans = $false
 $global:throttled = $false
 $global:failPrincipal = $false
 $global:omitResponse = $false
@@ -29,7 +31,7 @@ function global:Invoke-MgGraphRequest {
                 if ($id -eq $global:registered -and -not $global:throttled) {
                     $global:throttled = $true
                     @{ id = $id; status = 429; headers = @{ 'Retry-After' = '1' }; body = @{} }
-                } elseif ($id -in @($global:registered, $global:resource)) {
+                } elseif ($id -in @($global:registered, $global:resource, $global:planApp)) {
                     @{ id = $id; status = 200; body = @{ value = @(@{
                         id = "object-$id"; appId = $id; displayName = 'Registered'
                         appOwnerOrganizationId = 'external'; servicePrincipalType = 'Application'; tags = @()
@@ -54,12 +56,36 @@ function global:Invoke-MgGraphRequest {
     if ($Uri -like '*/organization*') { return @{ value = @(@{ id = $global:tenant; displayName = 'Test' }) } }
     if ($Uri -like '*/identity/conditionalAccess/policies') {
         return @{ value = @(@{
+            id = 'p1'
             state = 'enabled'
             conditions = @{
                 applications = @{ includeApplications = @('All'); excludeApplications = @($global:registered) }
                 users = @{}
             }
         }) }
+    }
+    if ($Uri -like '*/identity/conditionalAccess/plans') {
+        if ($global:failPlans) { throw 'Forbidden' }
+        return @{ value = @(@{
+            id = 'plan-1'; displayName = 'Plan'; owners = @()
+            sharedConditions = @{ applications = @{ includeApplications = @($global:planApp) } }
+        }) }
+    }
+    if ($Uri -like '*/identity/conditionalAccess/plans/plan-1/rules') { return @{ value = @(@{ id = 'rule-1' }) } }
+    if ($Uri -like '*/policies/authenticationMethodsPolicy') {
+        return @{ authenticationMethodConfigurations = @(
+            @{ '@odata.type' = '#microsoft.graph.externalAuthenticationMethodConfiguration'; id = 'eam' }
+            @{ '@odata.type' = '#microsoft.graph.smsAuthenticationMethodConfiguration'; id = 'sms' }
+        ) }
+    }
+    # Both date windows return the same rows, so duplicates must collapse.
+    if ($Uri -like '*/auditLogs/signIns?*') {
+        return @{ value = @(
+            @{ id = 'kept'; appliedConditionalAccessPolicies = @(
+                    @{ id = 'p1'; result = 'failure' }, @{ id = 'other'; result = 'failure' }) }
+            @{ id = 'ignored'; appliedConditionalAccessPolicies = @(@{ id = 'p1'; result = 'success' }) }
+            @{ id = 'no-ca-data' }
+        ) }
     }
     if ($Uri -like '*/identity/conditionalAccess/settings') { return @{} }
     if (($Uri -like '*/identity/conditionalAccess/namedLocations' -or $Uri -like '*/auditLogs/signInEventsAppSummary*' -or
@@ -125,10 +151,21 @@ try {
         $app['status']['errorCode'] -ne 53003 -or $app['appliedConditionalAccessPolicies'][0]['id'] -ne 'policy') {
         throw 'Detailed sign-in evidence was not preserved.'
     }
-    foreach ($id in @($global:registered, $global:resource, $global:owned)) {
+    foreach ($id in @($global:registered, $global:resource, $global:owned, $global:planApp)) {
         if (@($result['servicePrincipals'] | Where-Object { $_['appId'] -eq $id }).Count -ne 1) {
             throw "Required service principal $id is missing."
         }
+    }
+    if (@($result['policyPlans']).Count -ne 1 -or $result['policyPlans'][0]['rules'][0]['id'] -ne 'rule-1') {
+        throw 'Policy plans and their rules were not exported.'
+    }
+    $external = @($result['authenticationMethodsPolicy']['authenticationMethodConfigurations'])
+    if ($external.Count -ne 1 -or $external[0]['id'] -ne 'eam') { throw 'Only external authentication methods belong in the export.' }
+    $log = $result['policySignInLog']
+    if ($log['scanTruncated'] -or -not $log['recentWindowComplete'] -or $log['rowsScanned'] -ne 6 -or
+        $log['rowsMissingCaData'] -ne 2 -or @($log['rows']).Count -ne 1 -or
+        @($log['rows'][0]['appliedConditionalAccessPolicies']).Count -ne 1) {
+        throw 'The sign-in log must keep only rows and policies that change a result.'
     }
     if (-not $global:throttled -or $global:seenBatches.Count -lt 3) { throw 'Batch retry or lookup was not exercised.' }
     $evidenceIds = @($global:seenBatches | ForEach-Object { $_ } |
@@ -155,9 +192,12 @@ try {
     if ($null -eq $result['signInApps'] -or @($result['signInApps']).Count -ne 0) {
         throw 'A completed empty scan must remain distinguishable from an unavailable scan.'
     }
+    $global:failPlans = $true
     & $exporter -OutputPath $output -SkipSignInLogs
     $result = Get-Content -Raw $output | ConvertFrom-Json -AsHashtable
-    if ($null -ne $result['signInApps']) { throw 'A skipped scan must remain unavailable.' }
+    if ($null -ne $result['signInApps'] -or $null -ne $result['policySignInLog']) { throw 'A skipped scan must remain unavailable.' }
+    if ($result.ContainsKey('policyPlans')) { throw 'Unreadable policy plans must be omitted, not empty.' }
+    $global:failPlans = $false
     $global:failPrincipal = $true
     try {
         & $exporter -OutputPath $output -SkipSignInLogs
