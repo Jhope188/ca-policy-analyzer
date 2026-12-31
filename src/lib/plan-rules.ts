@@ -11,6 +11,14 @@ import type {
 
 type Raw = Record<string, unknown>;
 
+const planRuleName = (rule: string, plan: string) => `${rule} (rule in ${plan})`;
+
+/** Recovers the rule and plan from a converted rule's display name; null for a regular policy. */
+export function splitPlanRuleName(name: string): { rule: string; plan: string } | null {
+  const match = /^(.*) \(rule in (.*)\)$/.exec(name);
+  return match ? { rule: match[1], plan: match[2] } : null;
+}
+
 export const EMERGENCY_ACCESS_NAME = /break[\s_-]*glass|emergency[\s_-]*access/i;
 
 /**
@@ -56,7 +64,7 @@ export function planRulesAsPolicies(
       const grant = rule.controls?.grantControls;
       return {
         id: `${plan.id}/${rule.id}`,
-        displayName: `${rule.displayName} (rule in ${plan.displayName})`,
+        displayName: planRuleName(rule.displayName, plan.displayName),
         state: rule.state,
         templateId: plan.templateId ?? null,
         conditions: {

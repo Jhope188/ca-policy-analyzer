@@ -478,7 +478,7 @@ Target summaries distinguish All resources from All internet resources with Glob
 
 ![Policy Plans preview with a fictitious tenant](docs/screenshots/guide/policy-plans.png)
 
-Plan rules get the same checks as standalone policies: they appear in Findings, affect the posture score, are listed on their plan and can satisfy CIS controls (an enforced rule passes; a report-only rule that meets every requirement is marked as a 100% match). A break-glass group included in a plan's shared conditions or rules is a critical finding, or high when every affected rule also excludes it and nobody is exposed yet. Policy counts and the Policies tab still list standalone policies only, and Templates matching doesn't use plan rules yet. Offline exports from the current script include plan data. If plan data can't be collected, or the export predates it, the tab shows "not scanned"; an empty tenant shows that no plans were found. Recommendations from standalone policies are also available after offline import.
+Plan rules get the same checks as standalone policies: they appear in Findings, affect the posture score, are listed on their plan and can satisfy CIS controls (an enforced rule passes; a report-only rule that meets every requirement is marked as a 100% match). A break-glass group included in a plan's shared conditions or rules is a critical finding, or high when every affected rule also excludes it and nobody is exposed yet. A policy or rule built to protect break-glass or Global Admin accounts can be confirmed as intentional, after which its findings no longer affect the score. CIS v8 allows no resource exclusions; a control still passes, with a warning, when every excluded resource is a recognized low or medium risk one, and is marked Manual for review otherwise. Policy counts and the Policies tab still list standalone policies only, and Templates matching doesn't use plan rules yet. Offline exports from the current script include plan data. If plan data can't be collected, or the export predates it, the tab shows "not scanned"; an empty tenant shows that no plans were found. Recommendations from standalone policies are also available after offline import.
 
 **Naming.** Recommended plans are named `[Prefix] - Plan - [Technology] - [Theme]`, for example `Contoso - Plan - Intune - DeviceCompliance`, and draft rules `[Technology] - [ACTION] - [Control] - [Scope]`. The prefix is optional and entered by you; technology is Entra, Intune, Purview or GSA. CIS recommended policies can also be shown as steps for adding a rule to a plan.
 
@@ -736,7 +736,7 @@ The CIS tab shows each of the v8.0 controls with a pass/fail/manual badge, match
 
 ```
 ✅ 5.2.2.1 - Ensure 'MFA Strength' is required for all users    [L1]
-   Found 1 enabled policy(ies) requiring an MFA strength: "CA001 - Require MFA for all users".
+   Found 1 enabled policy requiring an MFA strength: "CA001 - Require MFA for all users".
 
 ❌ 5.2.2.5 - Ensure 'Phishing-resistant MFA strength' is required for Administrators [L1]
    No enabled policy requires a phishing-resistant strength for administrators.

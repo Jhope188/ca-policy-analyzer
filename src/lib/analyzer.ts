@@ -38,6 +38,7 @@ import { describeUserAction, targetsAccountRecovery } from "./user-actions";
 import { describeAuthenticationFlows, describeTermsOfUse, summarizeGuestsOrExternalUsers } from "./condition-labels";
 import { hasAgentContext, policyTargetsUsers, targetsAgentIdentities } from "./policy-scope";
 import { EMERGENCY_ACCESS_NAME, includedEmergencyAccess, planRulesAsPolicies } from "./plan-rules";
+import { blocksEverything, dedicatedProtectionIntent, targetsOnlyGlobalAdmins, type ProtectionIntent } from "./protection-policies";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -103,6 +104,9 @@ export interface Finding {
   /** Detailed per-app info for consolidated exclusion findings */
   excludedApps?: ExcludedAppDetail[];
   discoveredApps?: DiscoveredAppDetail[];
+  /** Set when the user can confirm this as an intentional protection policy. */
+  confirmKey?: string;
+  confirmed?: boolean;
 }
 
 export interface AnalysisResult {
@@ -207,7 +211,7 @@ export function analyzeAllPolicies(tenant: TenantContext): AnalysisResult {
       ...checkGuestAuthenticationStrength(policy, context),
       ...checkPhishingResistantRecovery(policy, context),
       ...checkProtectedActions(policy, context),
-      ...checkBreakGlassPerPolicy(policy, breakGlass, context),
+      ...offerAdminProtectionConfirmation(policy, checkBreakGlassPerPolicy(policy, breakGlass, context)),
       ...checkDeviceCodeTeamsExceptions(policy, context)
     );
 
@@ -2776,14 +2780,22 @@ function checkPlanSharedEmergencyAccess(
   context: TenantContext,
   breakGlass: BreakGlassCandidate | null
 ): Finding[] {
-  return (context.policyPlans ?? []).flatMap((plan) =>
-    includedEmergencyAccess(plan.sharedConditions?.users, context.directoryObjects, breakGlass?.id)
+  return (context.policyPlans ?? []).flatMap((plan) => {
+    const intents = planRulesAsPolicies([plan]).map((rule) =>
+      dedicatedProtectionIntent(rule, context.directoryObjects, breakGlass?.id));
+    return includedEmergencyAccess(plan.sharedConditions?.users, context.directoryObjects, breakGlass?.id)
       .map(({ id, name }): Finding => {
         const affected = plan.rules.filter((rule) =>
           ![...(rule.conditions?.users?.excludeUsers ?? []), ...(rule.conditions?.users?.excludeGroups ?? []),
             ...(plan.sharedConditions?.users?.excludeUsers ?? []), ...(plan.sharedConditions?.users?.excludeGroups ?? [])]
             .includes(id));
         const live = affected.filter((rule) => rule.state !== "disabled");
+        // A plan whose every rule is a dedicated protection policy is confirmable.
+        if (affected.length === plan.rules.length && affected.length > 0 &&
+            intents.every((i) => i === "auth" || i === "restricts")) {
+          return protectionFinding(plan.id, plan.displayName,
+            intents.includes("restricts") ? "restricts" : "auth", `**${name}** in its shared conditions`);
+        }
         return {
           id: nextFindingId(),
           policyId: plan.id,
@@ -2801,8 +2813,8 @@ function checkPlanSharedEmergencyAccess(
             `Edit the plan's shared conditions: remove **${name}** from Included groups/users and add it under Excluded. ` +
             "Do this before turning any rule on.",
         };
-      })
-  );
+      });
+  });
 }
 
 const plain = (state: string) =>
@@ -2818,21 +2830,19 @@ function checkEmergencyAccessIncluded(
   const excluded = [...users.excludeUsers, ...users.excludeGroups];
   const included = includedEmergencyAccess(users, context.directoryObjects, breakGlass?.id)
     .filter(({ id }) => !excluded.includes(id));
-  if (included.length === 0) return null;
+  const intent = dedicatedProtectionIntent(policy, context.directoryObjects, breakGlass?.id);
+  if (!intent && included.length === 0) return null;
   // The plan-level finding already covers inherited inclusions.
   const plan = context.policyPlans?.find((p) => policy.id.startsWith(`${p.id}/`));
   const shared = [...(plan?.sharedConditions?.users?.includeUsers ?? []), ...(plan?.sharedConditions?.users?.includeGroups ?? [])];
-  if (included.every(({ id }) => shared.includes(id))) return [];
+  if (included.length > 0 && included.every(({ id }) => shared.includes(id))) return [];
 
-  // A policy aimed only at emergency accounts, requiring strong authentication, is deliberate.
-  const onlyEmergency = users.includeRoles.length === 0 &&
-    users.includeUsers.length + users.includeGroups.length === included.length;
-  const grant = policy.grantControls;
-  const onlyAuth = !!grant && (!!grant.authenticationStrength || grant.builtInControls.includes("mfa")) &&
-    grant.builtInControls.every((c) => c === "mfa");
-  if (onlyEmergency && onlyAuth) return [];
+  const names = included.map((i) => i.name).join(", ") || "the emergency accounts";
+  if (intent && intent !== "lockout") {
+    return [protectionFinding(policy.id, policy.displayName, intent,
+      included.length ? `**${names}**` : "a specific set of accounts and is named for emergency access")];
+  }
 
-  const names = included.map((i) => i.name).join(", ");
   return [{
     id: nextFindingId(),
     policyId: policy.id,
@@ -2847,6 +2857,28 @@ function checkEmergencyAccessIncluded(
         : "Turning it on can lock out the accounts you rely on to recover the tenant."),
     recommendation: `Remove **${names}** from Included and add it under Excluded.`,
   }];
+}
+
+/**
+ * A Global Admin protection policy often covers break-glass on purpose (e.g.
+ * phishing-resistant MFA), so let the user confirm that instead of "fixing" it.
+ */
+function offerAdminProtectionConfirmation(
+  policy: ConditionalAccessPolicy,
+  findings: Finding[]
+): Finding[] {
+  if (!targetsOnlyGlobalAdmins(policy) || blocksEverything(policy)) return findings;
+  return findings.map((f) =>
+    f.category === "Break-Glass" && f.severity !== "info"
+      ? {
+          ...f,
+          confirmKey: `${policy.id}:${policy.grantControls?.builtInControls.join("+") || "strength"}`,
+          recommendation:
+            `${f.recommendation}\n\nIf this Global Admin protection is meant to cover emergency accounts too, ` +
+            "confirm it as intentional after testing that they can meet its requirements.",
+        }
+      : f
+  );
 }
 
 function checkBreakGlassPerPolicy(
@@ -4017,6 +4049,60 @@ function buildVisualization(
 }
 
 // ─── Scoring ─────────────────────────────────────────────────────────────────
+
+/**
+ * Drops findings the user confirmed as intentional to info and re-scores.
+ * Keys carry the protection intent, so a policy that later becomes more
+ * restrictive asks again.
+ */
+export function applyConfirmations(
+  context: TenantContext,
+  analysis: AnalysisResult,
+  confirmedKeys: Iterable<string>
+): AnalysisResult {
+  const keys = new Set([...confirmedKeys].map((k) => k.toLowerCase()));
+  if (!analysis.findings.some((f) => f.confirmKey && keys.has(f.confirmKey.toLowerCase()))) return analysis;
+  const confirm = (f: Finding): Finding =>
+    f.confirmKey && keys.has(f.confirmKey.toLowerCase())
+      ? { ...f, severity: "info", confirmed: true, title: `${f.title.replace(/^Confirm: /, "")} (confirmed intentional)` }
+      : f;
+  const findings = analysis.findings.map(confirm);
+  const tenantSummary = buildSummary(context, findings);
+  return {
+    ...analysis,
+    findings,
+    policyResults: analysis.policyResults.map((r) => ({ ...r, findings: r.findings.map(confirm) })),
+    tenantSummary,
+    overallScore: calculateScore(tenantSummary),
+  };
+}
+
+function protectionFinding(
+  policyId: string,
+  policyName: string,
+  intent: Exclude<ProtectionIntent, "lockout">,
+  target: string
+): Finding {
+  return {
+    id: nextFindingId(),
+    policyId,
+    policyName,
+    confirmKey: `${policyId}:${intent}`,
+    severity: intent === "auth" ? "low" : "medium",
+    category: "Break-Glass",
+    title: intent === "auth"
+      ? "Confirm: break-glass protection policy is intentional"
+      : "Confirm: policy restricting break-glass is intentional",
+    description:
+      `This looks like a policy built to protect emergency access: it targets ${target}. ` +
+      (intent === "auth"
+        ? "It only asks for strong sign-in."
+        : "It also limits how those accounts sign in (device, location, block or similar), which can get in the way of recovery."),
+    recommendation:
+      "If this is deliberate, confirm it and test that each account can still sign in (register two phishing-resistant methods per account first). " +
+      "If not, move the accounts from Include to Exclude.",
+  };
+}
 
 function buildSummary(context: TenantContext, findings: Finding[]): TenantSummary {
   return {

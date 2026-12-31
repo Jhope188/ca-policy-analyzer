@@ -22,7 +22,8 @@ import {
   Download,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { planRuleGuidance } from "@/lib/policy-plan-naming";
+import { planRuleGuidance, type GuidanceStep } from "@/lib/policy-plan-naming";
+import { splitPlanRuleName } from "@/lib/plan-rules";
 import { usePlanPrefix } from "./use-plan-prefix";
 
 // ─── Props ───────────────────────────────────────────────────────────────────
@@ -71,13 +72,73 @@ function LevelBadge({ level }: { level: CISLevel }) {
 
 // ─── Control Card ────────────────────────────────────────────────────────────
 
+/** A policy or plan-rule name, labelled with where to find it in Entra. */
+function SourceName({ name }: { name: string }) {
+  const planRule = splitPlanRuleName(name);
+  return (
+    <span className="min-w-0">
+      <span className="flex flex-wrap items-center gap-1.5">
+        <span className={cn(
+          "rounded px-1.5 py-0.5 text-[10px] font-medium",
+          planRule ? "bg-blue-500/12 text-blue-300" : "bg-gray-800 text-gray-300"
+        )}>
+          {planRule ? "Plan rule" : "Policy"}
+        </span>
+        <span className="[overflow-wrap:anywhere]">{planRule?.rule ?? name}</span>
+      </span>
+      <span className="mt-0.5 block text-[11px] font-normal text-gray-500">
+        Conditional Access → {planRule ? `Policy plans → ${planRule.plan}` : "Policies"}
+      </span>
+    </span>
+  );
+}
+
+function DesignCard({ title, names, path, steps }: {
+  title: string;
+  names: [string, string][];
+  path: string;
+  steps: GuidanceStep[];
+}) {
+  return (
+    <section aria-label={title} className="min-w-0 space-y-3 rounded-lg bg-raised p-3">
+      <h6 className="text-sm font-semibold text-white">{title}</h6>
+      {names.map(([label, value]) => (
+        <div key={label} className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-gray-400">{label}</span>
+          <code className="rounded bg-gray-900 px-2 py-1 font-mono text-xs text-gray-200 [overflow-wrap:anywhere]">
+            {value}
+          </code>
+        </div>
+      ))}
+      <div>
+        <span className="text-xs text-gray-400">{path}</span>
+        <ol className="mt-2 divide-y divide-gray-700">
+          {steps.map((step, i) => (
+            <li key={i} className="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-2.5 py-1.5 sm:grid-cols-[1.25rem_7rem_minmax(0,1fr)]">
+              <span className="mt-px flex h-5 w-5 items-center justify-center rounded-full bg-gray-900 text-[11px] font-semibold tabular-nums text-gray-400">
+                {i + 1}
+              </span>
+              <span className="text-sm font-semibold text-white">{step.tab}</span>
+              <ul className="col-start-2 space-y-0.5 sm:col-start-3">
+                {step.instructions.map((inst, j) => (
+                  <li key={j} className="text-sm text-gray-300 [overflow-wrap:anywhere]">
+                    {inst}
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
 function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
   const [expanded, setExpanded] = useState(false);
   const { control, result } = controlResult;
-  const [asRule, setAsRule] = useState(false);
   const [prefix] = usePlanPrefix();
   const planRule = control.policyGuidance ? planRuleGuidance(control.policyGuidance, prefix) : null;
-  const shown = asRule ? planRule : null;
 
   return (
     <div>
@@ -110,12 +171,7 @@ function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
 
       {/* Expanded Content */}
       {expanded && (
-        <div
-          className={cn(
-            "grid gap-x-6 gap-y-4 px-4 pb-4 pl-11 pt-1",
-            (result.status === "fail" || result.status === "manual") && control.policyGuidance && "lg:grid-cols-2"
-          )}
-        >
+        <div className="grid gap-y-4 px-4 pb-4 pl-11 pt-1">
           <div className="min-w-0 space-y-4">
           {/* Result Detail */}
           <div>
@@ -133,6 +189,18 @@ function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
               <span className="min-w-0">{result.detail}</span>
             </p>
             {result.warning && <p className="mt-2 rounded-lg bg-amber-400/10 p-3 text-sm text-amber-300">{result.warning}</p>}
+            {result.excludedResources && (
+              <ul className="mt-2 space-y-1">
+                {result.excludedResources.map((resource) => (
+                  <li key={resource.name} className="text-xs text-gray-400">
+                    <span className={cn("font-medium", resource.needsReview ? "text-amber-300" : "text-gray-200")}>
+                      {resource.name}{resource.needsReview && " (review)"}:
+                    </span>{" "}
+                    {resource.reason}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           {/* Remediation */}
@@ -159,14 +227,14 @@ function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
               <h5 className="text-xs font-medium text-gray-400 mb-1">
                 Satisfying policies
               </h5>
-              <ul className="flex flex-wrap gap-1.5">
+              <ul className="space-y-1.5">
                 {result.matchingPolicies.map((name, i) => (
                   <li
                     key={i}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-raised px-2 py-1 text-xs text-gray-300"
+                    className="flex items-start gap-1.5 rounded-md bg-raised px-2 py-1.5 text-xs text-gray-300"
                   >
-                    <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-fill-good" />
-                    {name}
+                    <CheckCircle2 aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-fill-good" />
+                    <SourceName name={name} />
                   </li>
                 ))}
               </ul>
@@ -190,7 +258,7 @@ function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
                     className="rounded bg-amber-400/5 border border-amber-800/30 p-3 space-y-1.5"
                   >
                     <div className="flex items-center gap-2 text-sm font-medium text-amber-300">
-                      {nm.policyName}
+                      <SourceName name={nm.policyName} />
                       <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-800 text-gray-400 font-normal">
                         {nm.state === "disabled"
                           ? "Disabled"
@@ -358,72 +426,29 @@ function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
                 ))
               )}
 
-              {/* Part 2: CA Policy Creation */}
+              {/* Part 2: CA Policy Creation, as a policy and as a plan rule */}
               <div>
                 <h5 className="text-xs font-medium text-gray-400 mb-2 flex items-center gap-1.5">
                   <ClipboardList aria-hidden="true" className="h-3.5 w-3.5" />
                   {control.policyGuidance.prerequisiteSteps && control.policyGuidance.prerequisiteSteps.length > 0
                     ? "Part 2: Create Conditional Access Policy"
-                    : "Recommended Policy"}
+                    : planRule ? "Recommended design: choose one" : "Recommended Policy"}
                 </h5>
-                <div className="rounded-lg bg-raised p-3 space-y-3">
+                <div className={cn("grid items-start gap-3", planRule && "xl:grid-cols-2")}>
+                  <DesignCard
+                    title="New policy"
+                    names={[["Suggested name:", control.policyGuidance.suggestedName]]}
+                    path="Entra Admin Center → Protection → Conditional Access → + New policy:"
+                    steps={control.policyGuidance.portalSteps}
+                  />
                   {planRule && (
-                    <div role="group" aria-label="Create as" className="flex flex-wrap gap-2">
-                      {[false, true].map((value) => (
-                        <button
-                          key={String(value)}
-                          type="button"
-                          aria-pressed={asRule === value}
-                          onClick={() => setAsRule(value)}
-                          className={cn(
-                            "min-h-9 rounded-lg border px-3 text-xs",
-                            asRule === value ? "border-blue-500 text-white" : "border-gray-700 text-gray-400 hover:text-white"
-                          )}
-                        >
-                          {value ? "Rule in a policy plan (preview)" : "New policy"}
-                        </button>
-                      ))}
-                    </div>
+                    <DesignCard
+                      title="Rule in a policy plan (preview)"
+                      names={[["Plan:", planRule.planName], ["Rule:", planRule.ruleName]]}
+                      path="Entra Admin Center → Protection → Conditional Access → Policy plans:"
+                      steps={planRule.steps}
+                    />
                   )}
-
-                  {/* Suggested name */}
-                  {(shown
-                    ? [["Plan:", shown.planName], ["Rule:", shown.ruleName]]
-                    : [["Suggested Name:", control.policyGuidance.suggestedName]]
-                  ).map(([label, value]) => (
-                    <div key={label} className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs text-gray-400">{label}</span>
-                      <code className="rounded bg-gray-900 px-2 py-1 font-mono text-xs text-gray-200 [overflow-wrap:anywhere]">
-                        {value}
-                      </code>
-                    </div>
-                  ))}
-
-                  {/* Portal steps */}
-                  <div>
-                    <span className="text-xs text-gray-400">
-                      {shown
-                        ? "Entra Admin Center → Protection → Conditional Access → Policy plans:"
-                        : "Entra Admin Center → Protection → Conditional Access → + New policy:"}
-                    </span>
-                    <ol className="mt-2 divide-y divide-gray-700">
-                      {(shown?.steps ?? control.policyGuidance.portalSteps).map((step, i) => (
-                        <li key={i} className="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-2.5 py-1.5 sm:grid-cols-[1.25rem_8rem_minmax(0,1fr)]">
-                          <span className="mt-px flex h-5 w-5 items-center justify-center rounded-full bg-gray-900 text-[11px] font-semibold tabular-nums text-gray-400">
-                            {i + 1}
-                          </span>
-                          <span className="text-sm font-semibold text-white">{step.tab}</span>
-                          <ul className="col-start-2 space-y-0.5 sm:col-start-3">
-                            {step.instructions.map((inst, j) => (
-                              <li key={j} className="text-sm text-gray-300">
-                                {inst}
-                              </li>
-                            ))}
-                          </ul>
-                        </li>
-                      ))}
-                    </ol>
-                  </div>
                 </div>
               </div>
 
@@ -530,6 +555,13 @@ export function CISView({ result, initialStatus = "all" }: CISViewProps) {
         sub={
           <>
             <p>CIS Microsoft 365 Foundations Benchmark v{result.benchmarkVersion ?? "8.0.0"}</p>
+            {result.checked && (
+              <p>
+                {result.checked.planRules === null
+                  ? `Checked ${result.checked.policies} policies. Policy plans could not be read.`
+                  : `Checked ${result.checked.policies} policies and ${result.checked.planRules} policy plan rules.`}
+              </p>
+            )}
             {result.notApplicableCount > 0 && (
               <p>
                 {result.notApplicableCount} control{result.notApplicableCount > 1 ? "s" : ""} not licensed

@@ -29,7 +29,7 @@ Relative source links use this document's docs/ location. Embedded sources make 
 
 ## Source manifest
 
-**36 transitive first-party modules**, **50 documented rules**, **24 CIS/supplementary controls**, **54 policy templates**.
+**37 transitive first-party modules**, **50 documented rules**, **24 CIS/supplementary controls**, **54 policy templates**.
 
 | Path | UTF-8 bytes | SHA-256 |
 | --- | ---: | --- |
@@ -44,7 +44,7 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [scripts/export-analyzer-engine.ts](../scripts/export-analyzer-engine.ts) | 13483 | `4e5da2b4065ce12e16ed2e6747b260dbdea45ca7a8f475968576c03f8ef207b1` |
 | [src/data/app-descriptions.ts](../src/data/app-descriptions.ts) | 19204 | `9b2e8fe15d07aa4998d860f290e99692df6c3904f2e71b06a003bb8bf242a622` |
 | [src/data/ca-bypass-database.ts](../src/data/ca-bypass-database.ts) | 20419 | `b465a0d907a2edad5635915820dab96d669554246f56616662821ba14b75e5e0` |
-| [src/data/cis-benchmarks.ts](../src/data/cis-benchmarks.ts) | 78530 | `c0e98fef63f93e6c50eb06381b07da579525a22f48584d7f22bad41e7f3fc618` |
+| [src/data/cis-benchmarks.ts](../src/data/cis-benchmarks.ts) | 79318 | `f00e01563d002d296a6d34f028015d11fd0936ad1765420ea76bc59d05788f58` |
 | [src/data/conditional-access-history.json](../src/data/conditional-access-history.json) | 3249 | `d6f1f13e22cdf42d1ad4cf2c05d94ba00bdfabe102a824411d954b39fcaa0d8f` |
 | [src/data/conditional-access-history.ts](../src/data/conditional-access-history.ts) | 2000 | `e3ef99802fb049d2e791a5908818d2c22c0cfc0ac8d58940697dd222902a9776` |
 | [src/data/first-party-apps.ts](../src/data/first-party-apps.ts) | 6919 | `dfdb060790aab0c54359df39b40e3c1a845150e0fb06fcfb1ebf79d4c6e330fb` |
@@ -53,9 +53,9 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [src/data/microsoft-managed-policies.ts](../src/data/microsoft-managed-policies.ts) | 2967 | `cae94ce7ff96455a9cb232f1695d9642045a3d5f54730ee0ad8af229a046b717` |
 | [src/data/policy-templates.ts](../src/data/policy-templates.ts) | 106980 | `fd34964c9be53f4b2d7226355cc11fe7db4874091cadeb7cb17e237c9f8d00f2` |
 | [src/lib/analysis-export.ts](../src/lib/analysis-export.ts) | 1310 | `2a64cadefb70428d0885db905c2354435e0c4923f85b7914551020cbd0239d81` |
-| [src/lib/analyzer.ts](../src/lib/analyzer.ts) | 211916 | `f313510df381459c65f6fc0f12eac4a54d90f361ec03f71b1396cb72ff872c2a` |
+| [src/lib/analyzer.ts](../src/lib/analyzer.ts) | 215640 | `b2e39a7e72ea1dff53cb56a6162d7d2dfbf6bd71730413ddc1b4c935e0fe3a98` |
 | [src/lib/baseline-gap.ts](../src/lib/baseline-gap.ts) | 11144 | `04a0487c106eaedd3595ac9826ad7a3028184ce7b4919b9c4be7d64dfd0252f7` |
-| [src/lib/cis-criteria.ts](../src/lib/cis-criteria.ts) | 23497 | `6b720df8ddc3079b54351f3bbb83168f22e21a33184e9a390825ac9916dcb7a7` |
+| [src/lib/cis-criteria.ts](../src/lib/cis-criteria.ts) | 27333 | `ec88bd318b61a7bf23e78dee38ad59d37d25795f6444a9919e9b5193fb2e6e24` |
 | [src/lib/condition-labels.ts](../src/lib/condition-labels.ts) | 2865 | `00fc69f66b8077c31d76199eb1cb4c5415c14b9951ef51df7b0a1f938a625f9e` |
 | [src/lib/deployment-plan.ts](../src/lib/deployment-plan.ts) | 18147 | `fa9338ff0bd199c5dcb14e78d5f7ca285768d893d88d8a29e18ba38551d1ab48` |
 | [src/lib/graph-client.ts](../src/lib/graph-client.ts) | 81516 | `24a4fd83d4368db955e3b0f4914fc20d8ed9959269f9cd2518024fe842141c2f` |
@@ -65,13 +65,14 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [src/lib/persona-coverage.ts](../src/lib/persona-coverage.ts) | 16802 | `1fd524264041c3a72aa6caa1de3988db18bbca90cb819adce35185da5dae5424` |
 | [src/lib/personas.ts](../src/lib/personas.ts) | 14100 | `2a4731bc55cfc72b73d2af74ee64b0421eca7271b4babc38880213d9d76a2a09` |
 | [src/lib/phishing-resistant.ts](../src/lib/phishing-resistant.ts) | 2355 | `c9f6dc2ed28f99106813f39b58c0d98edd0f911a4a88b167f33d67eea78450a9` |
-| [src/lib/plan-rules.ts](../src/lib/plan-rules.ts) | 3205 | `ebefd01d3ec518c155640643e78127e2b2507032072532f264a9c8a6e78bc086` |
+| [src/lib/plan-rules.ts](../src/lib/plan-rules.ts) | 3590 | `edad967210c4707b9369e188d88a411e004b7bea3f36567cad46fa60114c174f` |
 | [src/lib/policy-app-impact.ts](../src/lib/policy-app-impact.ts) | 13061 | `285909b2084642e683a09d26b517b57039508ce0b0198b240d2d2f3ca84c32e3` |
 | [src/lib/policy-plan-conflict-detector.ts](../src/lib/policy-plan-conflict-detector.ts) | 20122 | `0747caa7f6e722aced1202ae7a50eeb73042973c2f43c6653ad6f87004f71fba` |
 | [src/lib/policy-plan-migration-recommender.ts](../src/lib/policy-plan-migration-recommender.ts) | 57834 | `7d7c357deb9de689cdcc277147dc6e594df3335e72127dc5637d1e57e5593f79` |
 | [src/lib/policy-plan-naming.ts](../src/lib/policy-plan-naming.ts) | 9764 | `1ec9702164256cd76932c9f78e82cbd386148e394bbf08e68018c9b6d6e5d0e7` |
 | [src/lib/policy-plan-visualizer.ts](../src/lib/policy-plan-visualizer.ts) | 13164 | `6b8706985de3d57dc1ddbb416dbe81812a19a8d7d8fe2c4cee5a323d6337814b` |
 | [src/lib/policy-scope.ts](../src/lib/policy-scope.ts) | 1062 | `28b943b6a7809f811428192e5b4ade592da857683e5cf4598ff19117b06ee915` |
+| [src/lib/protection-policies.ts](../src/lib/protection-policies.ts) | 3143 | `4fd4d099e6a0155600d403a23b066365653b68c12463157811049f1197c0f260` |
 | [src/lib/role-names.ts](../src/lib/role-names.ts) | 5813 | `3eb5ce4ecc460e8d192d1a7eb771cbe22008a2b1af5598316361c20103248ab1` |
 | [src/lib/run-steps.ts](../src/lib/run-steps.ts) | 1913 | `84d7d52fc67e29b3aa1fa180f276c8b63c379a7ddb3d66b1f463bebff08b5b5a` |
 | [src/lib/signin-app-gap.ts](../src/lib/signin-app-gap.ts) | 28473 | `622d71dd3dff0a0ccce8b864f7e9e0bf6dab9636381718fa99a5c20704704abd` |
@@ -92,7 +93,7 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | --- | --- |
 | [src/data/app-descriptions.ts](../src/data/app-descriptions.ts) | `AppDescription`, `APP_DESCRIPTION_MAP`, `getAppDescription` |
 | [src/data/ca-bypass-database.ts](../src/data/ca-bypass-database.ts) | `CAImmuneResource`, `CA_IMMUNE_RESOURCES`, `CABypassApp`, `CA_BYPASS_APPS`, `ResourceExclusionBypass`, `RESOURCE_EXCLUSION_BYPASSES`, `DEVICE_REGISTRATION_RESOURCE`, `WellKnownApp`, `WELL_KNOWN_APPS`, `WELL_KNOWN_APP_MAP`, `SyncAttackVector`, `ENTRA_SYNC_ATTACK_VECTORS`, `ENTRA_SYNC_ATTACK_MAP`, `CA_IMMUNE_RESOURCE_MAP` |
-| [src/data/cis-benchmarks.ts](../src/data/cis-benchmarks.ts) | `CISLevel`, `MSLearnReference`, `Advisory`, `CISControl`, `CISStatus`, `NearMissPolicy`, `CISCheckResult`, `PolicyGuidance`, `PrerequisiteSection`, `PrerequisiteStep`, `PortalStep`, `CISAlignmentResult`, `CISControlResult`, `CIS_CONTROLS`, `runCISAlignment` |
+| [src/data/cis-benchmarks.ts](../src/data/cis-benchmarks.ts) | `CISLevel`, `MSLearnReference`, `Advisory`, `CISControl`, `CISStatus`, `NearMissPolicy`, `ExcludedResource`, `CISCheckResult`, `PolicyGuidance`, `PrerequisiteSection`, `PrerequisiteStep`, `PortalStep`, `CISAlignmentResult`, `CISControlResult`, `CIS_CONTROLS`, `runCISAlignment` |
 | [src/data/conditional-access-history.json](../src/data/conditional-access-history.json) |  |
 | [src/data/conditional-access-history.ts](../src/data/conditional-access-history.ts) | `ConditionalAccessHistoryEntry`, `CONDITIONAL_ACCESS_HISTORY`, `searchConditionalAccessHistory` |
 | [src/data/first-party-apps.ts](../src/data/first-party-apps.ts) | `ALL_INTERNET_GSA_APP_ID`, `getFirstPartyAppName` |
@@ -101,7 +102,7 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [src/data/microsoft-managed-policies.ts](../src/data/microsoft-managed-policies.ts) | `ManagedPolicyNamePattern`, `MANAGED_POLICY_NAME_PATTERNS`, `matchesManagedPolicyName`, `isMicrosoftManagedPolicy` |
 | [src/data/policy-templates.ts](../src/data/policy-templates.ts) | `TemplateCategory`, `ControlType`, `TemplatePriority`, `PolicyTemplate`, `TemplateFingerprint`, `DeploymentPolicy`, `ADMIN_ROLE_IDS`, `POLICY_TEMPLATES`, `getTemplatesByCategory`, `getTemplateById`, `CATEGORY_META` |
 | [src/lib/analysis-export.ts](../src/lib/analysis-export.ts) | `buildAnalysisExport` |
-| [src/lib/analyzer.ts](../src/lib/analyzer.ts) | `Severity`, `ExcludedAppDetail`, `DiscoveredAppDetail`, `Finding`, `AnalysisResult`, `TenantSummary`, `PolicyResult`, `CompositeScoreResult`, `PolicyVisualization`, `analyzeAllPolicies`, `checkBaselineEnforcement`, `withExtraFindings`, `calculateCompositeScore` |
+| [src/lib/analyzer.ts](../src/lib/analyzer.ts) | `Severity`, `ExcludedAppDetail`, `DiscoveredAppDetail`, `Finding`, `AnalysisResult`, `TenantSummary`, `PolicyResult`, `CompositeScoreResult`, `PolicyVisualization`, `analyzeAllPolicies`, `checkBaselineEnforcement`, `applyConfirmations`, `withExtraFindings`, `calculateCompositeScore` |
 | [src/lib/baseline-gap.ts](../src/lib/baseline-gap.ts) | `GapKind`, `BaselineGapEntry`, `PersonaGapBucket`, `BaselineGapResult`, `selectBaselineMatches`, `analyzeBaselineGaps`, `filterEntries` |
 | [src/lib/cis-criteria.ts](../src/lib/cis-criteria.ts) | `Criterion`, `blocks`, `is`, `evaluate`, `evaluateAdminRoles` |
 | [src/lib/condition-labels.ts](../src/lib/condition-labels.ts) | `summarizeGuestsOrExternalUsers`, `describeGuestsOrExternalUsers`, `describeAuthenticationFlows`, `describeTermsOfUse` |
@@ -113,13 +114,14 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [src/lib/persona-coverage.ts](../src/lib/persona-coverage.ts) | `ControlStatus`, `ControlCoverage`, `PersonaCoverageRow`, `PersonaCoverageResult`, `analyzePersonaCoverage` |
 | [src/lib/personas.ts](../src/lib/personas.ts) | `Persona`, `PersonaMeta`, `PersonaControl`, `PERSONA_ORDER`, `PERSONA_META`, `detectPersona`, `KnownBaseline`, `KNOWN_BASELINES`, `REFERENCE_SOURCES` |
 | [src/lib/phishing-resistant.ts](../src/lib/phishing-resistant.ts) | `BUILTIN_PHISHING_RESISTANT_ID`, `PHISHING_RESISTANT_METHOD_TOKENS`, `PHISHING_RESISTANT_NAME_REGEX`, `assessPhishingResistantStrength`, `policyUsesPhishingResistant` |
-| [src/lib/plan-rules.ts](../src/lib/plan-rules.ts) | `EMERGENCY_ACCESS_NAME`, `includedEmergencyAccess`, `planRulesAsPolicies` |
+| [src/lib/plan-rules.ts](../src/lib/plan-rules.ts) | `splitPlanRuleName`, `EMERGENCY_ACCESS_NAME`, `includedEmergencyAccess`, `planRulesAsPolicies` |
 | [src/lib/policy-app-impact.ts](../src/lib/policy-app-impact.ts) | `ImpactVerdict`, `ObservedAppSignIn`, `PolicyAppImpact`, `mapClientAppUsedToType`, `evaluatePolicyImpact`, `evaluateAppImpact`, `wouldBlock`, `couldBlock` |
 | [src/lib/policy-plan-conflict-detector.ts](../src/lib/policy-plan-conflict-detector.ts) | `PlanRulePolicyMatchType`, `PlanRulePolicyConflict`, `detectPlanRulePolicyConflicts` |
 | [src/lib/policy-plan-migration-recommender.ts](../src/lib/policy-plan-migration-recommender.ts) | `GroupingMode`, `MigrationStrategy`, `MigrationArchetypeId`, `MigrationArchetype`, `MIGRATION_ARCHETYPES`, `MigrationCandidatePolicy`, `DuplicatePolicyPair`, `RolloutPhase`, `PlanMigrationRecommendation`, `UngroupedPolicy`, `PolicyPlanMigrationReport`, `recommendPolicyPlanMigrations`, `DraftPlanGraphPayload`, `buildDraftPlanGraphPayload` |
 | [src/lib/policy-plan-naming.ts](../src/lib/policy-plan-naming.ts) | `PlanTechnology`, `detectTenantPrefix`, `toTierToken`, `buildPlanName`, `suggestRuleName`, `GuidanceStep`, `PlanRuleGuidance`, `planRuleGuidance`, `suggestPlanPrefix` |
 | [src/lib/policy-plan-visualizer.ts](../src/lib/policy-plan-visualizer.ts) | `ConditionSetSummary`, `ControlsSummary`, `PlanVisualizerContext`, `summarizeConditionSet`, `buildUserConditionRows`, `summarizeControls`, `PLAN_RULE_STATE_LABEL` |
 | [src/lib/policy-scope.ts](../src/lib/policy-scope.ts) | `hasAgentContext`, `targetsAgentIdentities`, `policyTargetsUsers` |
+| [src/lib/protection-policies.ts](../src/lib/protection-policies.ts) | `ProtectionIntent`, `blocksEverything`, `targetsOnlyGlobalAdmins`, `dedicatedProtectionIntent` |
 | [src/lib/role-names.ts](../src/lib/role-names.ts) | `DirectoryObjectLike`, `GuidResolverMaps`, `ROLE_NAME_MAP`, `resolveRoleName`, `resolveRoleList`, `resolveGuid`, `resolveGuidList`, `resolveAppList`, `buildGuidNameMap` |
 | [src/lib/run-steps.ts](../src/lib/run-steps.ts) | `RUN_STEPS`, `liveStepList`, `offlineStepList` |
 | [src/lib/signin-app-gap.ts](../src/lib/signin-app-gap.ts) | `SIGNIN_APP_GAP_CATEGORY`, `SignInAppGapSummary`, `SignInAppGapResult`, `analyzeSignInAppGap`, `buildCreateServicePrincipalsScript` |
@@ -2903,6 +2905,13 @@ export interface NearMissPolicy {
   ready?: boolean;
 }
 
+export interface ExcludedResource {
+  name: string;
+  /** Why it is commonly excluded */
+  reason: string;
+  needsReview: boolean;
+}
+
 export interface CISCheckResult {
   status: CISStatus;
   /** Short result description */
@@ -2911,6 +2920,8 @@ export interface CISCheckResult {
   warning?: string;
   /** Policies that satisfy (or partially satisfy) this control */
   matchingPolicies: string[];
+  /** Resources a counted policy excludes, against CIS guidance */
+  excludedResources?: ExcludedResource[];
   /** Remediation guidance if failed */
   remediation?: string;
   /** Policies that are close but need modifications to satisfy this control */
@@ -2965,6 +2976,8 @@ export interface CISAlignmentResult {
   totalControls: number;
   alignmentScore: number; // 0-100 percentage
   benchmarkVersion: string;
+  /** What was evaluated; planRules is null when policy plans could not be read */
+  checked?: { policies: number; planRules: number | null };
 }
 
 export interface CISControlResult {
@@ -4167,6 +4180,11 @@ export function runCISAlignment(tenant: TenantContext): CISAlignmentResult {
 
     const result = control.check(context.policies, context);
 
+    // Name excluded apps the built-in catalogue does not know.
+    for (const resource of result.excludedResources ?? []) {
+      resource.name = context.servicePrincipals?.get(resource.name.toLowerCase())?.displayName ?? resource.name;
+    }
+
     // Generic near-miss detection for failed checks - if the check
     // didn't already provide check-specific near-misses, scan all
     // policies individually to find disabled/partial matches.
@@ -4214,6 +4232,10 @@ export function runCISAlignment(tenant: TenantContext): CISAlignmentResult {
     totalControls: official.length,
     alignmentScore,
     benchmarkVersion: "8.0.0",
+    checked: {
+      policies: tenant.policies.length,
+      planRules: tenant.policyPlans ? context.policies.length - tenant.policies.length : null,
+    },
   };
 }
 ```
@@ -9933,6 +9955,7 @@ import { describeUserAction, targetsAccountRecovery } from "./user-actions";
 import { describeAuthenticationFlows, describeTermsOfUse, summarizeGuestsOrExternalUsers } from "./condition-labels";
 import { hasAgentContext, policyTargetsUsers, targetsAgentIdentities } from "./policy-scope";
 import { EMERGENCY_ACCESS_NAME, includedEmergencyAccess, planRulesAsPolicies } from "./plan-rules";
+import { blocksEverything, dedicatedProtectionIntent, targetsOnlyGlobalAdmins, type ProtectionIntent } from "./protection-policies";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -9998,6 +10021,9 @@ export interface Finding {
   /** Detailed per-app info for consolidated exclusion findings */
   excludedApps?: ExcludedAppDetail[];
   discoveredApps?: DiscoveredAppDetail[];
+  /** Set when the user can confirm this as an intentional protection policy. */
+  confirmKey?: string;
+  confirmed?: boolean;
 }
 
 export interface AnalysisResult {
@@ -10102,7 +10128,7 @@ export function analyzeAllPolicies(tenant: TenantContext): AnalysisResult {
       ...checkGuestAuthenticationStrength(policy, context),
       ...checkPhishingResistantRecovery(policy, context),
       ...checkProtectedActions(policy, context),
-      ...checkBreakGlassPerPolicy(policy, breakGlass, context),
+      ...offerAdminProtectionConfirmation(policy, checkBreakGlassPerPolicy(policy, breakGlass, context)),
       ...checkDeviceCodeTeamsExceptions(policy, context)
     );
 
@@ -12671,14 +12697,22 @@ function checkPlanSharedEmergencyAccess(
   context: TenantContext,
   breakGlass: BreakGlassCandidate | null
 ): Finding[] {
-  return (context.policyPlans ?? []).flatMap((plan) =>
-    includedEmergencyAccess(plan.sharedConditions?.users, context.directoryObjects, breakGlass?.id)
+  return (context.policyPlans ?? []).flatMap((plan) => {
+    const intents = planRulesAsPolicies([plan]).map((rule) =>
+      dedicatedProtectionIntent(rule, context.directoryObjects, breakGlass?.id));
+    return includedEmergencyAccess(plan.sharedConditions?.users, context.directoryObjects, breakGlass?.id)
       .map(({ id, name }): Finding => {
         const affected = plan.rules.filter((rule) =>
           ![...(rule.conditions?.users?.excludeUsers ?? []), ...(rule.conditions?.users?.excludeGroups ?? []),
             ...(plan.sharedConditions?.users?.excludeUsers ?? []), ...(plan.sharedConditions?.users?.excludeGroups ?? [])]
             .includes(id));
         const live = affected.filter((rule) => rule.state !== "disabled");
+        // A plan whose every rule is a dedicated protection policy is confirmable.
+        if (affected.length === plan.rules.length && affected.length > 0 &&
+            intents.every((i) => i === "auth" || i === "restricts")) {
+          return protectionFinding(plan.id, plan.displayName,
+            intents.includes("restricts") ? "restricts" : "auth", `**${name}** in its shared conditions`);
+        }
         return {
           id: nextFindingId(),
           policyId: plan.id,
@@ -12696,8 +12730,8 @@ function checkPlanSharedEmergencyAccess(
             `Edit the plan's shared conditions: remove **${name}** from Included groups/users and add it under Excluded. ` +
             "Do this before turning any rule on.",
         };
-      })
-  );
+      });
+  });
 }
 
 const plain = (state: string) =>
@@ -12713,21 +12747,19 @@ function checkEmergencyAccessIncluded(
   const excluded = [...users.excludeUsers, ...users.excludeGroups];
   const included = includedEmergencyAccess(users, context.directoryObjects, breakGlass?.id)
     .filter(({ id }) => !excluded.includes(id));
-  if (included.length === 0) return null;
+  const intent = dedicatedProtectionIntent(policy, context.directoryObjects, breakGlass?.id);
+  if (!intent && included.length === 0) return null;
   // The plan-level finding already covers inherited inclusions.
   const plan = context.policyPlans?.find((p) => policy.id.startsWith(`${p.id}/`));
   const shared = [...(plan?.sharedConditions?.users?.includeUsers ?? []), ...(plan?.sharedConditions?.users?.includeGroups ?? [])];
-  if (included.every(({ id }) => shared.includes(id))) return [];
+  if (included.length > 0 && included.every(({ id }) => shared.includes(id))) return [];
 
-  // A policy aimed only at emergency accounts, requiring strong authentication, is deliberate.
-  const onlyEmergency = users.includeRoles.length === 0 &&
-    users.includeUsers.length + users.includeGroups.length === included.length;
-  const grant = policy.grantControls;
-  const onlyAuth = !!grant && (!!grant.authenticationStrength || grant.builtInControls.includes("mfa")) &&
-    grant.builtInControls.every((c) => c === "mfa");
-  if (onlyEmergency && onlyAuth) return [];
+  const names = included.map((i) => i.name).join(", ") || "the emergency accounts";
+  if (intent && intent !== "lockout") {
+    return [protectionFinding(policy.id, policy.displayName, intent,
+      included.length ? `**${names}**` : "a specific set of accounts and is named for emergency access")];
+  }
 
-  const names = included.map((i) => i.name).join(", ");
   return [{
     id: nextFindingId(),
     policyId: policy.id,
@@ -12742,6 +12774,28 @@ function checkEmergencyAccessIncluded(
         : "Turning it on can lock out the accounts you rely on to recover the tenant."),
     recommendation: `Remove **${names}** from Included and add it under Excluded.`,
   }];
+}
+
+/**
+ * A Global Admin protection policy often covers break-glass on purpose (e.g.
+ * phishing-resistant MFA), so let the user confirm that instead of "fixing" it.
+ */
+function offerAdminProtectionConfirmation(
+  policy: ConditionalAccessPolicy,
+  findings: Finding[]
+): Finding[] {
+  if (!targetsOnlyGlobalAdmins(policy) || blocksEverything(policy)) return findings;
+  return findings.map((f) =>
+    f.category === "Break-Glass" && f.severity !== "info"
+      ? {
+          ...f,
+          confirmKey: `${policy.id}:${policy.grantControls?.builtInControls.join("+") || "strength"}`,
+          recommendation:
+            `${f.recommendation}\n\nIf this Global Admin protection is meant to cover emergency accounts too, ` +
+            "confirm it as intentional after testing that they can meet its requirements.",
+        }
+      : f
+  );
 }
 
 function checkBreakGlassPerPolicy(
@@ -13913,6 +13967,60 @@ function buildVisualization(
 
 // ─── Scoring ─────────────────────────────────────────────────────────────────
 
+/**
+ * Drops findings the user confirmed as intentional to info and re-scores.
+ * Keys carry the protection intent, so a policy that later becomes more
+ * restrictive asks again.
+ */
+export function applyConfirmations(
+  context: TenantContext,
+  analysis: AnalysisResult,
+  confirmedKeys: Iterable<string>
+): AnalysisResult {
+  const keys = new Set([...confirmedKeys].map((k) => k.toLowerCase()));
+  if (!analysis.findings.some((f) => f.confirmKey && keys.has(f.confirmKey.toLowerCase()))) return analysis;
+  const confirm = (f: Finding): Finding =>
+    f.confirmKey && keys.has(f.confirmKey.toLowerCase())
+      ? { ...f, severity: "info", confirmed: true, title: `${f.title.replace(/^Confirm: /, "")} (confirmed intentional)` }
+      : f;
+  const findings = analysis.findings.map(confirm);
+  const tenantSummary = buildSummary(context, findings);
+  return {
+    ...analysis,
+    findings,
+    policyResults: analysis.policyResults.map((r) => ({ ...r, findings: r.findings.map(confirm) })),
+    tenantSummary,
+    overallScore: calculateScore(tenantSummary),
+  };
+}
+
+function protectionFinding(
+  policyId: string,
+  policyName: string,
+  intent: Exclude<ProtectionIntent, "lockout">,
+  target: string
+): Finding {
+  return {
+    id: nextFindingId(),
+    policyId,
+    policyName,
+    confirmKey: `${policyId}:${intent}`,
+    severity: intent === "auth" ? "low" : "medium",
+    category: "Break-Glass",
+    title: intent === "auth"
+      ? "Confirm: break-glass protection policy is intentional"
+      : "Confirm: policy restricting break-glass is intentional",
+    description:
+      `This looks like a policy built to protect emergency access: it targets ${target}. ` +
+      (intent === "auth"
+        ? "It only asks for strong sign-in."
+        : "It also limits how those accounts sign in (device, location, block or similar), which can get in the way of recovery."),
+    recommendation:
+      "If this is deliberate, confirm it and test that each account can still sign in (register two phishing-resistant methods per account first). " +
+      "If not, move the accounts from Include to Exclude.",
+  };
+}
+
 function buildSummary(context: TenantContext, findings: Finding[]): TenantSummary {
   return {
     totalPolicies: context.policies.length,
@@ -14366,7 +14474,9 @@ export type { ConditionalAccessPolicy };
 import type { AdminRoleAssignment, ConditionalAccessPolicy, TenantContext } from "@/lib/graph-client";
 import { hasAgentContext } from "@/lib/policy-scope";
 import { assessPhishingResistantStrength } from "@/lib/phishing-resistant";
-import type { CISCheckResult, NearMissPolicy } from "@/data/cis-benchmarks";
+import type { CISCheckResult, ExcludedResource, NearMissPolicy } from "@/data/cis-benchmarks";
+import { APP_DESCRIPTION_MAP } from "@/data/app-descriptions";
+import { splitPlanRuleName } from "@/lib/plan-rules";
 
 type Policy = ConditionalAccessPolicy;
 
@@ -14612,7 +14722,7 @@ interface Evaluation {
   criteria: Criterion[];
   /** Which policies are worth reporting as near misses */
   relevant: (p: Policy) => boolean;
-  /** Completes "Found N enabled policy(ies) ..." */
+  /** Completes "Found N enabled policies ..." */
   passes: string;
   fails: string;
   remediation: string;
@@ -14677,16 +14787,89 @@ function readyDetail(near: NearMissPolicy[]): string | undefined {
   return `"${ready.policyName}" is a 100% match but is ${state}. Turn it On to pass this control.`;
 }
 
+function countEnabled(policies: Policy[]): string {
+  const rules = policies.filter((p) => splitPlanRuleName(p.displayName)).length;
+  const plain = policies.length - rules;
+  return [
+    plain && `${plain} enabled ${plain === 1 ? "policy" : "policies"}`,
+    rules && `${rules} enabled policy plan ${rules === 1 ? "rule" : "rules"}`,
+  ].filter(Boolean).join(" and ");
+}
+
+/** Enforced policies that miss the criteria only because they exclude resources. */
+function passingButForExclusions(policies: Policy[], criteria: Criterion[]): Policy[] {
+  if (!criteria.includes(is.noAppExclusions)) return [];
+  return enforced(policies, criteria.filter((c) => c !== is.noAppExclusions))
+    .filter((p) => !noAppExclusions(p));
+}
+
+/** Why each resource is probably excluded. Unknown and high-risk ones need a person to look. */
+function explainExclusions(policies: Policy[]): ExcludedResource[] {
+  const ids = [...new Set(policies.flatMap((p) => p.conditions.applications.excludeApplications))];
+  const resources = ids.map((id): ExcludedResource => {
+    const known = APP_DESCRIPTION_MAP.get(id.toLowerCase());
+    return {
+      name: known?.displayName ?? id,
+      reason: known?.commonExclusionReason ?? "No common reason on record. Confirm why it is excluded.",
+      needsReview: !known || known.exclusionRisk === "high",
+    };
+  });
+  if (policies.some((p) => p.conditions.applications.applicationFilter != null)) {
+    resources.push({
+      name: "Application filter",
+      reason: "Resources are excluded by a filter. Confirm which apps it matches.",
+      needsReview: true,
+    });
+  }
+  return resources;
+}
+
+/**
+ * CIS v8 allows no resource exclusions, but most tenants need a few. Explained
+ * ones pass with a warning; anything else is left for review.
+ */
+function withExclusions(
+  passing: Policy[],
+  criteria: Criterion[],
+  meets: string
+): CISCheckResult {
+  const excludedResources = explainExclusions(passing);
+  const review = excludedResources.filter((r) => r.needsReview).map((r) => r.name);
+  const names = passing.map((p) => p.displayName);
+  const caveat = warningFor(passing, criteria).warning;
+  return {
+    status: review.length ? "manual" : "pass",
+    detail: `Found ${countEnabled(passing)} ${meets}, apart from excluded resources: ${names.join(", ")}.`,
+    warning: [
+      "CIS v8 does not allow resource exclusions for this control. " + (review.length
+        ? `Confirm these are intended: ${review.join(", ")}.`
+        : "These are common ones, so it is counted as a pass. Check each is still needed."),
+      caveat,
+    ].filter(Boolean).join(" "),
+    excludedResources,
+    matchingPolicies: names,
+  };
+}
+
 export function evaluate(policies: Policy[], evaluation: Evaluation): CISCheckResult {
   const matching = enforced(policies, evaluation.criteria);
   const names = matching.map((p) => p.displayName);
   if (matching.length > 0) {
     return {
       status: "pass",
-      detail: `Found ${matching.length} enabled policy(ies) ${evaluation.passes}: ${names.join(", ")}.`,
+      detail: `Found ${countEnabled(matching)} ${evaluation.passes}: ${names.join(", ")}.`,
       matchingPolicies: names,
       ...warningFor(matching, evaluation.criteria),
     };
+  }
+  const excluding = passingButForExclusions(policies, evaluation.criteria);
+  if (excluding.length > 0) {
+    // One is enough; take the policy with the fewest things to justify.
+    const [best] = [...excluding].sort((a, b) =>
+      explainExclusions([a]).filter((r) => r.needsReview).length -
+        explainExclusions([b]).filter((r) => r.needsReview).length ||
+      a.conditions.applications.excludeApplications.length - b.conditions.applications.excludeApplications.length);
+    return withExclusions([best], evaluation.criteria, evaluation.passes);
   }
   const near = nearMisses(policies, evaluation);
   return {
@@ -14764,6 +14947,16 @@ export function evaluateAdminRoles(
       matchingPolicies: names,
       ...warningFor(passing, evaluation.criteria),
     };
+  }
+
+  if (known && roles.eligibleCollected) {
+    const excluding = passingButForExclusions(policies, evaluation.criteria).filter(targetsAdmins);
+    const set = [...candidates, ...excluding];
+    if (excluding.length && complete(set)) {
+      const single = excluding.find((p) => complete([p]));
+      return withExclusions(single ? [single] : set, evaluation.criteria,
+        `${evaluation.passes} and ${single || set.length === 1 ? "reaches" : "together reach"} every assigned admin role`);
+    }
   }
 
   const covered = !known || !roleCoverage(candidates, context).missing.length;
@@ -19627,6 +19820,14 @@ import type {
 
 type Raw = Record<string, unknown>;
 
+const planRuleName = (rule: string, plan: string) => `${rule} (rule in ${plan})`;
+
+/** Recovers the rule and plan from a converted rule's display name; null for a regular policy. */
+export function splitPlanRuleName(name: string): { rule: string; plan: string } | null {
+  const match = /^(.*) \(rule in (.*)\)$/.exec(name);
+  return match ? { rule: match[1], plan: match[2] } : null;
+}
+
 export const EMERGENCY_ACCESS_NAME = /break[\s_-]*glass|emergency[\s_-]*access/i;
 
 /**
@@ -19672,7 +19873,7 @@ export function planRulesAsPolicies(
       const grant = rule.controls?.grantControls;
       return {
         id: `${plan.id}/${rule.id}`,
-        displayName: `${rule.displayName} (rule in ${plan.displayName})`,
+        displayName: planRuleName(rule.displayName, plan.displayName),
         state: rule.state,
         templateId: plan.templateId ?? null,
         conditions: {
@@ -22283,6 +22484,78 @@ export function policyTargetsUsers(policy: ConditionalAccessPolicy): boolean {
     users.includeGroups.length > 0 ||
     users.includeRoles.length > 0
   );
+}
+```
+
+### src/lib/protection-policies.ts
+
+```typescript
+/**
+ * Recognizes policies built on purpose to protect emergency access
+ * (break-glass) or Global Administrator sign-ins, so they can be confirmed
+ * instead of being scored as a lockout mistake.
+ */
+
+import type { ConditionalAccessPolicy, DirectoryObject } from "@/lib/graph-client";
+import { EMERGENCY_ACCESS_NAME, includedEmergencyAccess } from "@/lib/plan-rules";
+
+const GLOBAL_ADMIN_ROLE = "62e90394-69f5-4237-9190-012177145e10";
+
+/**
+ * auth: only asks for strong sign-in. restricts: adds limits that could get in
+ * the way of recovery. lockout: unconditionally blocks every app.
+ */
+export type ProtectionIntent = "auth" | "restricts" | "lockout";
+
+export function blocksEverything(policy: ConditionalAccessPolicy): boolean {
+  const c = policy.conditions;
+  const narrowed =
+    !c.applications.includeApplications.includes("All") ||
+    !!c.locations?.excludeLocations?.length ||
+    !!c.locations?.includeLocations?.some((l) => l !== "All") ||
+    !!c.platforms ||
+    !!c.devices?.deviceFilter ||
+    !!c.authenticationFlows ||
+    c.signInRiskLevels.length > 0 ||
+    c.userRiskLevels.length > 0 ||
+    (c.clientAppTypes.length > 0 && !c.clientAppTypes.includes("all"));
+  return !!policy.grantControls?.builtInControls.includes("block") && !narrowed;
+}
+
+export function targetsOnlyGlobalAdmins(policy: ConditionalAccessPolicy): boolean {
+  const { includeUsers, includeGroups, includeRoles } = policy.conditions.users;
+  return includeRoles.length === 1 && includeRoles[0] === GLOBAL_ADMIN_ROLE &&
+    includeGroups.length === 0 && includeUsers.every((u) => u === "None");
+}
+
+/**
+ * Non-null when the policy is dedicated to emergency access: it targets only
+ * emergency accounts, or is named for them, with no broader scope than Global
+ * Administrator.
+ */
+export function dedicatedProtectionIntent(
+  policy: ConditionalAccessPolicy,
+  directoryObjects: Map<string, DirectoryObject> | undefined,
+  breakGlassId?: string
+): ProtectionIntent | null {
+  const users = policy.conditions.users;
+  const targets = [...users.includeUsers, ...users.includeGroups].filter((id) => id !== "None");
+  if (targets.includes("All") || targets.includes("GuestsOrExternalUsers") || users.includeGuestsOrExternalUsers) return null;
+  if (users.includeRoles.some((role) => role !== GLOBAL_ADMIN_ROLE)) return null;
+  if (targets.length === 0 && users.includeRoles.length === 0) return null;
+  const excluded = [...users.excludeUsers, ...users.excludeGroups];
+  if (targets.length > 0 && targets.every((id) => excluded.includes(id))) return null;
+
+  const onlyEmergency = targets.length > 0 &&
+    includedEmergencyAccess(users, directoryObjects, breakGlassId).length === targets.length;
+  const named = EMERGENCY_ACCESS_NAME.test(policy.displayName) && !/exclud/i.test(policy.displayName);
+  if (!onlyEmergency && !named) return null;
+
+  if (blocksEverything(policy)) return "lockout";
+  const grant = policy.grantControls;
+  const strongSignInOnly = !!grant && (!!grant.authenticationStrength || grant.builtInControls.includes("mfa")) &&
+    grant.builtInControls.every((c) => c === "mfa");
+  return strongSignInOnly ? "auth" : "restricts";
 }
 ```
 

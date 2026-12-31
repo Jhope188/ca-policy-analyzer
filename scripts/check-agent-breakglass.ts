@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { checkPolicyExclusions } from "../src/data/known-exclusions";
-import { analyzeAllPolicies } from "../src/lib/analyzer";
+import { analyzeAllPolicies, applyConfirmations } from "../src/lib/analyzer";
 import { inferLicensesFromSubscribedSkus, isLicensed } from "../src/lib/graph-client";
 import { buildTenantContextFromOfflineExport } from "../src/lib/offline-import";
 import { analyzePersonaCoverage } from "../src/lib/persona-coverage";
@@ -509,13 +509,13 @@ const checks: Array<[string, () => void]> = [
         id: "plan-1",
         displayName: "Insider risk plan",
         sharedConditions: { users: includeBreakGlass },
-        rules: [{ id: "rule-1", displayName: "Terms of use", state: "enabledForReportingButNotEnforced", controls: { grantControls: userPolicy.grantControls } }],
+        rules: [{ id: "rule-1", displayName: "Terms of use", state: "enabledForReportingButNotEnforced", conditions: { users: { includeUsers: ["All"], excludeUsers: [], includeGroups: [], excludeGroups: [], includeRoles: [], excludeRoles: [] } }, controls: { grantControls: userPolicy.grantControls } }],
       }];
       const result = analyzeAllPolicies(source);
       const included = result.findings.filter((f) => f.category === "Break-Glass" && /INCLUDED/.test(f.title));
       assert.deepEqual(included.map((f) => [f.severity, f.policyId]), [["critical", "plan-1"]]);
       // Rule-level exclusions hide the effect, but the plan is still wrong.
-      source.policyPlans[0].rules[0].conditions = { users: userPolicy.conditions.users };
+      source.policyPlans![0].rules[0].conditions = { users: userPolicy.conditions.users, applications: userPolicy.conditions.applications };
       assert.equal(analyzeAllPolicies(source).findings.find((f) => f.policyId === "plan-1")?.severity, "high");
       assert.equal(result.policyResults.length, 1);
       assert.equal(result.tenantSummary.totalPolicies, 1);
@@ -523,6 +523,38 @@ const checks: Array<[string, () => void]> = [
       blocking.grantControls!.builtInControls = ["block"];
       const standalone = analyzeAllPolicies(context([blocking]));
       assert.ok(standalone.findings.some((f) => f.severity === "critical" && f.policyId === "included" && /INCLUDED/.test(f.title)));
+    },
+  ],
+  [
+    "dedicated break-glass and Global Admin protection policies ask for confirmation instead of failing",
+    () => {
+      const globalAdmin = "62e90394-69f5-4237-9190-012177145e10";
+      const dedicated = (id: string, builtInControls: string[], includeRoles: string[] = []) => {
+        const p = policy(id, { users: { ...userPolicy.conditions.users, includeUsers: [], includeGroups: ["bg"], excludeGroups: [], includeRoles } });
+        p.grantControls!.builtInControls = builtInControls;
+        return p;
+      };
+      const source = context([
+        dedicated("auth", ["mfa"], [globalAdmin]),
+        dedicated("device", ["compliantDevice"]),
+        dedicated("lockout", ["block"]),
+        policy("ga", { users: { ...userPolicy.conditions.users, includeUsers: [], excludeGroups: [], includeRoles: [globalAdmin] } }),
+        policy("others", { users: { ...userPolicy.conditions.users, excludeGroups: ["bg"] } }),
+      ]);
+      source.directoryObjects.set("bg", { id: "bg", displayName: "Breakglass accounts" } as never);
+      const before = analyzeAllPolicies(source);
+      const of = (result: typeof before, id: string) =>
+        result.findings.find((f) => f.policyId === id && f.category === "Break-Glass");
+      assert.deepEqual(["auth", "device", "lockout", "ga"].map((id) => [of(before, id)?.severity, !!of(before, id)?.confirmKey]),
+        [["low", true], ["medium", true], ["critical", false], ["low", true]]);
+
+      const after = applyConfirmations(source, before, [of(before, "auth")!.confirmKey!, of(before, "device")!.confirmKey!]);
+      assert.deepEqual(["auth", "device", "lockout"].map((id) => of(after, id)?.severity), ["info", "info", "critical"]);
+      assert.ok(after.overallScore >= before.overallScore);
+      assert.equal(after.tenantSummary.mediumFindings, before.tenantSummary.mediumFindings - 1);
+      // Tightening a confirmed policy asks again.
+      source.policies[0].grantControls!.builtInControls = ["compliantDevice"];
+      assert.equal(of(applyConfirmations(source, analyzeAllPolicies(source), [of(before, "auth")!.confirmKey!]), "auth")?.severity, "medium");
     },
   ],
 ];

@@ -8,6 +8,7 @@ import { type GuidResolverMaps } from "@/lib/role-names";
 import { plain, plainAll } from "./plain-text";
 import { PolicyConfigGrid, sessionLines, userRows } from "./policy-config";
 import { IssueFix } from "./issue-fix";
+import { ConfirmProtection } from "./use-confirmed-protections";
 import { DEPLOY_STATES } from "./template-config";
 import { describeAuthenticationFlows } from "@/lib/condition-labels";
 import {
@@ -87,6 +88,7 @@ function FindingRow({ finding }: { finding: Finding }) {
       {open && (
         <div className="border-t border-gray-800/50 p-3 space-y-3">
           <IssueFix description={finding.description} recommendation={finding.recommendation} isCoverage={finding.kind === "coverage"} />
+          <ConfirmProtection finding={finding} />
 
           {/* Excluded app details with per-app descriptions */}
           {hasDetails && (

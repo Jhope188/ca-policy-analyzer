@@ -107,11 +107,19 @@ assert.equal(reportOnly.status, "fail");
 assert.equal(reportOnly.nearMissPolicies?.[0].ready, true);
 assert.match(reportOnly.detail, /100% match but is report-only/);
 
-// Only an enforced policy with no resource exclusions counts.
+// Only an enforced policy counts.
 assert.equal(status("5.2.2.2", builtIn), "pass");
 assert.equal(status("5.2.2.2", { ...builtIn, state: "enabledForReportingButNotEnforced" }), "fail");
-assert.equal(status("5.2.2.2", { ...builtIn, conditions: { ...builtIn.conditions,
-  applications: { ...builtIn.conditions.applications, excludeApplications: ["app-id"] } } }), "fail");
+
+// Exclusions: common ones pass with a warning, unknown ones need review.
+const excluding = (...excludeApplications: string[]) => CIS_CONTROLS.find((control) => control.id === "5.2.2.2")!
+  .check([{ ...builtIn, conditions: { ...builtIn.conditions,
+    applications: { ...builtIn.conditions.applications, excludeApplications } } }], adminContext);
+const common = excluding("d4ebce55-015a-49b5-a083-c84d1797ae8c", "00000012-0000-0000-c000-000000000000");
+assert.equal(common.status, "pass");
+assert.match(common.warning!, /CIS v8 does not allow resource exclusions/);
+assert.deepEqual(common.excludedResources?.map((r) => r.needsReview), [false, false]);
+assert.equal(excluding("app-id").status, "manual");
 
 // A custom MFA strength satisfies risk remediation just like the built-in ones.
 const remediation: Parameters<typeof policyUsesPhishingResistant>[0] = { ...builtIn,

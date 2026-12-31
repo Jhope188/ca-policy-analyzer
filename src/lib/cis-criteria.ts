@@ -9,7 +9,9 @@
 import type { AdminRoleAssignment, ConditionalAccessPolicy, TenantContext } from "@/lib/graph-client";
 import { hasAgentContext } from "@/lib/policy-scope";
 import { assessPhishingResistantStrength } from "@/lib/phishing-resistant";
-import type { CISCheckResult, NearMissPolicy } from "@/data/cis-benchmarks";
+import type { CISCheckResult, ExcludedResource, NearMissPolicy } from "@/data/cis-benchmarks";
+import { APP_DESCRIPTION_MAP } from "@/data/app-descriptions";
+import { splitPlanRuleName } from "@/lib/plan-rules";
 
 type Policy = ConditionalAccessPolicy;
 
@@ -255,7 +257,7 @@ interface Evaluation {
   criteria: Criterion[];
   /** Which policies are worth reporting as near misses */
   relevant: (p: Policy) => boolean;
-  /** Completes "Found N enabled policy(ies) ..." */
+  /** Completes "Found N enabled policies ..." */
   passes: string;
   fails: string;
   remediation: string;
@@ -320,16 +322,89 @@ function readyDetail(near: NearMissPolicy[]): string | undefined {
   return `"${ready.policyName}" is a 100% match but is ${state}. Turn it On to pass this control.`;
 }
 
+function countEnabled(policies: Policy[]): string {
+  const rules = policies.filter((p) => splitPlanRuleName(p.displayName)).length;
+  const plain = policies.length - rules;
+  return [
+    plain && `${plain} enabled ${plain === 1 ? "policy" : "policies"}`,
+    rules && `${rules} enabled policy plan ${rules === 1 ? "rule" : "rules"}`,
+  ].filter(Boolean).join(" and ");
+}
+
+/** Enforced policies that miss the criteria only because they exclude resources. */
+function passingButForExclusions(policies: Policy[], criteria: Criterion[]): Policy[] {
+  if (!criteria.includes(is.noAppExclusions)) return [];
+  return enforced(policies, criteria.filter((c) => c !== is.noAppExclusions))
+    .filter((p) => !noAppExclusions(p));
+}
+
+/** Why each resource is probably excluded. Unknown and high-risk ones need a person to look. */
+function explainExclusions(policies: Policy[]): ExcludedResource[] {
+  const ids = [...new Set(policies.flatMap((p) => p.conditions.applications.excludeApplications))];
+  const resources = ids.map((id): ExcludedResource => {
+    const known = APP_DESCRIPTION_MAP.get(id.toLowerCase());
+    return {
+      name: known?.displayName ?? id,
+      reason: known?.commonExclusionReason ?? "No common reason on record. Confirm why it is excluded.",
+      needsReview: !known || known.exclusionRisk === "high",
+    };
+  });
+  if (policies.some((p) => p.conditions.applications.applicationFilter != null)) {
+    resources.push({
+      name: "Application filter",
+      reason: "Resources are excluded by a filter. Confirm which apps it matches.",
+      needsReview: true,
+    });
+  }
+  return resources;
+}
+
+/**
+ * CIS v8 allows no resource exclusions, but most tenants need a few. Explained
+ * ones pass with a warning; anything else is left for review.
+ */
+function withExclusions(
+  passing: Policy[],
+  criteria: Criterion[],
+  meets: string
+): CISCheckResult {
+  const excludedResources = explainExclusions(passing);
+  const review = excludedResources.filter((r) => r.needsReview).map((r) => r.name);
+  const names = passing.map((p) => p.displayName);
+  const caveat = warningFor(passing, criteria).warning;
+  return {
+    status: review.length ? "manual" : "pass",
+    detail: `Found ${countEnabled(passing)} ${meets}, apart from excluded resources: ${names.join(", ")}.`,
+    warning: [
+      "CIS v8 does not allow resource exclusions for this control. " + (review.length
+        ? `Confirm these are intended: ${review.join(", ")}.`
+        : "These are common ones, so it is counted as a pass. Check each is still needed."),
+      caveat,
+    ].filter(Boolean).join(" "),
+    excludedResources,
+    matchingPolicies: names,
+  };
+}
+
 export function evaluate(policies: Policy[], evaluation: Evaluation): CISCheckResult {
   const matching = enforced(policies, evaluation.criteria);
   const names = matching.map((p) => p.displayName);
   if (matching.length > 0) {
     return {
       status: "pass",
-      detail: `Found ${matching.length} enabled policy(ies) ${evaluation.passes}: ${names.join(", ")}.`,
+      detail: `Found ${countEnabled(matching)} ${evaluation.passes}: ${names.join(", ")}.`,
       matchingPolicies: names,
       ...warningFor(matching, evaluation.criteria),
     };
+  }
+  const excluding = passingButForExclusions(policies, evaluation.criteria);
+  if (excluding.length > 0) {
+    // One is enough; take the policy with the fewest things to justify.
+    const [best] = [...excluding].sort((a, b) =>
+      explainExclusions([a]).filter((r) => r.needsReview).length -
+        explainExclusions([b]).filter((r) => r.needsReview).length ||
+      a.conditions.applications.excludeApplications.length - b.conditions.applications.excludeApplications.length);
+    return withExclusions([best], evaluation.criteria, evaluation.passes);
   }
   const near = nearMisses(policies, evaluation);
   return {
@@ -407,6 +482,16 @@ export function evaluateAdminRoles(
       matchingPolicies: names,
       ...warningFor(passing, evaluation.criteria),
     };
+  }
+
+  if (known && roles.eligibleCollected) {
+    const excluding = passingButForExclusions(policies, evaluation.criteria).filter(targetsAdmins);
+    const set = [...candidates, ...excluding];
+    if (excluding.length && complete(set)) {
+      const single = excluding.find((p) => complete([p]));
+      return withExclusions(single ? [single] : set, evaluation.criteria,
+        `${evaluation.passes} and ${single || set.length === 1 ? "reaches" : "together reach"} every assigned admin role`);
+    }
   }
 
   const covered = !known || !roleCoverage(candidates, context).missing.length;

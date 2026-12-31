@@ -26,6 +26,7 @@ import { useState, useMemo } from "react";
 import { cn } from "@/lib/utils";
 import { plain } from "./plain-text";
 import { IssueFix } from "./issue-fix";
+import { ConfirmProtection } from "./use-confirmed-protections";
 
 import {
   AppliedCaPolicy,
@@ -826,6 +827,14 @@ function FindingGroupCard({
       {expanded && (
         <div className="space-y-3 px-4 pb-4 pl-11 pt-1">
           <IssueFix description={group.description} recommendation={group.recommendation} isCoverage={group.isCoverage} />
+
+          {group.findings.some((f) => f.confirmKey) && (
+            <div className="flex flex-wrap gap-2">
+              {group.findings.map((f) => (
+                <ConfirmProtection key={f.id} finding={f} label={group.findings.length > 1 ? f.policyName : undefined} />
+              ))}
+            </div>
+          )}
 
           {group.documentationUrl && (
             <a

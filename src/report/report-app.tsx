@@ -11,6 +11,7 @@ import { createRoot } from "react-dom/client";
 import { Download, FileSpreadsheet, Presentation, ChevronDown } from "lucide-react";
 import { ResultsTabs, useDerivedResults } from "@/components/results-tabs";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { useConfirmedResult } from "@/components/use-confirmed-protections";
 import { downloadText } from "@/components/ui-primitives";
 import type { TemplateCategory } from "@/data/policy-templates";
 import { buildAnalysisExport } from "@/lib/analysis-export";
@@ -24,10 +25,12 @@ const menuItem = "flex min-h-10 items-center gap-2 rounded-lg px-3 text-left tex
 
 function ReportApp({ data }: { data: OfflineReportData }) {
   const { analysis } = data;
-  const { context, result, cisResult, personaResult, scorecard } = analysis;
+  const { context, cisResult, personaResult, scorecard } = analysis;
+  const result = useConfirmedResult(context, analysis.result)!;
+  const shown = { ...analysis, result };
   const [baselineCategory, setBaselineCategory] = useState<TemplateCategory | null>(null);
   const [hideMicrosoft, setHideMicrosoft] = useState(false);
-  const derived = useDerivedResults(analysis, baselineCategory);
+  const derived = useDerivedResults(shown, baselineCategory);
   const { compositeScore, baselineGapResult } = derived;
 
   const tenantName = context.tenantDisplayName ?? "Unknown";
@@ -64,7 +67,7 @@ function ReportApp({ data }: { data: OfflineReportData }) {
 
       <main className="flex flex-col">
         <ResultsTabs
-          analysis={analysis}
+          analysis={shown}
           derived={derived}
           tenantName={tenantName}
           tenantId={tenantId}

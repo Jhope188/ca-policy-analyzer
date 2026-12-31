@@ -16,6 +16,7 @@ import { PersonaCoverageResult } from "@/lib/persona-coverage";
 import { ZeroTrustScorecard } from "@/lib/zero-trust-scorecard";
 import { TemplateCategory } from "@/data/policy-templates";
 import { runFullAnalysis } from "@/lib/full-analysis";
+import { useConfirmedResult } from "@/components/use-confirmed-protections";
 import { exportToExcel, exportToPowerPoint, loadDefaultLogo } from "@/lib/export-utils";
 import { buildTenantContextFromOfflineExport, isAnalysisResultsExport, OfflineExportPayload } from "@/lib/offline-import";
 import { scopesFor } from "@/lib/msal-config";
@@ -47,7 +48,8 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [progress, setProgress] = useState("");
   const [context, setContext] = useState<TenantContext | null>(null);
-  const [result, setResult] = useState<AnalysisResult | null>(null);
+  const [analyzed, setResult] = useState<AnalysisResult | null>(null);
+  const result = useConfirmedResult(context, analyzed);
   const [templateResult, setTemplateResult] = useState<TemplateAnalysisResult | null>(null);
   const [customRepoDisplay, setCustomRepoDisplay] = useState<string | null>(null);
   const [cisResult, setCisResult] = useState<CISAlignmentResult | null>(null);

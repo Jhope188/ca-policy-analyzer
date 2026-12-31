@@ -308,7 +308,7 @@ export function buildDashboard(input: DashInput) {
     if (cis.passCount) strong.push(row("CIS controls passing", `${cis.passCount} of ${scoredCis}`, { tab: "cis", filter: "pass" }));
     if (cis.failCount) atRisk.push(row("CIS controls failing", `${cis.failCount} of ${scoredCis}`, { tab: "cis", filter: "fail" }));
     if (cis.manualCount)
-      atRisk.push(row("CIS controls met only by report-only policies", `${cis.manualCount} of ${scoredCis}`, { tab: "cis", filter: "manual" }));
+      atRisk.push(row("CIS controls needing review", `${cis.manualCount} of ${scoredCis}`, { tab: "cis", filter: "manual" }));
   }
 
   if (T) {

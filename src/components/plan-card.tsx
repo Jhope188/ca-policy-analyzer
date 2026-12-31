@@ -27,6 +27,7 @@ import { SeverityBadge } from "@/components/ui-primitives";
 import { resolveGuidList, type GuidResolverMaps } from "@/lib/role-names";
 import { cn } from "@/lib/utils";
 import { plain, plainAll } from "./plain-text";
+import { ConfirmProtection } from "./use-confirmed-protections";
 import { describeAuthenticationFlows } from "@/lib/condition-labels";
 import {
   ChevronRight,
@@ -258,6 +259,7 @@ function PlanFindings({ findings }: { findings: Finding[] }) {
               <div className="space-y-2 px-2.5 pb-2.5 text-xs">
                 <p className="text-gray-300">{finding.description.replaceAll("**", "")}</p>
                 <p className="font-medium text-gray-100">{finding.recommendation.replaceAll("**", "")}</p>
+                <ConfirmProtection finding={finding} />
               </div>
             </details>
           </li>

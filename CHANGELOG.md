@@ -7,8 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Intentional protection policies can be confirmed.** A policy built for break-glass (it targets only the emergency accounts, or is named for them, with no role beyond Global Administrator) now asks you to confirm it: low when it only requires strong sign-in, medium when it adds other restrictions. A Global Admin only policy that doesn't exclude break-glass can be confirmed too. Confirmed findings become info and stop affecting the score; you can undo this, the choice is stored in your browser, and tightening a dedicated break-glass policy asks again. An unconditional block of all apps stays critical. The MCP `analyze_export` tool accepts `confirmedProtectionPolicies`.
+- CIS cards label each matching or near-miss entry as a **Policy** or **Plan rule** with where to find it, show the new policy and policy plan rule designs side by side, and report how many policies and plan rules were checked.
+
 ### Fixed
-- **A break-glass group under Include is now a critical finding.** This covers a policy plan's shared conditions, plan rules and standalone policies. A shared include that every rule currently overrides with an exclusion is reported as high. Policies that deliberately require MFA or an authentication strength from only the emergency accounts are not flagged.
+- **CIS controls can pass with practical resource exclusions.** CIS v8 allows none, so the card still warns and lists each excluded resource with its purpose. Recognized low or medium risk exclusions pass; unknown or high risk exclusions, and application filters, report **Manual** (half credit) for review.
+- **A break-glass group under Include is now a critical finding.** This covers a policy plan's shared conditions, plan rules and standalone policies. A shared include that every rule currently overrides with an exclusion is reported as high. Policies that deliberately require MFA or an authentication strength from only the emergency accounts are reported as a confirmable protection policy instead.
 
 ### Changed
 - **Engine 2.5.0 / MCP 1.5.0:** policy plan rules get the same per-policy and tenant-wide checks as policies, so plan findings appear in Findings, affect the posture score and are listed on each plan. Policy counts still count standalone policies only.

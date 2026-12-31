@@ -5,7 +5,7 @@ import metadata from "../data/manifest.json";
 import { searchConditionalAccessHistory } from "../../../src/data/conditional-access-history";
 import { DOCUMENTED_EXCLUSIONS } from "../../../src/data/known-exclusions";
 import { POLICY_TEMPLATES } from "../../../src/data/policy-templates";
-import { analyzeAllPolicies, calculateCompositeScore, withExtraFindings } from "../../../src/lib/analyzer";
+import { analyzeAllPolicies, applyConfirmations, calculateCompositeScore, withExtraFindings } from "../../../src/lib/analyzer";
 import { buildAnalysisExport } from "../../../src/lib/analysis-export";
 import { buildTenantContextFromOfflineExport } from "../../../src/lib/offline-import";
 import { runCISAlignment } from "../../../src/data/cis-benchmarks";
@@ -54,7 +54,7 @@ function unwrap(value: unknown): unknown {
     ? field(z.record(z.string(), z.unknown()).parse(value), "value") : value;
 }
 
-export function analyzeExport(exportData: Record<string, unknown>) {
+export function analyzeExport(exportData: Record<string, unknown>, confirmedProtectionPolicies: string[] = []) {
   if (Buffer.byteLength(JSON.stringify(exportData), "utf8") > 20 * 1024 * 1024) {
     throw new Error("Export exceeds the 20 MB input limit.");
   }
@@ -107,7 +107,9 @@ export function analyzeExport(exportData: Record<string, unknown>) {
   const cis = runCISAlignment(context);
   const personas = analyzePersonaCoverage(context);
   const gaps = analyzeSignInAppGap(context, templates);
-  const analysis = withExtraFindings(context, analyzeAllPolicies(context), [...personas.findings, ...gaps.findings]);
+  const analysis = applyConfirmations(context,
+    withExtraFindings(context, analyzeAllPolicies(context), [...personas.findings, ...gaps.findings]),
+    confirmedProtectionPolicies);
   const scorecard = buildZeroTrustScorecard(context, analysis, personas);
   return {
     engine: metadata,
@@ -207,9 +209,13 @@ export function createServer(resourceDirectory: URL) {
   });
   server.registerTool("analyze_export", {
     description: "Use for 'what issues do I have?' and policy reviews before presenting findings. Run the actual analyzer, documented rules, CIS, templates, persona, sampled sign-in gap and scorecard pipeline on a raw CA export. Requires 1-500 policies; input up to 20 MB. A one-policy export is a scoped review, not tenant-wide evidence. No Graph calls. Tenant data is visible to the AI client you supply it to.",
-    inputSchema: { exportData: z.record(z.string(), z.unknown()) },
+    inputSchema: {
+      exportData: z.record(z.string(), z.unknown()),
+      confirmedProtectionPolicies: z.array(z.string().max(200)).max(100).optional()
+        .describe("confirmKey values from findings the user explicitly confirmed as intentional protection policies. Never confirm on the user's behalf."),
+    },
     annotations,
-  }, async ({ exportData }) => json(analyzeExport(exportData)));
+  }, async ({ exportData, confirmedProtectionPolicies }) => json(analyzeExport(exportData, confirmedProtectionPolicies)));
   for (const [id, file, description] of [
     ["guidance", "guidance.md", "Audited current guidance, historical conflicts and safe MCP reuse boundaries"],
     ["learn-coverage", "learn-coverage.md", "Official Learn sources and the 33-record dashboard coverage inventory"],

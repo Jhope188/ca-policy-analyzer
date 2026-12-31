@@ -94,6 +94,13 @@ export interface NearMissPolicy {
   ready?: boolean;
 }
 
+export interface ExcludedResource {
+  name: string;
+  /** Why it is commonly excluded */
+  reason: string;
+  needsReview: boolean;
+}
+
 export interface CISCheckResult {
   status: CISStatus;
   /** Short result description */
@@ -102,6 +109,8 @@ export interface CISCheckResult {
   warning?: string;
   /** Policies that satisfy (or partially satisfy) this control */
   matchingPolicies: string[];
+  /** Resources a counted policy excludes, against CIS guidance */
+  excludedResources?: ExcludedResource[];
   /** Remediation guidance if failed */
   remediation?: string;
   /** Policies that are close but need modifications to satisfy this control */
@@ -156,6 +165,8 @@ export interface CISAlignmentResult {
   totalControls: number;
   alignmentScore: number; // 0-100 percentage
   benchmarkVersion: string;
+  /** What was evaluated; planRules is null when policy plans could not be read */
+  checked?: { policies: number; planRules: number | null };
 }
 
 export interface CISControlResult {
@@ -1358,6 +1369,11 @@ export function runCISAlignment(tenant: TenantContext): CISAlignmentResult {
 
     const result = control.check(context.policies, context);
 
+    // Name excluded apps the built-in catalogue does not know.
+    for (const resource of result.excludedResources ?? []) {
+      resource.name = context.servicePrincipals?.get(resource.name.toLowerCase())?.displayName ?? resource.name;
+    }
+
     // Generic near-miss detection for failed checks - if the check
     // didn't already provide check-specific near-misses, scan all
     // policies individually to find disabled/partial matches.
@@ -1405,5 +1421,9 @@ export function runCISAlignment(tenant: TenantContext): CISAlignmentResult {
     totalControls: official.length,
     alignmentScore,
     benchmarkVersion: "8.0.0",
+    checked: {
+      policies: tenant.policies.length,
+      planRules: tenant.policyPlans ? context.policies.length - tenant.policies.length : null,
+    },
   };
 }
