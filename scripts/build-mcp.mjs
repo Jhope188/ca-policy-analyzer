@@ -2,18 +2,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
-import { execFileSync } from "node:child_process";
 import { build } from "esbuild";
+import { runNpm } from "./run-npm.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-function runNpm(args, options) {
-  // Windows cannot launch npm.cmd directly with execFileSync.
-  if (process.platform === "win32" && process.env.npm_execpath) {
-    return execFileSync(process.execPath, [process.env.npm_execpath, ...args], options);
-  }
-  return execFileSync("npm", args, options);
-}
-
 runNpm(["run", "check:engine-export"], { cwd: root, stdio: "inherit" });
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "packages/mcp/package.json"), "utf8"));
 const app = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));

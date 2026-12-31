@@ -12,6 +12,7 @@ import { getMcpInstructions, MCP_CLIENTS, MCP_PACKAGE_SPEC } from "../src/data/m
 import { POLICY_TEMPLATES } from "../src/data/policy-templates";
 import { analyzeExport, draftPolicy } from "../packages/mcp/src/server";
 import { searchConditionalAccessHistory as searchHistory } from "../src/data/conditional-access-history";
+import { runNpm } from "./run-npm.mjs";
 
 const record = z.record(z.string(), z.unknown());
 function readJson(result: Awaited<ReturnType<Client["callTool"]>>): unknown {
@@ -294,12 +295,12 @@ async function main() {
   assert.equal(manifest.integrity, `sha512-${digest}`);
   const published = process.argv.includes("--published");
   if (published) {
-    const registryIntegrity = execFileSync("npm", [
+    const registryIntegrity = runNpm([
       "view", `${mcpPackage.name}@${mcpPackage.version}`, "dist.integrity",
     ], { encoding: "utf8" }).trim();
     assert.equal(registryIntegrity, manifest.integrity, "Published package must match the validated tarball.");
   }
-  const entries = execFileSync("tar", ["-tzf", tarball], { encoding: "utf8" }).trim().split("\n");
+  const entries = execFileSync("tar", ["-tzf", tarball], { encoding: "utf8" }).trim().split(/\r?\n/);
   assert.ok(entries.includes("package/dist/index.js"));
   assert.ok(entries.includes("package/data/manifest.json"));
   assert.ok(entries.includes("package/data/THIRD_PARTY_NOTICES.txt"));
@@ -315,7 +316,7 @@ async function main() {
   const client = new Client({ name: "capolicyanalyzer-mcp-test", version: "1.0.0" });
   transport.stderr?.on("data", (data: Buffer) => process.stderr.write(data));
   try {
-    execFileSync("npm", ["install", "--prefix", temp, tarball, "--ignore-scripts", "--no-audit", "--no-fund"], {
+    runNpm(["install", "--prefix", temp, tarball, "--ignore-scripts", "--no-audit", "--no-fund"], {
       stdio: "pipe", timeout: 120_000,
     });
     await client.connect(transport);
@@ -430,9 +431,12 @@ async function main() {
     fs.mkdirSync(npxDirectory);
     const npxClient = new Client({ name: "capolicyanalyzer-npx-test", version: "1.0.0" });
     try {
+      const npxArgs = published ? ["-y", `${MCP_PACKAGE_SPEC}@${mcpPackage.version}`] : ["-y", "--package", tarball, MCP_PACKAGE_SPEC];
+      const windows = process.platform === "win32";
       const npxTransport = new StdioClientTransport({
-        command: process.platform === "win32" ? "npx.cmd" : "npx",
-        args: published ? ["-y", `${MCP_PACKAGE_SPEC}@${mcpPackage.version}`] : ["-y", "--package", tarball, MCP_PACKAGE_SPEC],
+        // Same launch as the documented Windows client setup; starting npx.cmd directly breaks its path lookup.
+        command: windows ? "cmd" : "npx",
+        args: windows ? ["/c", "npx", ...npxArgs] : npxArgs,
         cwd: npxDirectory,
         env: { ...getDefaultEnvironment(), npm_config_cache: path.join(temp, "npm-cache"), npm_config_ignore_scripts: "true", npm_config_prefer_online: "true" },
         stderr: "pipe",

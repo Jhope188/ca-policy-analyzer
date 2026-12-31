@@ -1,16 +1,17 @@
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
+import { runNpm } from "./run-npm.mjs";
 
 const release = JSON.parse(fs.readFileSync("src/data/mcp-publication.json", "utf8"));
 const pkg = JSON.parse(fs.readFileSync("packages/mcp/package.json", "utf8"));
 const spec = `${pkg.name}@${release.packageVersion}`;
-const [pack] = JSON.parse(execFileSync("npm", [
+const [pack] = JSON.parse(runNpm([
   "pack", spec, "--pack-destination", "out/mcp", "--json", "--ignore-scripts",
 ], { encoding: "utf8" }));
 const file = `out/mcp/${pack.filename}`;
 const integrity = `sha512-${createHash("sha512").update(fs.readFileSync(file)).digest("base64")}`;
-const expected = execFileSync("npm", ["view", spec, "dist.integrity"], { encoding: "utf8" }).trim();
+const expected = runNpm(["view", spec, "dist.integrity"], { encoding: "utf8" }).trim();
 if (integrity !== expected) throw new Error("Downloaded MCP tarball integrity does not match npm.");
 const read = (name) => execFileSync("tar", ["-xOf", file, name], { encoding: "utf8", maxBuffer: 8 * 1024 * 1024 });
 const manifest = JSON.parse(read("package/data/manifest.json"));
