@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Use the new Policy Analyzer graphic on the PowerPoint cover.
 
 ### Fixed
+- Admin role results list every uncovered role instead of the first five and "and N more".
 - **Engine 2.4.2 / MCP 1.4.2:** CIS 5.2.2.6 accepts a custom MFA authentication strength with risk remediation, and says which of the two is missing.
 - Phishing-resistant strengths that also allow Temporary Access Pass now pass with a warning, so users can register a first passkey. This is more lenient than CIS v8.
 - CIS near misses list policies with the right scope first, and name the conditions that narrow a policy.

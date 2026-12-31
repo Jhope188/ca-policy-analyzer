@@ -75,6 +75,9 @@ assert.equal(status("5.2.2.5", rolesOnly,
 assert.equal(status("5.2.2.5", rolesOnly,
   withRoles({ eligibleCollected: false, assignments: [holder("admin-role")] })), "manual");
 assert.equal(status("5.2.2.5", rolesOnly, withRoles(undefined)), "manual");
+const manyRoles = ["r1", "r2", "r3", "r4", "r5", "r6", "r7"];
+assert.match(strengthControl.check([rolesOnly],
+  withRoles({ eligibleCollected: true, assignments: manyRoles.map(holder) })).detail, /r1, r2, r3, r4, r5, r6, r7\./);
 
 // Only an enforced policy with no resource exclusions counts.
 assert.equal(status("5.2.2.2", builtIn), "pass");

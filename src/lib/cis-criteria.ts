@@ -354,9 +354,6 @@ function roleCoverage(p: Policy, context: TenantContext) {
   return { missing: [...missing], unverifiedMembers };
 }
 
-const summarize = (names: string[]) =>
-  names.slice(0, 5).join(", ") + (names.length > 5 ? ` and ${names.length - 5} more` : "");
-
 /** A control that must reach every active and eligible admin role holder. */
 export function evaluateAdminRoles(
   policies: Policy[],
@@ -399,13 +396,13 @@ export function evaluateAdminRoles(
     evaluation,
     (p) => {
       const { missing } = roleCoverage(p, context);
-      return missing.length ? [`Admin roles not covered: ${summarize(missing)}`] : [];
+      return missing.length ? [`Admin roles not covered: ${missing.join(", ")}`] : [];
     }
   );
   return {
     status: "fail",
     detail: candidates.length
-      ? `Assigned admin roles are not covered: ${summarize(roleCoverage(candidates[0], context).missing)}.`
+      ? `Assigned admin roles are not covered: ${roleCoverage(candidates[0], context).missing.join(", ")}.`
       : evaluation.fails,
     matchingPolicies: [],
     nearMissPolicies: near.length ? near : undefined,

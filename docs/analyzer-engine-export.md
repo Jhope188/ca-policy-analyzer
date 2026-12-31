@@ -55,7 +55,7 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [src/lib/analysis-export.ts](../src/lib/analysis-export.ts) | 1310 | `2a64cadefb70428d0885db905c2354435e0c4923f85b7914551020cbd0239d81` |
 | [src/lib/analyzer.ts](../src/lib/analyzer.ts) | 207457 | `1e766e1ac68c606a97bbb8064e9d7ac5161732bc3e7a1c7e0593f4e01daf2499` |
 | [src/lib/baseline-gap.ts](../src/lib/baseline-gap.ts) | 11144 | `04a0487c106eaedd3595ac9826ad7a3028184ce7b4919b9c4be7d64dfd0252f7` |
-| [src/lib/cis-criteria.ts](../src/lib/cis-criteria.ts) | 21336 | `c41d4b95c50a55fdfae9a944c0368b45f91cf8afdc72694cff554709cbaae715` |
+| [src/lib/cis-criteria.ts](../src/lib/cis-criteria.ts) | 21204 | `db22e7b0a1b7c2e26cff714ff49be19500e657d4270fe3c167774439d1f4b861` |
 | [src/lib/condition-labels.ts](../src/lib/condition-labels.ts) | 2865 | `00fc69f66b8077c31d76199eb1cb4c5415c14b9951ef51df7b0a1f938a625f9e` |
 | [src/lib/deployment-plan.ts](../src/lib/deployment-plan.ts) | 18147 | `fa9338ff0bd199c5dcb14e78d5f7ca285768d893d88d8a29e18ba38551d1ab48` |
 | [src/lib/graph-client.ts](../src/lib/graph-client.ts) | 81406 | `815bd444677cd2aca9ecd9406b0c04c6d4d05328692f38b5f3bd69097fd74a9d` |
@@ -14613,9 +14613,6 @@ function roleCoverage(p: Policy, context: TenantContext) {
   return { missing: [...missing], unverifiedMembers };
 }
 
-const summarize = (names: string[]) =>
-  names.slice(0, 5).join(", ") + (names.length > 5 ? ` and ${names.length - 5} more` : "");
-
 /** A control that must reach every active and eligible admin role holder. */
 export function evaluateAdminRoles(
   policies: Policy[],
@@ -14658,13 +14655,13 @@ export function evaluateAdminRoles(
     evaluation,
     (p) => {
       const { missing } = roleCoverage(p, context);
-      return missing.length ? [`Admin roles not covered: ${summarize(missing)}`] : [];
+      return missing.length ? [`Admin roles not covered: ${missing.join(", ")}`] : [];
     }
   );
   return {
     status: "fail",
     detail: candidates.length
-      ? `Assigned admin roles are not covered: ${summarize(roleCoverage(candidates[0], context).missing)}.`
+      ? `Assigned admin roles are not covered: ${roleCoverage(candidates[0], context).missing.join(", ")}.`
       : evaluation.fails,
     matchingPolicies: [],
     nearMissPolicies: near.length ? near : undefined,
