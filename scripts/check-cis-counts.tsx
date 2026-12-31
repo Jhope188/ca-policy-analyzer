@@ -79,6 +79,34 @@ const manyRoles = ["r1", "r2", "r3", "r4", "r5", "r6", "r7"];
 assert.match(strengthControl.check([rolesOnly],
   withRoles({ eligibleCollected: true, assignments: manyRoles.map(holder) })).detail, /r1, r2, r3, r4, r5, r6, r7\./);
 
+// A scoped assignment is already covered when its holder is in scope through an always-active role.
+const scoped = { ...holder("scoped-role"), directoryScopeId: "/administrativeUnits/au" };
+const adminAnd = (...extra: ReturnType<typeof holder>[]) =>
+  withRoles({ eligibleCollected: true, assignments: [...extra, scoped] });
+assert.equal(status("5.2.2.5", rolesOnly, adminAnd(holder("admin-role"))), "pass");
+assert.equal(status("5.2.2.5", rolesOnly, adminAnd({ ...holder("admin-role"), eligible: true } as ReturnType<typeof holder>)), "fail");
+
+// Policies that each meet the criteria cover roles together.
+const second = { ...rolesOnly, id: "second", displayName: "second",
+  conditions: { ...rolesOnly.conditions, users: { ...rolesOnly.conditions.users, includeRoles: ["other-role"] } } };
+const twoRoles = withRoles({ eligibleCollected: true, assignments: [holder("admin-role"), holder("other-role")] });
+assert.equal(strengthControl.check([rolesOnly, second], twoRoles).status, "pass");
+
+// Policy plan rules count: enforced rules pass, report-only full matches are called out.
+const planContext = (state: "enabled" | "enabledForReportingButNotEnforced") => ({ ...adminContext, policies: [],
+  policyPlans: [{ id: "plan", displayName: "Plan", sharedConditions: { users: rolesOnly.conditions.users },
+    rules: [{ id: "rule", displayName: "Admin rule", state,
+      conditions: { applications: { includeApplications: ["All"] } },
+      controls: { grantControls: rolesOnly.grantControls } }] }],
+}) as unknown as typeof context;
+const planResult = (state: Parameters<typeof planContext>[0]) =>
+  runCISAlignment(planContext(state)).controls.find((entry) => entry.control.id === "5.2.2.5")!.result;
+assert.deepEqual(planResult("enabled").matchingPolicies, ["Admin rule (rule in Plan)"]);
+const reportOnly = planResult("enabledForReportingButNotEnforced");
+assert.equal(reportOnly.status, "fail");
+assert.equal(reportOnly.nearMissPolicies?.[0].ready, true);
+assert.match(reportOnly.detail, /100% match but is report-only/);
+
 // Only an enforced policy with no resource exclusions counts.
 assert.equal(status("5.2.2.2", builtIn), "pass");
 assert.equal(status("5.2.2.2", { ...builtIn, state: "enabledForReportingButNotEnforced" }), "fail");

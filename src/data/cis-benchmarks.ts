@@ -26,6 +26,7 @@
 import { ConditionalAccessPolicy, TenantContext, LicenseRequirement, isLicensed } from "@/lib/graph-client";
 import { hasAgentContext } from "@/lib/policy-scope";
 import { blocks, evaluate, evaluateAdminRoles, is } from "@/lib/cis-criteria";
+import { planRulesAsPolicies } from "@/lib/plan-rules";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -89,6 +90,8 @@ export interface NearMissPolicy {
   met: string[];
   /** Criteria the policy is missing - these need to be fixed */
   gaps: string[];
+  /** Satisfies everything; only its state (report-only or disabled) stops it passing */
+  ready?: boolean;
 }
 
 export interface CISCheckResult {
@@ -227,6 +230,7 @@ function detectNearMissPolicies(
         const met: string[] = [];
         const gaps: string[] = [];
 
+        const ready = p.state !== "enabled" && testResult.status === "pass";
         if (p.state === "disabled") {
           met.push("Satisfies all check criteria");
           gaps.push("Policy is disabled - enable it or set to report-only");
@@ -243,6 +247,7 @@ function detectNearMissPolicies(
           state: p.state as NearMissPolicy["state"],
           met,
           gaps,
+          ready,
         });
       }
     } catch {
@@ -422,7 +427,7 @@ export const CIS_CONTROLS: CISControl[] = [
       suggestedName: "YOURORG - GLOBAL - GRANT - PhishingResistantMFA - AllAdmins",
       portalSteps: [
         { tab: "Name", instructions: ["Enter policy name: YOURORG - GLOBAL - GRANT - PhishingResistantMFA - AllAdmins"] },
-        { tab: "Users", instructions: ["Include → Directory roles → every role with an active or eligible assignment (see Roles & admins)", "Include → users who hold custom or administrative-unit-scoped roles", "Exclude → select break-glass / emergency access accounts"] },
+        { tab: "Users", instructions: ["Include → Directory roles → every role with an active or eligible assignment (see Roles & admins)", "Include → users who only hold custom or administrative-unit-scoped roles", "Exclude → select break-glass / emergency access accounts"] },
         { tab: "Target resources", instructions: ["Resources → Include → All resources"] },
         NO_CONDITIONS,
         { tab: "Grant", instructions: ["Grant access → Require authentication strength → Phishing-resistant MFA"] },
@@ -801,7 +806,7 @@ export const CIS_CONTROLS: CISControl[] = [
       suggestedName: "YOURORG - APP - SESSION - AdminPortal-SIF(4Hours)",
       portalSteps: [
         { tab: "Name", instructions: ["Enter policy name: YOURORG - APP - SESSION - AdminPortal-SIF(4Hours)"] },
-        { tab: "Users", instructions: ["Include → Directory roles → every role with an active or eligible assignment", "Include → users who hold custom or scoped roles", "Exclude → select break-glass / emergency access accounts"] },
+        { tab: "Users", instructions: ["Include → Directory roles → every role with an active or eligible assignment", "Include → users who only hold custom or scoped roles", "Exclude → select break-glass / emergency access accounts"] },
         { tab: "Target resources", instructions: ["Resources → Include → All resources, with no exclusions"] },
         NO_CONDITIONS,
         { tab: "Session", instructions: ["Sign-in frequency → 4 hours or less", "Persistent browser session → Never persistent"] },
@@ -1321,7 +1326,12 @@ export const CIS_CONTROLS: CISControl[] = [
 
 // ─── CIS Alignment Runner ────────────────────────────────────────────────────
 
-export function runCISAlignment(context: TenantContext): CISAlignmentResult {
+export function runCISAlignment(tenant: TenantContext): CISAlignmentResult {
+  // Policy plan rules enforce like policies, so they count toward every control.
+  const context: TenantContext = {
+    ...tenant,
+    policies: [...tenant.policies, ...planRulesAsPolicies(tenant.policyPlans)],
+  };
   const results: CISControlResult[] = CIS_CONTROLS.map((control) => {
     // License-aware: if the control requires a license the tenant doesn't have,
     // mark it not-applicable so it doesn't penalise the score.

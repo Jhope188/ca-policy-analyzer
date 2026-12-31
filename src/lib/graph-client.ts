@@ -367,6 +367,8 @@ export interface AdminRoleAssignment {
   /** "user", "group" or "servicePrincipal" when known */
   principalType?: string;
   directoryScopeId: string;
+  /** PIM-eligible rather than active */
+  eligible?: boolean;
 }
 
 export interface AdminRoles {
@@ -388,7 +390,7 @@ export function buildAdminRoles(
   if (!definitions?.length || !active) return undefined;
   type Raw = Record<string, unknown>;
   const roles = new Map((definitions as Raw[]).map((d) => [String(d.id), d]));
-  const assignments = ([...active, ...(eligible ?? [])] as Raw[]).map((a) => {
+  const assignments = ([...active, ...(eligible ?? [])] as Raw[]).map((a, index) => {
     const role = roles.get(String(a.roleDefinitionId));
     const principal = a.principal as Raw | undefined;
     const type = principal?.["@odata.type"];
@@ -399,6 +401,7 @@ export function buildAdminRoles(
       principalId: String(a.principalId),
       principalType: typeof type === "string" ? type.replace("#microsoft.graph.", "") : undefined,
       directoryScopeId: String(a.directoryScopeId ?? "/"),
+      eligible: index >= active.length,
     };
   });
   return { assignments, eligibleCollected: eligible !== undefined };

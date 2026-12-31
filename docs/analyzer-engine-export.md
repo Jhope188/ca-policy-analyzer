@@ -29,7 +29,7 @@ Relative source links use this document's docs/ location. Embedded sources make 
 
 ## Source manifest
 
-**35 transitive first-party modules**, **50 documented rules**, **24 CIS/supplementary controls**, **54 policy templates**.
+**36 transitive first-party modules**, **50 documented rules**, **24 CIS/supplementary controls**, **54 policy templates**.
 
 | Path | UTF-8 bytes | SHA-256 |
 | --- | ---: | --- |
@@ -40,11 +40,11 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [docs/conditional-access-terms-of-use.md](../docs/conditional-access-terms-of-use.md) | 9482 | `f93088ef3b51c8a7d0cc9b14bc26f68b4afbce2172e3b08c731014e10b8e1acb` |
 | [docs/conditional-access-timeline-source.md](../docs/conditional-access-timeline-source.md) | 10136 | `09a8ebc6cc19185fbc63b1c6d4e65f67a5ebb79fe9c7c8601d3d800b096e6e70` |
 | [docs/conditional-access-timeline.md](../docs/conditional-access-timeline.md) | 2705 | `3bfa319e28724b32981ef9e853bd998cc07aaaa48a119055f1e4d68e07e99517` |
-| [package.json](../package.json) | 1917 | `7b5a99e4916701f5e550aa823e2fe11e931098f67d104b36f8c246a8f926ee7a` |
+| [package.json](../package.json) | 1917 | `2ff04e6ecdb036967fc23d451cd10ff13c7c02d50026d8cee1c934d1c40c9d07` |
 | [scripts/export-analyzer-engine.ts](../scripts/export-analyzer-engine.ts) | 13483 | `4e5da2b4065ce12e16ed2e6747b260dbdea45ca7a8f475968576c03f8ef207b1` |
 | [src/data/app-descriptions.ts](../src/data/app-descriptions.ts) | 19204 | `9b2e8fe15d07aa4998d860f290e99692df6c3904f2e71b06a003bb8bf242a622` |
 | [src/data/ca-bypass-database.ts](../src/data/ca-bypass-database.ts) | 20419 | `b465a0d907a2edad5635915820dab96d669554246f56616662821ba14b75e5e0` |
-| [src/data/cis-benchmarks.ts](../src/data/cis-benchmarks.ts) | 78046 | `b83c6869b114a837a266c0d629609e995ed279c75b326eff612d5a4be23a158b` |
+| [src/data/cis-benchmarks.ts](../src/data/cis-benchmarks.ts) | 78530 | `c0e98fef63f93e6c50eb06381b07da579525a22f48584d7f22bad41e7f3fc618` |
 | [src/data/conditional-access-history.json](../src/data/conditional-access-history.json) | 3249 | `d6f1f13e22cdf42d1ad4cf2c05d94ba00bdfabe102a824411d954b39fcaa0d8f` |
 | [src/data/conditional-access-history.ts](../src/data/conditional-access-history.ts) | 2000 | `e3ef99802fb049d2e791a5908818d2c22c0cfc0ac8d58940697dd222902a9776` |
 | [src/data/first-party-apps.ts](../src/data/first-party-apps.ts) | 6919 | `dfdb060790aab0c54359df39b40e3c1a845150e0fb06fcfb1ebf79d4c6e330fb` |
@@ -55,21 +55,22 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [src/lib/analysis-export.ts](../src/lib/analysis-export.ts) | 1310 | `2a64cadefb70428d0885db905c2354435e0c4923f85b7914551020cbd0239d81` |
 | [src/lib/analyzer.ts](../src/lib/analyzer.ts) | 207457 | `1e766e1ac68c606a97bbb8064e9d7ac5161732bc3e7a1c7e0593f4e01daf2499` |
 | [src/lib/baseline-gap.ts](../src/lib/baseline-gap.ts) | 11144 | `04a0487c106eaedd3595ac9826ad7a3028184ce7b4919b9c4be7d64dfd0252f7` |
-| [src/lib/cis-criteria.ts](../src/lib/cis-criteria.ts) | 21204 | `db22e7b0a1b7c2e26cff714ff49be19500e657d4270fe3c167774439d1f4b861` |
+| [src/lib/cis-criteria.ts](../src/lib/cis-criteria.ts) | 23497 | `6b720df8ddc3079b54351f3bbb83168f22e21a33184e9a390825ac9916dcb7a7` |
 | [src/lib/condition-labels.ts](../src/lib/condition-labels.ts) | 2865 | `00fc69f66b8077c31d76199eb1cb4c5415c14b9951ef51df7b0a1f938a625f9e` |
 | [src/lib/deployment-plan.ts](../src/lib/deployment-plan.ts) | 18147 | `fa9338ff0bd199c5dcb14e78d5f7ca285768d893d88d8a29e18ba38551d1ab48` |
-| [src/lib/graph-client.ts](../src/lib/graph-client.ts) | 81406 | `815bd444677cd2aca9ecd9406b0c04c6d4d05328692f38b5f3bd69097fd74a9d` |
+| [src/lib/graph-client.ts](../src/lib/graph-client.ts) | 81516 | `24a4fd83d4368db955e3b0f4914fc20d8ed9959269f9cd2518024fe842141c2f` |
 | [src/lib/location-analyzer.ts](../src/lib/location-analyzer.ts) | 19442 | `0a1786b32e4b69b1a523db999ec686cefd83948dcafcdf318c3dbb49733b64bc` |
 | [src/lib/msal-config.ts](../src/lib/msal-config.ts) | 3888 | `4bdb238f461a34c6e06a120443cee8a244d78b908c17d84f81d63f3374f0b4af` |
 | [src/lib/offline-import.ts](../src/lib/offline-import.ts) | 29126 | `be20be6016d2404013b2a04128e3238cd816838d0d51c1df12046cc87abcd097` |
 | [src/lib/persona-coverage.ts](../src/lib/persona-coverage.ts) | 16802 | `1fd524264041c3a72aa6caa1de3988db18bbca90cb819adce35185da5dae5424` |
 | [src/lib/personas.ts](../src/lib/personas.ts) | 14100 | `2a4731bc55cfc72b73d2af74ee64b0421eca7271b4babc38880213d9d76a2a09` |
 | [src/lib/phishing-resistant.ts](../src/lib/phishing-resistant.ts) | 2355 | `c9f6dc2ed28f99106813f39b58c0d98edd0f911a4a88b167f33d67eea78450a9` |
+| [src/lib/plan-rules.ts](../src/lib/plan-rules.ts) | 2322 | `7d50d681c5f65005e0a8d0230187525ee9cc2bb4f2dd60a807195713d25dd3e3` |
 | [src/lib/policy-app-impact.ts](../src/lib/policy-app-impact.ts) | 13061 | `285909b2084642e683a09d26b517b57039508ce0b0198b240d2d2f3ca84c32e3` |
 | [src/lib/policy-plan-conflict-detector.ts](../src/lib/policy-plan-conflict-detector.ts) | 20122 | `0747caa7f6e722aced1202ae7a50eeb73042973c2f43c6653ad6f87004f71fba` |
 | [src/lib/policy-plan-migration-recommender.ts](../src/lib/policy-plan-migration-recommender.ts) | 55712 | `acf98d417d8175db3ba65560a8831bc7e2c1a1f08a81f25e519d189f488dfa62` |
 | [src/lib/policy-plan-naming.ts](../src/lib/policy-plan-naming.ts) | 3309 | `ea18efd0989ad91ceed502246ceca36ea542358cfdac3a74d4f3c1aaeffa77cb` |
-| [src/lib/policy-plan-visualizer.ts](../src/lib/policy-plan-visualizer.ts) | 13198 | `8e31b8d9df388fe65382e50a70fa76b57b3a358402414418c4275ed6e8568bae` |
+| [src/lib/policy-plan-visualizer.ts](../src/lib/policy-plan-visualizer.ts) | 13190 | `c1964b7b4d0d799975783b6ade36917120d476b37ff631808344a2377c87ed55` |
 | [src/lib/policy-scope.ts](../src/lib/policy-scope.ts) | 1062 | `28b943b6a7809f811428192e5b4ade592da857683e5cf4598ff19117b06ee915` |
 | [src/lib/role-names.ts](../src/lib/role-names.ts) | 5813 | `3eb5ce4ecc460e8d192d1a7eb771cbe22008a2b1af5598316361c20103248ab1` |
 | [src/lib/run-steps.ts](../src/lib/run-steps.ts) | 1913 | `84d7d52fc67e29b3aa1fa180f276c8b63c379a7ddb3d66b1f463bebff08b5b5a` |
@@ -112,6 +113,7 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [src/lib/persona-coverage.ts](../src/lib/persona-coverage.ts) | `ControlStatus`, `ControlCoverage`, `PersonaCoverageRow`, `PersonaCoverageResult`, `analyzePersonaCoverage` |
 | [src/lib/personas.ts](../src/lib/personas.ts) | `Persona`, `PersonaMeta`, `PersonaControl`, `PERSONA_ORDER`, `PERSONA_META`, `detectPersona`, `KnownBaseline`, `KNOWN_BASELINES`, `REFERENCE_SOURCES` |
 | [src/lib/phishing-resistant.ts](../src/lib/phishing-resistant.ts) | `BUILTIN_PHISHING_RESISTANT_ID`, `PHISHING_RESISTANT_METHOD_TOKENS`, `PHISHING_RESISTANT_NAME_REGEX`, `assessPhishingResistantStrength`, `policyUsesPhishingResistant` |
+| [src/lib/plan-rules.ts](../src/lib/plan-rules.ts) | `planRulesAsPolicies` |
 | [src/lib/policy-app-impact.ts](../src/lib/policy-app-impact.ts) | `ImpactVerdict`, `ObservedAppSignIn`, `PolicyAppImpact`, `mapClientAppUsedToType`, `evaluatePolicyImpact`, `evaluateAppImpact`, `wouldBlock`, `couldBlock` |
 | [src/lib/policy-plan-conflict-detector.ts](../src/lib/policy-plan-conflict-detector.ts) | `PlanRulePolicyMatchType`, `PlanRulePolicyConflict`, `detectPlanRulePolicyConflicts` |
 | [src/lib/policy-plan-migration-recommender.ts](../src/lib/policy-plan-migration-recommender.ts) | `GroupingMode`, `MigrationStrategy`, `MigrationArchetypeId`, `MigrationArchetype`, `MIGRATION_ARCHETYPES`, `MigrationCandidatePolicy`, `DuplicatePolicyPair`, `RolloutPhase`, `PlanMigrationRecommendation`, `UngroupedPolicy`, `PolicyPlanMigrationReport`, `recommendPolicyPlanMigrations`, `DraftPlanGraphPayload`, `buildDraftPlanGraphPayload` |
@@ -2833,6 +2835,7 @@ export const CA_IMMUNE_RESOURCE_MAP = new Map<string, CAImmuneResource>(
 import { ConditionalAccessPolicy, TenantContext, LicenseRequirement, isLicensed } from "@/lib/graph-client";
 import { hasAgentContext } from "@/lib/policy-scope";
 import { blocks, evaluate, evaluateAdminRoles, is } from "@/lib/cis-criteria";
+import { planRulesAsPolicies } from "@/lib/plan-rules";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -2896,6 +2899,8 @@ export interface NearMissPolicy {
   met: string[];
   /** Criteria the policy is missing - these need to be fixed */
   gaps: string[];
+  /** Satisfies everything; only its state (report-only or disabled) stops it passing */
+  ready?: boolean;
 }
 
 export interface CISCheckResult {
@@ -3034,6 +3039,7 @@ function detectNearMissPolicies(
         const met: string[] = [];
         const gaps: string[] = [];
 
+        const ready = p.state !== "enabled" && testResult.status === "pass";
         if (p.state === "disabled") {
           met.push("Satisfies all check criteria");
           gaps.push("Policy is disabled - enable it or set to report-only");
@@ -3050,6 +3056,7 @@ function detectNearMissPolicies(
           state: p.state as NearMissPolicy["state"],
           met,
           gaps,
+          ready,
         });
       }
     } catch {
@@ -3229,7 +3236,7 @@ export const CIS_CONTROLS: CISControl[] = [
       suggestedName: "YOURORG - GLOBAL - GRANT - PhishingResistantMFA - AllAdmins",
       portalSteps: [
         { tab: "Name", instructions: ["Enter policy name: YOURORG - GLOBAL - GRANT - PhishingResistantMFA - AllAdmins"] },
-        { tab: "Users", instructions: ["Include → Directory roles → every role with an active or eligible assignment (see Roles & admins)", "Include → users who hold custom or administrative-unit-scoped roles", "Exclude → select break-glass / emergency access accounts"] },
+        { tab: "Users", instructions: ["Include → Directory roles → every role with an active or eligible assignment (see Roles & admins)", "Include → users who only hold custom or administrative-unit-scoped roles", "Exclude → select break-glass / emergency access accounts"] },
         { tab: "Target resources", instructions: ["Resources → Include → All resources"] },
         NO_CONDITIONS,
         { tab: "Grant", instructions: ["Grant access → Require authentication strength → Phishing-resistant MFA"] },
@@ -3608,7 +3615,7 @@ export const CIS_CONTROLS: CISControl[] = [
       suggestedName: "YOURORG - APP - SESSION - AdminPortal-SIF(4Hours)",
       portalSteps: [
         { tab: "Name", instructions: ["Enter policy name: YOURORG - APP - SESSION - AdminPortal-SIF(4Hours)"] },
-        { tab: "Users", instructions: ["Include → Directory roles → every role with an active or eligible assignment", "Include → users who hold custom or scoped roles", "Exclude → select break-glass / emergency access accounts"] },
+        { tab: "Users", instructions: ["Include → Directory roles → every role with an active or eligible assignment", "Include → users who only hold custom or scoped roles", "Exclude → select break-glass / emergency access accounts"] },
         { tab: "Target resources", instructions: ["Resources → Include → All resources, with no exclusions"] },
         NO_CONDITIONS,
         { tab: "Session", instructions: ["Sign-in frequency → 4 hours or less", "Persistent browser session → Never persistent"] },
@@ -4128,7 +4135,12 @@ export const CIS_CONTROLS: CISControl[] = [
 
 // ─── CIS Alignment Runner ────────────────────────────────────────────────────
 
-export function runCISAlignment(context: TenantContext): CISAlignmentResult {
+export function runCISAlignment(tenant: TenantContext): CISAlignmentResult {
+  // Policy plan rules enforce like policies, so they count toward every control.
+  const context: TenantContext = {
+    ...tenant,
+    policies: [...tenant.policies, ...planRulesAsPolicies(tenant.policyPlans)],
+  };
   const results: CISControlResult[] = CIS_CONTROLS.map((control) => {
     // License-aware: if the control requires a license the tenant doesn't have,
     // mark it not-applicable so it doesn't penalise the score.
@@ -14265,7 +14277,7 @@ export type { ConditionalAccessPolicy };
  * policies surface as near misses.
  */
 
-import type { ConditionalAccessPolicy, TenantContext } from "@/lib/graph-client";
+import type { AdminRoleAssignment, ConditionalAccessPolicy, TenantContext } from "@/lib/graph-client";
 import { hasAgentContext } from "@/lib/policy-scope";
 import { assessPhishingResistantStrength } from "@/lib/phishing-resistant";
 import type { CISCheckResult, NearMissPolicy } from "@/data/cis-benchmarks";
@@ -14536,20 +14548,22 @@ function nearMisses(
     .map((p) => {
       const unmet = criteria.filter((c) => !c.ok(p));
       const state = stateGap(p);
+      const gaps = [
+        ...unmet.map((c) => typeof c.gap === "function" ? c.gap(p) : c.gap),
+        ...extraGaps(p),
+      ];
       const near: NearMissPolicy = {
         policyName: p.displayName,
         state: p.state as NearMissPolicy["state"],
         met: criteria.filter((c) => c.ok(p)).map((c) => c.met),
-        gaps: [
-          ...unmet.map((c) => typeof c.gap === "function" ? c.gap(p) : c.gap),
-          ...extraGaps(p),
-          ...(state ? [state] : []),
-        ],
+        gaps: state ? [...gaps, state] : gaps,
+        ready: !!state && gaps.length === 0,
       };
       return { near, scopeGaps: unmet.filter((c) => c.scope).length };
     })
     .filter(({ near }) => near.gaps.length > 0)
     .sort((a, b) =>
+      Number(b.near.ready) - Number(a.near.ready) ||
       a.scopeGaps - b.scopeGaps ||
       Number(a.near.state !== "enabled") - Number(b.near.state !== "enabled") ||
       a.near.gaps.length - b.near.gaps.length)
@@ -14569,6 +14583,14 @@ function warningFor(passing: Policy[], criteria: Criterion[]): { warning?: strin
   return {};
 }
 
+/** Calls out a policy that would pass if it were On. */
+function readyDetail(near: NearMissPolicy[]): string | undefined {
+  const ready = near.find((n) => n.ready);
+  if (!ready) return undefined;
+  const state = ready.state === "disabled" ? "disabled" : "report-only";
+  return `"${ready.policyName}" is a 100% match but is ${state}. Turn it On to pass this control.`;
+}
+
 export function evaluate(policies: Policy[], evaluation: Evaluation): CISCheckResult {
   const matching = enforced(policies, evaluation.criteria);
   const names = matching.map((p) => p.displayName);
@@ -14583,7 +14605,7 @@ export function evaluate(policies: Policy[], evaluation: Evaluation): CISCheckRe
   const near = nearMisses(policies, evaluation);
   return {
     status: "fail",
-    detail: evaluation.fails,
+    detail: readyDetail(near) ?? evaluation.fails,
     matchingPolicies: [],
     nearMissPolicies: near.length ? near : undefined,
     remediation: evaluation.remediation,
@@ -14591,24 +14613,39 @@ export function evaluate(policies: Policy[], evaluation: Evaluation): CISCheckRe
 }
 
 /** Which assigned admin roles (or their holders) a policy does not reach. */
-function roleCoverage(p: Policy, context: TenantContext) {
-  const users = p.conditions.users;
+/**
+ * Which assigned admin roles (or their holders) a set of policies does not reach.
+ * A holder is covered when any one of the policies applies to them.
+ */
+function roleCoverage(policies: Policy[], context: TenantContext) {
+  const assignments = context.adminRoles?.assignments ?? [];
+  const key = (a: AdminRoleAssignment) => `${a.principalId}/${a.roleDefinitionId}`;
+  const eligible = new Set(assignments.filter((a) => a.eligible).map(key));
+  const tenantWide = (a: AdminRoleAssignment) => a.isBuiltIn && a.directoryScopeId === "/";
+  // Roles held all the time (not through a PIM activation) put the holder in scope on every sign-in.
+  const standing = assignments.filter((a) => tenantWide(a) && !a.eligible && !eligible.has(key(a)));
+
+  const coverage = (p: Policy, a: AdminRoleAssignment): "covered" | "unverified" | "missing" => {
+    const users = p.conditions.users;
+    if (users.excludeRoles.includes(a.roleDefinitionId)) return "missing";
+    if (allUsers(p)) return "covered";
+    // Conditional Access role targeting only covers built-in roles at tenant scope.
+    if (tenantWide(a)) return users.includeRoles.includes(a.roleDefinitionId) ? "covered" : "missing";
+    if (users.includeUsers.includes(a.principalId) || users.includeGroups.includes(a.principalId)) return "covered";
+    const held = standing.filter((s) => s.principalId === a.principalId);
+    if (held.some((s) => users.includeRoles.includes(s.roleDefinitionId)) &&
+      !held.some((s) => users.excludeRoles.includes(s.roleDefinitionId))) return "covered";
+    return a.principalType !== "group" && users.includeGroups.length > 0 ? "unverified" : "missing";
+  };
+
   const missing = new Set<string>();
   let unverifiedMembers = false;
-  for (const a of context.adminRoles?.assignments ?? []) {
+  for (const a of assignments) {
     if (a.roleDefinitionId === DIRECTORY_SYNC_ROLE || a.principalType === "servicePrincipal") continue;
-    if (users.excludeRoles.includes(a.roleDefinitionId)) {
-      missing.add(a.roleName);
-      continue;
-    }
-    if (allUsers(p)) continue;
-    // Conditional Access role targeting only covers built-in roles at tenant scope.
-    if (a.isBuiltIn && a.directoryScopeId === "/") {
-      if (!users.includeRoles.includes(a.roleDefinitionId)) missing.add(a.roleName);
-    } else if (!users.includeUsers.includes(a.principalId) && !users.includeGroups.includes(a.principalId)) {
-      if (a.principalType !== "group" && users.includeGroups.length > 0) unverifiedMembers = true;
-      else missing.add(`${a.roleName} (custom or scoped assignment)`);
-    }
+    const results = policies.map((p) => coverage(p, a));
+    if (results.includes("covered")) continue;
+    if (results.includes("unverified")) unverifiedMembers = true;
+    else missing.add(tenantWide(a) ? a.roleName : `${a.roleName} (custom or scoped assignment)`);
   }
   return { missing: [...missing], unverifiedMembers };
 }
@@ -14623,20 +14660,28 @@ export function evaluateAdminRoles(
   const candidates = enforced(policies, evaluation.criteria).filter(targetsAdmins);
   const roles = context.adminRoles;
   const known = !!roles?.assignments.length;
-  const covering = candidates.filter((p) => !roleCoverage(p, context).missing.length);
-  const complete = covering.find((p) => !roleCoverage(p, context).unverifiedMembers);
+  const complete = (set: Policy[]) => {
+    const { missing, unverifiedMembers } = roleCoverage(set, context);
+    return set.length > 0 && !missing.length && !unverifiedMembers;
+  };
 
-  if (known && roles.eligibleCollected && complete) {
+  if (known && roles.eligibleCollected && complete(candidates)) {
+    // Prefer naming one policy that does it alone over the whole set.
+    const single = candidates.find((p) => complete([p]));
+    const passing = single ? [single] : candidates;
+    const names = passing.map((p) => p.displayName);
     return {
       status: "pass",
-      detail: `"${complete.displayName}" ${evaluation.passes} and reaches every assigned admin role.`,
-      matchingPolicies: [complete.displayName],
-      ...warningFor([complete], evaluation.criteria),
+      detail: single
+        ? `"${names[0]}" ${evaluation.passes} and reaches every assigned admin role.`
+        : `${names.map((n) => `"${n}"`).join(" and ")} each meet the criteria and together reach every assigned admin role.`,
+      matchingPolicies: names,
+      ...warningFor(passing, evaluation.criteria),
     };
   }
 
-  const review = known ? covering : candidates;
-  if (review.length > 0) {
+  const covered = !known || !roleCoverage(candidates, context).missing.length;
+  if (candidates.length > 0 && covered) {
     const reason = !known
       ? "admin role assignments were not collected"
       : !roles.eligibleCollected
@@ -14644,8 +14689,8 @@ export function evaluateAdminRoles(
         : "group membership of custom or scoped role holders cannot be verified";
     return {
       status: "manual",
-      detail: `${review.length} policy(ies) meet the policy criteria, but ${reason}.`,
-      matchingPolicies: review.map((p) => p.displayName),
+      detail: `${candidates.length} policy(ies) meet the policy criteria, but ${reason}.`,
+      matchingPolicies: candidates.map((p) => p.displayName),
       remediation: "Confirm every role with an active or eligible assignment is included in the policy.",
     };
   }
@@ -14654,15 +14699,17 @@ export function evaluateAdminRoles(
     policies,
     evaluation,
     (p) => {
-      const { missing } = roleCoverage(p, context);
+      if (!known || !roles.eligibleCollected) return ["Admin role coverage could not be verified"];
+      // Only list roles that no enforced policy already reaches.
+      const { missing } = roleCoverage([p, ...candidates], context);
       return missing.length ? [`Admin roles not covered: ${missing.join(", ")}`] : [];
     }
   );
   return {
     status: "fail",
-    detail: candidates.length
-      ? `Assigned admin roles are not covered: ${roleCoverage(candidates[0], context).missing.join(", ")}.`
-      : evaluation.fails,
+    detail: readyDetail(near) ?? (candidates.length
+      ? `Assigned admin roles are not covered: ${roleCoverage(candidates, context).missing.join(", ")}.`
+      : evaluation.fails),
     matchingPolicies: [],
     nearMissPolicies: near.length ? near : undefined,
     remediation: evaluation.remediation,
@@ -15571,6 +15618,8 @@ export interface AdminRoleAssignment {
   /** "user", "group" or "servicePrincipal" when known */
   principalType?: string;
   directoryScopeId: string;
+  /** PIM-eligible rather than active */
+  eligible?: boolean;
 }
 
 export interface AdminRoles {
@@ -15592,7 +15641,7 @@ export function buildAdminRoles(
   if (!definitions?.length || !active) return undefined;
   type Raw = Record<string, unknown>;
   const roles = new Map((definitions as Raw[]).map((d) => [String(d.id), d]));
-  const assignments = ([...active, ...(eligible ?? [])] as Raw[]).map((a) => {
+  const assignments = ([...active, ...(eligible ?? [])] as Raw[]).map((a, index) => {
     const role = roles.get(String(a.roleDefinitionId));
     const principal = a.principal as Raw | undefined;
     const type = principal?.["@odata.type"];
@@ -15603,6 +15652,7 @@ export function buildAdminRoles(
       principalId: String(a.principalId),
       principalType: typeof type === "string" ? type.replace("#microsoft.graph.", "") : undefined,
       directoryScopeId: String(a.directoryScopeId ?? "/"),
+      eligible: index >= active.length,
     };
   });
   return { assignments, eligibleCollected: eligible !== undefined };
@@ -19475,6 +19525,75 @@ export function policyUsesPhishingResistant(
 }
 ```
 
+### src/lib/plan-rules.ts
+
+```typescript
+/**
+ * Turns Conditional Access policy plan rules (preview) into policy-shaped
+ * objects, so checks written for policies can evaluate them too.
+ */
+
+import type {
+  ConditionalAccessPolicy,
+  ConditionalAccessPolicyPlanWithRules,
+} from "@/lib/graph-client";
+
+type Raw = Record<string, unknown>;
+
+/** Graph returns unconfigured condition fields as null or []. */
+function configured(value: object | null | undefined): Raw {
+  return Object.fromEntries(
+    Object.entries(value ?? {}).filter(([, v]) => v != null && !(Array.isArray(v) && v.length === 0))
+  );
+}
+
+/** A plan's shared conditions apply to every rule, on top of the rule's own. */
+function merge(shared: object | null | undefined, own: object | null | undefined): Raw {
+  const result = configured(shared);
+  for (const [key, value] of Object.entries(configured(own))) {
+    const base = result[key];
+    result[key] = Array.isArray(base) && Array.isArray(value) ? [...new Set([...base, ...value])] : value;
+  }
+  return result;
+}
+
+export function planRulesAsPolicies(
+  plans: ConditionalAccessPolicyPlanWithRules[] | undefined
+): ConditionalAccessPolicy[] {
+  return (plans ?? []).flatMap((plan) =>
+    plan.rules.map((rule) => {
+      const shared = plan.sharedConditions;
+      const own = rule.conditions;
+      const grant = rule.controls?.grantControls;
+      return {
+        id: `${plan.id}/${rule.id}`,
+        displayName: `${rule.displayName} (rule in ${plan.displayName})`,
+        state: rule.state,
+        conditions: {
+          userRiskLevels: [],
+          signInRiskLevels: [],
+          clientAppTypes: ["all"],
+          ...merge(shared, own),
+          users: {
+            includeUsers: [], excludeUsers: [], includeGroups: [], excludeGroups: [],
+            includeRoles: [], excludeRoles: [],
+            ...merge(shared?.users, own?.users),
+          },
+          applications: {
+            includeApplications: [], excludeApplications: [], includeUserActions: [],
+            ...merge(shared?.applications, own?.applications),
+          },
+        },
+        grantControls: grant
+          ? { ...grant, operator: grant.operator ?? "OR", builtInControls: grant.builtInControls ?? [] }
+          : null,
+        sessionControls: rule.controls?.sessionControls ?? null,
+      } as unknown as ConditionalAccessPolicy;
+    })
+  );
+}
+```
+
 ### src/lib/policy-app-impact.ts
 
 ```typescript
@@ -21576,7 +21695,7 @@ export function buildPlanName(prefix: string, tier: string): string {
  * reusing it directly - that function assumes every field on a full
  * `ConditionalAccessPolicy` is present, which shared conditions and rules
  * aren't guaranteed to be. Kept separate, and read-only (no findings/scoring)
- * since policy plans don't yet feed the analyzer - see the Policy Plans tab.
+ * since only the CIS checks evaluate plan rules (see plan-rules.ts).
  */
 
 import {
@@ -23959,7 +24078,7 @@ export function buildZeroTrustScorecard(
 ```json
 {
   "name": "ca-policy-analyzer",
-  "version": "2.4.2",
+  "version": "2.4.3",
   "private": true,
   "workspaces": [
     "packages/mcp"

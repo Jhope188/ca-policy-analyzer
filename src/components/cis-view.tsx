@@ -192,6 +192,11 @@ function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
                             ? "Report-only"
                             : "Enabled"}
                       </span>
+                      {nm.ready && (
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-400/10 text-emerald-400">
+                          100% match, turn On
+                        </span>
+                      )}
                     </div>
                     {nm.met.map((m, j) => (
                       <div

@@ -6,7 +6,7 @@
  * policies surface as near misses.
  */
 
-import type { ConditionalAccessPolicy, TenantContext } from "@/lib/graph-client";
+import type { AdminRoleAssignment, ConditionalAccessPolicy, TenantContext } from "@/lib/graph-client";
 import { hasAgentContext } from "@/lib/policy-scope";
 import { assessPhishingResistantStrength } from "@/lib/phishing-resistant";
 import type { CISCheckResult, NearMissPolicy } from "@/data/cis-benchmarks";
@@ -277,20 +277,22 @@ function nearMisses(
     .map((p) => {
       const unmet = criteria.filter((c) => !c.ok(p));
       const state = stateGap(p);
+      const gaps = [
+        ...unmet.map((c) => typeof c.gap === "function" ? c.gap(p) : c.gap),
+        ...extraGaps(p),
+      ];
       const near: NearMissPolicy = {
         policyName: p.displayName,
         state: p.state as NearMissPolicy["state"],
         met: criteria.filter((c) => c.ok(p)).map((c) => c.met),
-        gaps: [
-          ...unmet.map((c) => typeof c.gap === "function" ? c.gap(p) : c.gap),
-          ...extraGaps(p),
-          ...(state ? [state] : []),
-        ],
+        gaps: state ? [...gaps, state] : gaps,
+        ready: !!state && gaps.length === 0,
       };
       return { near, scopeGaps: unmet.filter((c) => c.scope).length };
     })
     .filter(({ near }) => near.gaps.length > 0)
     .sort((a, b) =>
+      Number(b.near.ready) - Number(a.near.ready) ||
       a.scopeGaps - b.scopeGaps ||
       Number(a.near.state !== "enabled") - Number(b.near.state !== "enabled") ||
       a.near.gaps.length - b.near.gaps.length)
@@ -310,6 +312,14 @@ function warningFor(passing: Policy[], criteria: Criterion[]): { warning?: strin
   return {};
 }
 
+/** Calls out a policy that would pass if it were On. */
+function readyDetail(near: NearMissPolicy[]): string | undefined {
+  const ready = near.find((n) => n.ready);
+  if (!ready) return undefined;
+  const state = ready.state === "disabled" ? "disabled" : "report-only";
+  return `"${ready.policyName}" is a 100% match but is ${state}. Turn it On to pass this control.`;
+}
+
 export function evaluate(policies: Policy[], evaluation: Evaluation): CISCheckResult {
   const matching = enforced(policies, evaluation.criteria);
   const names = matching.map((p) => p.displayName);
@@ -324,7 +334,7 @@ export function evaluate(policies: Policy[], evaluation: Evaluation): CISCheckRe
   const near = nearMisses(policies, evaluation);
   return {
     status: "fail",
-    detail: evaluation.fails,
+    detail: readyDetail(near) ?? evaluation.fails,
     matchingPolicies: [],
     nearMissPolicies: near.length ? near : undefined,
     remediation: evaluation.remediation,
@@ -332,24 +342,39 @@ export function evaluate(policies: Policy[], evaluation: Evaluation): CISCheckRe
 }
 
 /** Which assigned admin roles (or their holders) a policy does not reach. */
-function roleCoverage(p: Policy, context: TenantContext) {
-  const users = p.conditions.users;
+/**
+ * Which assigned admin roles (or their holders) a set of policies does not reach.
+ * A holder is covered when any one of the policies applies to them.
+ */
+function roleCoverage(policies: Policy[], context: TenantContext) {
+  const assignments = context.adminRoles?.assignments ?? [];
+  const key = (a: AdminRoleAssignment) => `${a.principalId}/${a.roleDefinitionId}`;
+  const eligible = new Set(assignments.filter((a) => a.eligible).map(key));
+  const tenantWide = (a: AdminRoleAssignment) => a.isBuiltIn && a.directoryScopeId === "/";
+  // Roles held all the time (not through a PIM activation) put the holder in scope on every sign-in.
+  const standing = assignments.filter((a) => tenantWide(a) && !a.eligible && !eligible.has(key(a)));
+
+  const coverage = (p: Policy, a: AdminRoleAssignment): "covered" | "unverified" | "missing" => {
+    const users = p.conditions.users;
+    if (users.excludeRoles.includes(a.roleDefinitionId)) return "missing";
+    if (allUsers(p)) return "covered";
+    // Conditional Access role targeting only covers built-in roles at tenant scope.
+    if (tenantWide(a)) return users.includeRoles.includes(a.roleDefinitionId) ? "covered" : "missing";
+    if (users.includeUsers.includes(a.principalId) || users.includeGroups.includes(a.principalId)) return "covered";
+    const held = standing.filter((s) => s.principalId === a.principalId);
+    if (held.some((s) => users.includeRoles.includes(s.roleDefinitionId)) &&
+      !held.some((s) => users.excludeRoles.includes(s.roleDefinitionId))) return "covered";
+    return a.principalType !== "group" && users.includeGroups.length > 0 ? "unverified" : "missing";
+  };
+
   const missing = new Set<string>();
   let unverifiedMembers = false;
-  for (const a of context.adminRoles?.assignments ?? []) {
+  for (const a of assignments) {
     if (a.roleDefinitionId === DIRECTORY_SYNC_ROLE || a.principalType === "servicePrincipal") continue;
-    if (users.excludeRoles.includes(a.roleDefinitionId)) {
-      missing.add(a.roleName);
-      continue;
-    }
-    if (allUsers(p)) continue;
-    // Conditional Access role targeting only covers built-in roles at tenant scope.
-    if (a.isBuiltIn && a.directoryScopeId === "/") {
-      if (!users.includeRoles.includes(a.roleDefinitionId)) missing.add(a.roleName);
-    } else if (!users.includeUsers.includes(a.principalId) && !users.includeGroups.includes(a.principalId)) {
-      if (a.principalType !== "group" && users.includeGroups.length > 0) unverifiedMembers = true;
-      else missing.add(`${a.roleName} (custom or scoped assignment)`);
-    }
+    const results = policies.map((p) => coverage(p, a));
+    if (results.includes("covered")) continue;
+    if (results.includes("unverified")) unverifiedMembers = true;
+    else missing.add(tenantWide(a) ? a.roleName : `${a.roleName} (custom or scoped assignment)`);
   }
   return { missing: [...missing], unverifiedMembers };
 }
@@ -364,20 +389,28 @@ export function evaluateAdminRoles(
   const candidates = enforced(policies, evaluation.criteria).filter(targetsAdmins);
   const roles = context.adminRoles;
   const known = !!roles?.assignments.length;
-  const covering = candidates.filter((p) => !roleCoverage(p, context).missing.length);
-  const complete = covering.find((p) => !roleCoverage(p, context).unverifiedMembers);
+  const complete = (set: Policy[]) => {
+    const { missing, unverifiedMembers } = roleCoverage(set, context);
+    return set.length > 0 && !missing.length && !unverifiedMembers;
+  };
 
-  if (known && roles.eligibleCollected && complete) {
+  if (known && roles.eligibleCollected && complete(candidates)) {
+    // Prefer naming one policy that does it alone over the whole set.
+    const single = candidates.find((p) => complete([p]));
+    const passing = single ? [single] : candidates;
+    const names = passing.map((p) => p.displayName);
     return {
       status: "pass",
-      detail: `"${complete.displayName}" ${evaluation.passes} and reaches every assigned admin role.`,
-      matchingPolicies: [complete.displayName],
-      ...warningFor([complete], evaluation.criteria),
+      detail: single
+        ? `"${names[0]}" ${evaluation.passes} and reaches every assigned admin role.`
+        : `${names.map((n) => `"${n}"`).join(" and ")} each meet the criteria and together reach every assigned admin role.`,
+      matchingPolicies: names,
+      ...warningFor(passing, evaluation.criteria),
     };
   }
 
-  const review = known ? covering : candidates;
-  if (review.length > 0) {
+  const covered = !known || !roleCoverage(candidates, context).missing.length;
+  if (candidates.length > 0 && covered) {
     const reason = !known
       ? "admin role assignments were not collected"
       : !roles.eligibleCollected
@@ -385,8 +418,8 @@ export function evaluateAdminRoles(
         : "group membership of custom or scoped role holders cannot be verified";
     return {
       status: "manual",
-      detail: `${review.length} policy(ies) meet the policy criteria, but ${reason}.`,
-      matchingPolicies: review.map((p) => p.displayName),
+      detail: `${candidates.length} policy(ies) meet the policy criteria, but ${reason}.`,
+      matchingPolicies: candidates.map((p) => p.displayName),
       remediation: "Confirm every role with an active or eligible assignment is included in the policy.",
     };
   }
@@ -395,15 +428,17 @@ export function evaluateAdminRoles(
     policies,
     evaluation,
     (p) => {
-      const { missing } = roleCoverage(p, context);
+      if (!known || !roles.eligibleCollected) return ["Admin role coverage could not be verified"];
+      // Only list roles that no enforced policy already reaches.
+      const { missing } = roleCoverage([p, ...candidates], context);
       return missing.length ? [`Admin roles not covered: ${missing.join(", ")}`] : [];
     }
   );
   return {
     status: "fail",
-    detail: candidates.length
-      ? `Assigned admin roles are not covered: ${roleCoverage(candidates[0], context).missing.join(", ")}.`
-      : evaluation.fails,
+    detail: readyDetail(near) ?? (candidates.length
+      ? `Assigned admin roles are not covered: ${roleCoverage(candidates, context).missing.join(", ")}.`
+      : evaluation.fails),
     matchingPolicies: [],
     nearMissPolicies: near.length ? near : undefined,
     remediation: evaluation.remediation,

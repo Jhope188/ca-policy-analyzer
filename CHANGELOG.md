@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `npm run report:offline -- <export.json>` generates a self-contained, network-free interactive HTML report from an offline export. It uses the browser's analysis pipeline and posture score, defaults to the secure output directory, rejects Git working trees, and requires `--force` to replace a report.
 
 ### Changed
+- **Engine 2.4.3 / MCP 1.4.3:** CIS checks evaluate Conditional Access policy plan rules as well as policies. An enforced rule can pass a control, and a report-only or disabled policy or rule that meets every other requirement is marked **100% match**. Policies that each meet an admin control's criteria now cover its roles together, and custom or scoped role assignments are no longer flagged when the holder is already in scope through an always-active role.
 - **Engine 2.4.0 / MCP 1.4.0:** align the CIS checks with CIS Microsoft 365 Foundations Benchmark **v8.0.0** (19 controls). Adds 5.2.2.2 (phishing-resistant MFA for all users) and 5.2.2.18 (guest reauthentication); removes the separate admin MFA control; 5.2.2.5 is now Level 1.
 - **CIS scores can drop.** Only policies that are On can pass, so report-only policies now fail. Controls also require the v8 grant, session, resource and exclusion settings.
 - Admin role controls check every role with an active or PIM-eligible assignment, and report **Manual** when that cannot be verified.

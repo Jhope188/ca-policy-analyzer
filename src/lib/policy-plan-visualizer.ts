@@ -11,7 +11,7 @@
  * reusing it directly - that function assumes every field on a full
  * `ConditionalAccessPolicy` is present, which shared conditions and rules
  * aren't guaranteed to be. Kept separate, and read-only (no findings/scoring)
- * since policy plans don't yet feed the analyzer - see the Policy Plans tab.
+ * since only the CIS checks evaluate plan rules (see plan-rules.ts).
  */
 
 import {
