@@ -44,7 +44,7 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [scripts/export-analyzer-engine.ts](../scripts/export-analyzer-engine.ts) | 13483 | `4e5da2b4065ce12e16ed2e6747b260dbdea45ca7a8f475968576c03f8ef207b1` |
 | [src/data/app-descriptions.ts](../src/data/app-descriptions.ts) | 19204 | `9b2e8fe15d07aa4998d860f290e99692df6c3904f2e71b06a003bb8bf242a622` |
 | [src/data/ca-bypass-database.ts](../src/data/ca-bypass-database.ts) | 20419 | `b465a0d907a2edad5635915820dab96d669554246f56616662821ba14b75e5e0` |
-| [src/data/cis-benchmarks.ts](../src/data/cis-benchmarks.ts) | 77741 | `65f71351cb26e7408b220c8ecae28b37090079366fb5f9c9e53d2fa0f7108cbd` |
+| [src/data/cis-benchmarks.ts](../src/data/cis-benchmarks.ts) | 78046 | `b83c6869b114a837a266c0d629609e995ed279c75b326eff612d5a4be23a158b` |
 | [src/data/conditional-access-history.json](../src/data/conditional-access-history.json) | 3249 | `d6f1f13e22cdf42d1ad4cf2c05d94ba00bdfabe102a824411d954b39fcaa0d8f` |
 | [src/data/conditional-access-history.ts](../src/data/conditional-access-history.ts) | 2000 | `e3ef99802fb049d2e791a5908818d2c22c0cfc0ac8d58940697dd222902a9776` |
 | [src/data/first-party-apps.ts](../src/data/first-party-apps.ts) | 6919 | `dfdb060790aab0c54359df39b40e3c1a845150e0fb06fcfb1ebf79d4c6e330fb` |
@@ -3062,6 +3062,11 @@ function detectNearMissPolicies(
 
 // ─── CIS Controls ────────────────────────────────────────────────────────────
 
+const NO_CONDITIONS = {
+  tab: "Conditions",
+  instructions: ["Leave everything Not configured, including Client apps (choosing only Browser leaves desktop and mobile apps uncovered)"],
+};
+
 export const CIS_CONTROLS: CISControl[] = [
   // ═══════════════════════════════════════════════════════════════════════
   // Section 5.2.2 - Conditional Access
@@ -3081,6 +3086,7 @@ export const CIS_CONTROLS: CISControl[] = [
         { tab: "Name", instructions: ["Enter policy name: YOURORG - GLOBAL - GRANT - MFAStrength - AllUsers"] },
         { tab: "Users", instructions: ["Include → All users", "Exclude → select break-glass / emergency access accounts"] },
         { tab: "Target resources", instructions: ["Resources → Include → All resources, with no exclusions"] },
+        NO_CONDITIONS,
         { tab: "Grant", instructions: ["Grant access → Require authentication strength → Multifactor authentication (Passwordless or Phishing-resistant also qualify)"] },
         { tab: "Enable policy", instructions: ["Set to Report-only first, then switch to On after validation"] },
       ],
@@ -3124,6 +3130,7 @@ export const CIS_CONTROLS: CISControl[] = [
         { tab: "Name", instructions: ["Enter policy name: YOURORG - GLOBAL - GRANT - PhishingResistantMFA - AllUsers"] },
         { tab: "Users", instructions: ["Include → All users", "Exclude → select break-glass / emergency access accounts"] },
         { tab: "Target resources", instructions: ["Resources → Include → All resources, with no exclusions"] },
+        NO_CONDITIONS,
         { tab: "Grant", instructions: ["Grant access → Require authentication strength → Phishing-resistant MFA"] },
         { tab: "Enable policy", instructions: ["Confirm every user has a phishing-resistant method registered", "Set to Report-only first, then switch to On after validation"] },
       ],
@@ -3224,6 +3231,7 @@ export const CIS_CONTROLS: CISControl[] = [
         { tab: "Name", instructions: ["Enter policy name: YOURORG - GLOBAL - GRANT - PhishingResistantMFA - AllAdmins"] },
         { tab: "Users", instructions: ["Include → Directory roles → every role with an active or eligible assignment (see Roles & admins)", "Include → users who hold custom or administrative-unit-scoped roles", "Exclude → select break-glass / emergency access accounts"] },
         { tab: "Target resources", instructions: ["Resources → Include → All resources"] },
+        NO_CONDITIONS,
         { tab: "Grant", instructions: ["Grant access → Require authentication strength → Phishing-resistant MFA"] },
         { tab: "Enable policy", instructions: ["Set to Report-only first, then switch to On after validation"] },
       ],
@@ -3602,6 +3610,7 @@ export const CIS_CONTROLS: CISControl[] = [
         { tab: "Name", instructions: ["Enter policy name: YOURORG - APP - SESSION - AdminPortal-SIF(4Hours)"] },
         { tab: "Users", instructions: ["Include → Directory roles → every role with an active or eligible assignment", "Include → users who hold custom or scoped roles", "Exclude → select break-glass / emergency access accounts"] },
         { tab: "Target resources", instructions: ["Resources → Include → All resources, with no exclusions"] },
+        NO_CONDITIONS,
         { tab: "Session", instructions: ["Sign-in frequency → 4 hours or less", "Persistent browser session → Never persistent"] },
         { tab: "Enable policy", instructions: ["Set to Report-only first, confirm admin workflows are not disrupted, then switch to On"] },
       ],
@@ -3932,6 +3941,7 @@ export const CIS_CONTROLS: CISControl[] = [
         { tab: "Name", instructions: ["Enter policy name: YOURORG - GLOBAL - SESSION - Guests - PeriodicReauth(1Day)"] },
         { tab: "Users", instructions: ["Include → Guest or external users → B2B collaboration guest, Local guest and Other external users, from All organizations", "Exclude → select break-glass / emergency access accounts"] },
         { tab: "Target resources", instructions: ["Resources → Include → All resources"] },
+        NO_CONDITIONS,
         { tab: "Session", instructions: ["Sign-in frequency → Periodic reauthentication → 1 day (24 hours) or less"] },
         { tab: "Enable policy", instructions: ["Set to Report-only first, then switch to On after validation"] },
       ],

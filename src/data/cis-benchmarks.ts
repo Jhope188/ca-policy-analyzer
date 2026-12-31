@@ -255,6 +255,11 @@ function detectNearMissPolicies(
 
 // ─── CIS Controls ────────────────────────────────────────────────────────────
 
+const NO_CONDITIONS = {
+  tab: "Conditions",
+  instructions: ["Leave everything Not configured, including Client apps (choosing only Browser leaves desktop and mobile apps uncovered)"],
+};
+
 export const CIS_CONTROLS: CISControl[] = [
   // ═══════════════════════════════════════════════════════════════════════
   // Section 5.2.2 - Conditional Access
@@ -274,6 +279,7 @@ export const CIS_CONTROLS: CISControl[] = [
         { tab: "Name", instructions: ["Enter policy name: YOURORG - GLOBAL - GRANT - MFAStrength - AllUsers"] },
         { tab: "Users", instructions: ["Include → All users", "Exclude → select break-glass / emergency access accounts"] },
         { tab: "Target resources", instructions: ["Resources → Include → All resources, with no exclusions"] },
+        NO_CONDITIONS,
         { tab: "Grant", instructions: ["Grant access → Require authentication strength → Multifactor authentication (Passwordless or Phishing-resistant also qualify)"] },
         { tab: "Enable policy", instructions: ["Set to Report-only first, then switch to On after validation"] },
       ],
@@ -317,6 +323,7 @@ export const CIS_CONTROLS: CISControl[] = [
         { tab: "Name", instructions: ["Enter policy name: YOURORG - GLOBAL - GRANT - PhishingResistantMFA - AllUsers"] },
         { tab: "Users", instructions: ["Include → All users", "Exclude → select break-glass / emergency access accounts"] },
         { tab: "Target resources", instructions: ["Resources → Include → All resources, with no exclusions"] },
+        NO_CONDITIONS,
         { tab: "Grant", instructions: ["Grant access → Require authentication strength → Phishing-resistant MFA"] },
         { tab: "Enable policy", instructions: ["Confirm every user has a phishing-resistant method registered", "Set to Report-only first, then switch to On after validation"] },
       ],
@@ -417,6 +424,7 @@ export const CIS_CONTROLS: CISControl[] = [
         { tab: "Name", instructions: ["Enter policy name: YOURORG - GLOBAL - GRANT - PhishingResistantMFA - AllAdmins"] },
         { tab: "Users", instructions: ["Include → Directory roles → every role with an active or eligible assignment (see Roles & admins)", "Include → users who hold custom or administrative-unit-scoped roles", "Exclude → select break-glass / emergency access accounts"] },
         { tab: "Target resources", instructions: ["Resources → Include → All resources"] },
+        NO_CONDITIONS,
         { tab: "Grant", instructions: ["Grant access → Require authentication strength → Phishing-resistant MFA"] },
         { tab: "Enable policy", instructions: ["Set to Report-only first, then switch to On after validation"] },
       ],
@@ -795,6 +803,7 @@ export const CIS_CONTROLS: CISControl[] = [
         { tab: "Name", instructions: ["Enter policy name: YOURORG - APP - SESSION - AdminPortal-SIF(4Hours)"] },
         { tab: "Users", instructions: ["Include → Directory roles → every role with an active or eligible assignment", "Include → users who hold custom or scoped roles", "Exclude → select break-glass / emergency access accounts"] },
         { tab: "Target resources", instructions: ["Resources → Include → All resources, with no exclusions"] },
+        NO_CONDITIONS,
         { tab: "Session", instructions: ["Sign-in frequency → 4 hours or less", "Persistent browser session → Never persistent"] },
         { tab: "Enable policy", instructions: ["Set to Report-only first, confirm admin workflows are not disrupted, then switch to On"] },
       ],
@@ -1125,6 +1134,7 @@ export const CIS_CONTROLS: CISControl[] = [
         { tab: "Name", instructions: ["Enter policy name: YOURORG - GLOBAL - SESSION - Guests - PeriodicReauth(1Day)"] },
         { tab: "Users", instructions: ["Include → Guest or external users → B2B collaboration guest, Local guest and Other external users, from All organizations", "Exclude → select break-glass / emergency access accounts"] },
         { tab: "Target resources", instructions: ["Resources → Include → All resources"] },
+        NO_CONDITIONS,
         { tab: "Session", instructions: ["Sign-in frequency → Periodic reauthentication → 1 day (24 hours) or less"] },
         { tab: "Enable policy", instructions: ["Set to Report-only first, then switch to On after validation"] },
       ],
