@@ -8,7 +8,7 @@
  * reuse `PlanCard` without a circular import between the two view files.
  */
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ConditionalAccessConditionSet,
   ConditionalAccessPolicyPlanWithRules,
@@ -142,26 +142,37 @@ function ConflictNotice({ conflict }: { conflict: PlanRulePolicyConflict }) {
   );
 }
 
+function useScrollIntoView(active: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (active) ref.current?.scrollIntoView({ block: "start" });
+  }, [active]);
+  return ref;
+}
+
 function RuleCard({
   rule,
   context,
   conflict,
   resolverMaps,
   sharedConditions,
+  focused = false,
 }: {
+  focused?: boolean;
   rule: ConditionalAccessPolicyRule;
   context: PlanVisualizerContext;
   conflict?: PlanRulePolicyConflict;
   resolverMaps?: GuidResolverMaps;
   sharedConditions?: ConditionalAccessConditionSet;
 }) {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(focused);
+  const ref = useScrollIntoView(focused);
   const conditionSummary = plainAll(summarizeConditionSet(rule.conditions, context));
   const controlsSummary = plainAll(summarizeControls(rule.controls));
   const authFlows = describeAuthenticationFlows(rule.conditions?.authenticationFlows ?? sharedConditions?.authenticationFlows);
 
   return (
-    <div className="rounded-lg border border-gray-800 bg-gray-950/40">
+    <div ref={ref} className={cn("scroll-mt-16 rounded-lg border bg-gray-950/40", focused ? "border-blue-400" : "border-gray-800")}>
       <button
         type="button"
         aria-expanded={expanded}
@@ -278,7 +289,10 @@ export function PlanCard({
   conflictsByRuleId,
   findings = [],
   embedded = false,
+  focusId,
 }: {
+  /** A plan ID or "planId/ruleId" to scroll to and open. */
+  focusId?: string;
   plan: ConditionalAccessPolicyPlanWithRules;
   context: PlanVisualizerContext;
   resolverMaps?: GuidResolverMaps;
@@ -294,11 +308,12 @@ export function PlanCard({
   const urgentCount = planFindings.filter((f) => f.severity === "critical" || f.severity === "high").length;
   const [expandedState, setExpanded] = useState(true);
   const expanded = embedded || expandedState;
+  const ref = useScrollIntoView(focusId === plan.id);
   const sharedSummary = plainAll(summarizeConditionSet(plan.sharedConditions, context));
   const planConflictCount = plan.rules.filter((r) => conflictsByRuleId.has(r.id)).length;
 
   return (
-    <div className={embedded ? "" : "rounded-xl border border-gray-800 bg-gray-900"}>
+    <div ref={ref} className={embedded ? "" : "scroll-mt-16 rounded-xl border border-gray-800 bg-gray-900"}>
       {embedded ? (
         <p className="flex flex-wrap items-center gap-2 pb-2 text-xs text-gray-500">
           {plan.rules.length} rule{plan.rules.length !== 1 ? "s" : ""}
@@ -374,7 +389,7 @@ export function PlanCard({
                 <p className="text-sm text-gray-500">This plan has no rules yet.</p>
               ) : (
                 plan.rules.map((rule) => (
-                  <RuleCard key={rule.id} rule={rule} context={context} conflict={conflictsByRuleId.get(rule.id)} resolverMaps={resolverMaps} sharedConditions={plan.sharedConditions} />
+                  <RuleCard key={rule.id} focused={focusId === `${plan.id}/${rule.id}`} rule={rule} context={context} conflict={conflictsByRuleId.get(rule.id)} resolverMaps={resolverMaps} sharedConditions={plan.sharedConditions} />
                 ))
               )}
             </div>

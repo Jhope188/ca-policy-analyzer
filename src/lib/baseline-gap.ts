@@ -22,6 +22,7 @@
 import { ConditionalAccessPolicy, TenantContext } from "./graph-client";
 import { TemplateAnalysisResult, TemplateMatch } from "./template-matcher";
 import { Persona, PERSONA_ORDER, PERSONA_META, detectPersona } from "./personas";
+import { splitPlanRuleName, withPlanRules } from "./plan-rules";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -140,6 +141,7 @@ export function analyzeBaselineGaps(
   baselineCategory?: string | null
 ): BaselineGapResult {
   const entries: BaselineGapEntry[] = [];
+  const { policies } = withPlanRules(context);
 
   // 1) Baseline → tenant: missing & drift
   // Track which tenant policies are accounted for by at least one template
@@ -199,12 +201,12 @@ export function analyzeBaselineGaps(
   }
 
   // 2) Tenant → baseline: tenant-only
-  for (const policy of context.policies) {
+  for (const policy of policies) {
     if (accountedFor.has(policy.id)) continue;
     // Skip disabled policies - drift on something already off isn't actionable
     if (policy.state === "disabled") continue;
 
-    const persona = detectPersona(policy.displayName);
+    const persona = detectPersona(splitPlanRuleName(policy.displayName)?.rule ?? policy.displayName);
     entries.push({
       kind: "tenant-only",
       id: `tenant:${policy.id}`,
@@ -279,7 +281,7 @@ export function analyzeBaselineGaps(
 
   return {
     baselineTemplateCount: baselineMatches.length,
-    tenantPolicyCount: context.policies.length,
+    tenantPolicyCount: policies.length,
     entries,
     buckets,
     missing,

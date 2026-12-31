@@ -150,11 +150,20 @@ export function ResultsTabs({
     setNavKey((k) => k + 1);
     window.scrollTo({ top: 0 });
   };
+  const planIds = new Set(
+    (context?.policyPlans ?? []).flatMap((plan) =>
+      [plan.id, ...plan.rules.map((rule) => `${plan.id}/${rule.id}`)].map((id) => id.toLowerCase())
+    )
+  );
+  // Plans and plan rules ("planId/ruleId") open in Policy plans; everything else in Policies.
   const openPolicy = (policyId: string) => {
-    openTab("policies");
+    openTab(planIds.has(policyId.toLowerCase()) ? "policyPlans" : "policies");
     setSelectedPolicyId(policyId);
   };
-  const policyIds = new Set(result.policyResults.map(({ policy }) => policy.id.toLowerCase()));
+  const policyIds = new Set([
+    ...result.policyResults.map(({ policy }) => policy.id.toLowerCase()),
+    ...planIds,
+  ]);
   const onDashNavigate = (link: DashLink) => {
     // Dashboard template counts are for the scored built-in set, so open that set.
     if (link.tab === "templates") onBaselineCategoryChange(null);
@@ -238,6 +247,8 @@ export function ResultsTabs({
         )}
         {activeTab === "policyPlans" && context && (
           <PolicyPlansView
+            key={navKey}
+            focusId={selectedPolicyId}
             plans={context.policyPlans}
             policies={context.policies}
             findings={result.findings}

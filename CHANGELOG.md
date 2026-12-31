@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Plan rules in Findings and Exclusions are links.** Each opens Policy plans at that rule, the same way policy names open Policies.
 - **Policies can pass a CIS control together.** Entra applies every matching policy, so separate High and Medium sign-in risk policies (5.2.2.7, 5.2.2.8), one legacy-auth block per client type, or sign-in frequency and browser persistence in two policies (5.2.2.4) now pass when each meets the rest of the control. When only part is covered, the card names the policy that would complete it and what it still needs.
 - A custom policy plan that doesn't exclude break-glass in its shared conditions is called out as info.
 - **Microsoft-managed plan rules don't affect the score.** Their findings are reported as info. A missing break-glass exclusion on a rule that is On still counts, because rule exclusions can be edited.
@@ -15,11 +16,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CIS cards label each matching or near-miss entry as a **Policy** or **Plan rule** with where to find it, show the new policy and policy plan rule designs side by side, and report how many policies and plan rules were checked.
 
 ### Fixed
+- **Persona coverage, templates, baseline gap and the Zero Trust scorecard now read policy plan rules.** A control enforced by a plan rule is no longer reported as a persona or template gap.
+- **Workload Identity controls aren't scored without Workload ID Premium.** They show as N/A and no longer raise findings.
 - **CIS controls can pass with practical resource exclusions.** CIS v8 allows none, so the card still warns and lists each excluded resource with its purpose. Recognized low or medium risk exclusions pass; unknown or high risk exclusions, and application filters, report **Manual** (half credit) for review.
 - **A break-glass group under Include is now a critical finding.** This covers a policy plan's shared conditions, plan rules and standalone policies. A shared include that every rule currently overrides with an exclusion is reported as high. Policies that deliberately require MFA or an authentication strength from only the emergency accounts are reported as a confirmable protection policy instead.
 
 ### Changed
-- **Engine 2.5.0 / MCP 1.5.0:** policy plan rules get the same per-policy and tenant-wide checks as policies, so plan findings appear in Findings, affect the posture score and are listed on each plan. Policy counts still count standalone policies only.
+- **Engine 2.5.1 / MCP 1.5.1:** policy plan rules get the same per-policy and tenant-wide checks as policies, so plan findings appear in Findings, affect the posture score and are listed on each plan. Policy counts still count standalone policies only.
 - Recommended plan names follow `[Prefix] - Plan - [Technology] - [Theme]`, where the prefix is your own and optional, and draft rules are named `[Technology] - [ACTION] - [Control] - [Scope]`.
 - Policies that require a managed device or protected app are grouped into an Intune plan, and insider risk policies into a Purview plan.
 

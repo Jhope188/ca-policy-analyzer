@@ -854,20 +854,20 @@ function FindingGroupCard({
               <span className="text-xs font-medium text-gray-500">
                 {group.isCoverage ? "Covered" : "Affected"} policies ({policyCount})
               </span>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="grid gap-1.5 sm:grid-cols-2">
                 {group.policies.map((policy) =>
                   onOpenPolicy && policyIds?.has(policy.id.toLowerCase()) ? (
                     <button
                       type="button"
                       key={policy.id}
                       onClick={() => onOpenPolicy(policy.id)}
-                      aria-label={`Open ${policy.name} in Policies`}
-                      className="rounded bg-gray-800 px-2 py-1 text-left text-xs text-blue-400 underline underline-offset-2 hover:text-blue-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400"
+                      aria-label={`Open ${policy.name} in ${policy.id.includes("/") ? "Policy plans" : "Policies"}`}
+                      className="flex items-center rounded bg-gray-800 px-2 py-1 text-left text-xs text-blue-400 underline underline-offset-2 hover:text-blue-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400"
                     >
                       {policy.name}
                     </button>
                   ) : (
-                    <span key={policy.id || policy.name} className="rounded bg-gray-800 px-2 py-1 text-xs text-gray-400">
+                    <span key={policy.id || policy.name} className="flex items-center rounded bg-gray-800 px-2 py-1 text-xs text-gray-400">
                       {policy.name}
                     </span>
                   )

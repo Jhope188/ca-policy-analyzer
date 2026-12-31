@@ -40,7 +40,7 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [docs/conditional-access-terms-of-use.md](../docs/conditional-access-terms-of-use.md) | 9482 | `f93088ef3b51c8a7d0cc9b14bc26f68b4afbce2172e3b08c731014e10b8e1acb` |
 | [docs/conditional-access-timeline-source.md](../docs/conditional-access-timeline-source.md) | 10136 | `09a8ebc6cc19185fbc63b1c6d4e65f67a5ebb79fe9c7c8601d3d800b096e6e70` |
 | [docs/conditional-access-timeline.md](../docs/conditional-access-timeline.md) | 2705 | `3bfa319e28724b32981ef9e853bd998cc07aaaa48a119055f1e4d68e07e99517` |
-| [package.json](../package.json) | 1917 | `7f1adfc112cdaa2331c60d9d65485e40b133856c3358f26120fcf916c3fe5b86` |
+| [package.json](../package.json) | 1917 | `cd994b8b8bf91cfc7c82cd48d5e3148402a2a704ebb8cc73b33fc54ca14da233` |
 | [scripts/export-analyzer-engine.ts](../scripts/export-analyzer-engine.ts) | 13483 | `4e5da2b4065ce12e16ed2e6747b260dbdea45ca7a8f475968576c03f8ef207b1` |
 | [src/data/app-descriptions.ts](../src/data/app-descriptions.ts) | 19204 | `9b2e8fe15d07aa4998d860f290e99692df6c3904f2e71b06a003bb8bf242a622` |
 | [src/data/ca-bypass-database.ts](../src/data/ca-bypass-database.ts) | 20419 | `b465a0d907a2edad5635915820dab96d669554246f56616662821ba14b75e5e0` |
@@ -54,7 +54,7 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [src/data/policy-templates.ts](../src/data/policy-templates.ts) | 106980 | `fd34964c9be53f4b2d7226355cc11fe7db4874091cadeb7cb17e237c9f8d00f2` |
 | [src/lib/analysis-export.ts](../src/lib/analysis-export.ts) | 1310 | `2a64cadefb70428d0885db905c2354435e0c4923f85b7914551020cbd0239d81` |
 | [src/lib/analyzer.ts](../src/lib/analyzer.ts) | 218200 | `25252756cb900c5567f360ad3e39c838e4e4e14fb27f97d0dbffc7815931b722` |
-| [src/lib/baseline-gap.ts](../src/lib/baseline-gap.ts) | 11144 | `04a0487c106eaedd3595ac9826ad7a3028184ce7b4919b9c4be7d64dfd0252f7` |
+| [src/lib/baseline-gap.ts](../src/lib/baseline-gap.ts) | 11287 | `0b86a870ee229f0557456fc61ab84d75cd5f25956ac7e45a0baa553235706c23` |
 | [src/lib/cis-criteria.ts](../src/lib/cis-criteria.ts) | 31481 | `719756edb43642cc79cf1880a382b6da14a4207cd54ef8f188567462af1f5c2b` |
 | [src/lib/condition-labels.ts](../src/lib/condition-labels.ts) | 2865 | `00fc69f66b8077c31d76199eb1cb4c5415c14b9951ef51df7b0a1f938a625f9e` |
 | [src/lib/deployment-plan.ts](../src/lib/deployment-plan.ts) | 18147 | `fa9338ff0bd199c5dcb14e78d5f7ca285768d893d88d8a29e18ba38551d1ab48` |
@@ -62,10 +62,10 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [src/lib/location-analyzer.ts](../src/lib/location-analyzer.ts) | 19442 | `0a1786b32e4b69b1a523db999ec686cefd83948dcafcdf318c3dbb49733b64bc` |
 | [src/lib/msal-config.ts](../src/lib/msal-config.ts) | 3888 | `4bdb238f461a34c6e06a120443cee8a244d78b908c17d84f81d63f3374f0b4af` |
 | [src/lib/offline-import.ts](../src/lib/offline-import.ts) | 29126 | `be20be6016d2404013b2a04128e3238cd816838d0d51c1df12046cc87abcd097` |
-| [src/lib/persona-coverage.ts](../src/lib/persona-coverage.ts) | 16802 | `1fd524264041c3a72aa6caa1de3988db18bbca90cb819adce35185da5dae5424` |
+| [src/lib/persona-coverage.ts](../src/lib/persona-coverage.ts) | 17439 | `3b34ee00edbc919781f13f216cd69c0f3d977f1bf39ee568253e4c727322019e` |
 | [src/lib/personas.ts](../src/lib/personas.ts) | 14100 | `2a4731bc55cfc72b73d2af74ee64b0421eca7271b4babc38880213d9d76a2a09` |
 | [src/lib/phishing-resistant.ts](../src/lib/phishing-resistant.ts) | 2355 | `c9f6dc2ed28f99106813f39b58c0d98edd0f911a4a88b167f33d67eea78450a9` |
-| [src/lib/plan-rules.ts](../src/lib/plan-rules.ts) | 3779 | `bd575e4da11f0ac3978e72e4cc56b46cc7c231cf2640227e072c7bc8f91ede73` |
+| [src/lib/plan-rules.ts](../src/lib/plan-rules.ts) | 4095 | `047848c127029abf3786f8dc42c444a0df23a01494383008605d19e3f41078ce` |
 | [src/lib/policy-app-impact.ts](../src/lib/policy-app-impact.ts) | 13061 | `285909b2084642e683a09d26b517b57039508ce0b0198b240d2d2f3ca84c32e3` |
 | [src/lib/policy-plan-conflict-detector.ts](../src/lib/policy-plan-conflict-detector.ts) | 20122 | `0747caa7f6e722aced1202ae7a50eeb73042973c2f43c6653ad6f87004f71fba` |
 | [src/lib/policy-plan-migration-recommender.ts](../src/lib/policy-plan-migration-recommender.ts) | 57834 | `7d7c357deb9de689cdcc277147dc6e594df3335e72127dc5637d1e57e5593f79` |
@@ -76,9 +76,9 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [src/lib/role-names.ts](../src/lib/role-names.ts) | 5813 | `3eb5ce4ecc460e8d192d1a7eb771cbe22008a2b1af5598316361c20103248ab1` |
 | [src/lib/run-steps.ts](../src/lib/run-steps.ts) | 1913 | `84d7d52fc67e29b3aa1fa180f276c8b63c379a7ddb3d66b1f463bebff08b5b5a` |
 | [src/lib/signin-app-gap.ts](../src/lib/signin-app-gap.ts) | 28473 | `622d71dd3dff0a0ccce8b864f7e9e0bf6dab9636381718fa99a5c20704704abd` |
-| [src/lib/template-matcher.ts](../src/lib/template-matcher.ts) | 25969 | `dbd1b370024d7b5e2252d13d39b95bda1c3d2cc6fb42349747af87421aa9ed0a` |
+| [src/lib/template-matcher.ts](../src/lib/template-matcher.ts) | 26034 | `935f4cfc441c79d5a667b5568b17032d94a39ffbec4fde1c8ef3156c6de7ce10` |
 | [src/lib/user-actions.ts](../src/lib/user-actions.ts) | 609 | `b86ab535eaeb7ba59fbb9fb0faf7f6f99ee8c8d1ca5d75b8306bcabca7c285dd` |
-| [src/lib/zero-trust-scorecard.ts](../src/lib/zero-trust-scorecard.ts) | 19368 | `d5dbd2467ef2d94dfb49554161840930af9669578cbbcb0f9a02c60e8700ec0b` |
+| [src/lib/zero-trust-scorecard.ts](../src/lib/zero-trust-scorecard.ts) | 19454 | `2f7710ba13b162c9788ae0573aa3990f5fd6ef3455d0dae0df79862b3c631ea9` |
 | [tsconfig.json](../tsconfig.json) | 670 | `5c51df4c59f4510d8c7dadf07a5c32132228826a3b331da5e286207b4df7ef9c` |
 
 ## External module imports
@@ -114,7 +114,7 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [src/lib/persona-coverage.ts](../src/lib/persona-coverage.ts) | `ControlStatus`, `ControlCoverage`, `PersonaCoverageRow`, `PersonaCoverageResult`, `analyzePersonaCoverage` |
 | [src/lib/personas.ts](../src/lib/personas.ts) | `Persona`, `PersonaMeta`, `PersonaControl`, `PERSONA_ORDER`, `PERSONA_META`, `detectPersona`, `KnownBaseline`, `KNOWN_BASELINES`, `REFERENCE_SOURCES` |
 | [src/lib/phishing-resistant.ts](../src/lib/phishing-resistant.ts) | `BUILTIN_PHISHING_RESISTANT_ID`, `PHISHING_RESISTANT_METHOD_TOKENS`, `PHISHING_RESISTANT_NAME_REGEX`, `assessPhishingResistantStrength`, `policyUsesPhishingResistant` |
-| [src/lib/plan-rules.ts](../src/lib/plan-rules.ts) | `splitPlanRuleName`, `EMERGENCY_ACCESS_NAME`, `includedEmergencyAccess`, `planRulesAsPolicies` |
+| [src/lib/plan-rules.ts](../src/lib/plan-rules.ts) | `splitPlanRuleName`, `EMERGENCY_ACCESS_NAME`, `includedEmergencyAccess`, `withPlanRules`, `planRulesAsPolicies` |
 | [src/lib/policy-app-impact.ts](../src/lib/policy-app-impact.ts) | `ImpactVerdict`, `ObservedAppSignIn`, `PolicyAppImpact`, `mapClientAppUsedToType`, `evaluatePolicyImpact`, `evaluateAppImpact`, `wouldBlock`, `couldBlock` |
 | [src/lib/policy-plan-conflict-detector.ts](../src/lib/policy-plan-conflict-detector.ts) | `PlanRulePolicyMatchType`, `PlanRulePolicyConflict`, `detectPlanRulePolicyConflicts` |
 | [src/lib/policy-plan-migration-recommender.ts](../src/lib/policy-plan-migration-recommender.ts) | `GroupingMode`, `MigrationStrategy`, `MigrationArchetypeId`, `MigrationArchetype`, `MIGRATION_ARCHETYPES`, `MigrationCandidatePolicy`, `DuplicatePolicyPair`, `RolloutPhase`, `PlanMigrationRecommendation`, `UngroupedPolicy`, `PolicyPlanMigrationReport`, `recommendPolicyPlanMigrations`, `DraftPlanGraphPayload`, `buildDraftPlanGraphPayload` |
@@ -14250,6 +14250,7 @@ export function calculateCompositeScore(
 import { ConditionalAccessPolicy, TenantContext } from "./graph-client";
 import { TemplateAnalysisResult, TemplateMatch } from "./template-matcher";
 import { Persona, PERSONA_ORDER, PERSONA_META, detectPersona } from "./personas";
+import { splitPlanRuleName, withPlanRules } from "./plan-rules";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -14368,6 +14369,7 @@ export function analyzeBaselineGaps(
   baselineCategory?: string | null
 ): BaselineGapResult {
   const entries: BaselineGapEntry[] = [];
+  const { policies } = withPlanRules(context);
 
   // 1) Baseline → tenant: missing & drift
   // Track which tenant policies are accounted for by at least one template
@@ -14427,12 +14429,12 @@ export function analyzeBaselineGaps(
   }
 
   // 2) Tenant → baseline: tenant-only
-  for (const policy of context.policies) {
+  for (const policy of policies) {
     if (accountedFor.has(policy.id)) continue;
     // Skip disabled policies - drift on something already off isn't actionable
     if (policy.state === "disabled") continue;
 
-    const persona = detectPersona(policy.displayName);
+    const persona = detectPersona(splitPlanRuleName(policy.displayName)?.rule ?? policy.displayName);
     entries.push({
       kind: "tenant-only",
       id: `tenant:${policy.id}`,
@@ -14507,7 +14509,7 @@ export function analyzeBaselineGaps(
 
   return {
     baselineTemplateCount: baselineMatches.length,
-    tenantPolicyCount: context.policies.length,
+    tenantPolicyCount: policies.length,
     entries,
     buckets,
     missing,
@@ -19036,6 +19038,7 @@ export function buildTenantContextFromOfflineExport(
 
 import { ConditionalAccessPolicy, TenantContext } from "./graph-client";
 import { policyUsesPhishingResistant } from "./phishing-resistant";
+import { splitPlanRuleName, withPlanRules } from "./plan-rules";
 import { hasAgentContext } from "./policy-scope";
 import {
   Persona,
@@ -19076,6 +19079,8 @@ export interface PersonaCoverageRow {
   score: number;
   /** Persona-level rollup status. */
   status: ControlStatus;
+  /** Why some controls aren't scored. */
+  note?: string;
 }
 
 export interface PersonaCoverageResult {
@@ -19280,7 +19285,8 @@ const CONTROL_DETECTORS: Record<
  */
 function policyPersonas(p: ConditionalAccessPolicy): Set<Persona> {
   const out = new Set<Persona>();
-  const named = detectPersona(p.displayName);
+  // A plan's name ("... - GuestAccess") shouldn't decide which persona its rules belong to.
+  const named = detectPersona(splitPlanRuleName(p.displayName)?.rule ?? p.displayName);
   if (named !== "unknown") out.add(named);
   // A general service-account policy (corpserviceaccounts) also covers the
   // Microsoft 365 Service Accounts persona - both need the same network
@@ -19360,7 +19366,7 @@ export function analyzePersonaCoverage(
     PERSONA_ORDER.map((p) => [p, [] as ConditionalAccessPolicy[]])
   ) as unknown as Record<Persona, ConditionalAccessPolicy[]>;
 
-  for (const p of context.policies) {
+  for (const p of withPlanRules(context).policies) {
     for (const persona of policyPersonas(p)) buckets[persona].push(p);
   }
 
@@ -19384,6 +19390,8 @@ export function analyzePersonaCoverage(
     const controls: ControlCoverage[] = [];
     let presentCount = 0;
     let partialCount = 0;
+    // Controls the tenant can't configure without the licence aren't gaps.
+    const unlicensed = persona === "workloadidentities" && !context.licenses.hasWorkloadIdPremium;
 
     for (const control of meta.expectedControls) {
       const detector = CONTROL_DETECTORS[control];
@@ -19398,6 +19406,8 @@ export function analyzePersonaCoverage(
       if (enabledHits.length > 0) {
         status = "present";
         presentCount++;
+      } else if (unlicensed) {
+        status = "n/a";
       } else if (reportOnlyHits.length > 0) {
         status = "partial";
         partialCount++;
@@ -19434,7 +19444,7 @@ export function analyzePersonaCoverage(
       }
     }
 
-    const expected = meta.expectedControls.length;
+    const expected = controls.filter((c) => c.status !== "n/a").length;
     totalExpected += expected;
     totalCovered += presentCount + partialCount * 0.5;
 
@@ -19454,6 +19464,7 @@ export function analyzePersonaCoverage(
       controls,
       score,
       status: rowStatus,
+      ...(unlicensed && { note: "Requires Workload ID Premium, which this tenant doesn't have. Not scored." }),
     });
   }
 
@@ -19968,6 +19979,7 @@ import type {
   ConditionalAccessPolicy,
   ConditionalAccessPolicyPlanWithRules,
   DirectoryObject,
+  TenantContext,
 } from "@/lib/graph-client";
 
 type Raw = Record<string, unknown>;
@@ -20013,6 +20025,11 @@ function merge(shared: object | null | undefined, own: object | null | undefined
     result[key] = Array.isArray(base) && Array.isArray(value) ? [...new Set([...base, ...value])] : value;
   }
   return result;
+}
+
+/** The tenant context with plan rules alongside policies, since both are enforced. */
+export function withPlanRules<T extends Pick<TenantContext, "policies" | "policyPlans">>(context: T): T {
+  return { ...context, policies: [...context.policies, ...planRulesAsPolicies(context.policyPlans)] };
 }
 
 export function planRulesAsPolicies(
@@ -23616,6 +23633,7 @@ import {
  ADMIN_ROLE_IDS,
 } from "@/data/policy-templates";
 import { ROLE_NAME_MAP } from "@/lib/role-names";
+import { withPlanRules } from "@/lib/plan-rules";
 import { hasAgentContext, targetsAgentIdentities } from "@/lib/policy-scope";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -24055,7 +24073,7 @@ export function analyzeTemplates(
  context: TenantContext,
  customTemplates?: PolicyTemplate[]
 ): TemplateAnalysisResult {
- const allPolicies = context.policies.filter((p) => !hasAgentContext(p));
+ const allPolicies = withPlanRules(context).policies.filter((p) => !hasAgentContext(p));
  const activePolicies = allPolicies.filter(
  (p) => p.state !== "disabled"
  );
@@ -24342,6 +24360,7 @@ import { AnalysisResult, Finding, Severity } from "./analyzer";
 import { PersonaCoverageResult } from "./persona-coverage";
 import { TenantContext, ConditionalAccessPolicy } from "./graph-client";
 import { policyUsesPhishingResistant } from "./phishing-resistant";
+import { withPlanRules } from "./plan-rules";
 import { hasAgentContext, policyTargetsUsers } from "./policy-scope";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -24778,10 +24797,11 @@ function buildAssumeBreach(
 // ─── Public ──────────────────────────────────────────────────────────────────
 
 export function buildZeroTrustScorecard(
-  context: TenantContext,
+  tenant: TenantContext,
   result: AnalysisResult,
   persona: PersonaCoverageResult
 ): ZeroTrustScorecard {
+  const context = withPlanRules(tenant);
   const pillars: PillarScore[] = [
     buildVerifyExplicitly(context, persona),
     buildLeastPrivilege(context, result, persona),
@@ -24803,7 +24823,7 @@ export function buildZeroTrustScorecard(
 ```json
 {
   "name": "ca-policy-analyzer",
-  "version": "2.5.0",
+  "version": "2.5.1",
   "private": true,
   "workspaces": [
     "packages/mcp"

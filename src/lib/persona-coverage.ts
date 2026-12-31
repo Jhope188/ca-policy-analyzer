@@ -21,6 +21,7 @@
 
 import { ConditionalAccessPolicy, TenantContext } from "./graph-client";
 import { policyUsesPhishingResistant } from "./phishing-resistant";
+import { splitPlanRuleName, withPlanRules } from "./plan-rules";
 import { hasAgentContext } from "./policy-scope";
 import {
   Persona,
@@ -61,6 +62,8 @@ export interface PersonaCoverageRow {
   score: number;
   /** Persona-level rollup status. */
   status: ControlStatus;
+  /** Why some controls aren't scored. */
+  note?: string;
 }
 
 export interface PersonaCoverageResult {
@@ -265,7 +268,8 @@ const CONTROL_DETECTORS: Record<
  */
 function policyPersonas(p: ConditionalAccessPolicy): Set<Persona> {
   const out = new Set<Persona>();
-  const named = detectPersona(p.displayName);
+  // A plan's name ("... - GuestAccess") shouldn't decide which persona its rules belong to.
+  const named = detectPersona(splitPlanRuleName(p.displayName)?.rule ?? p.displayName);
   if (named !== "unknown") out.add(named);
   // A general service-account policy (corpserviceaccounts) also covers the
   // Microsoft 365 Service Accounts persona - both need the same network
@@ -345,7 +349,7 @@ export function analyzePersonaCoverage(
     PERSONA_ORDER.map((p) => [p, [] as ConditionalAccessPolicy[]])
   ) as unknown as Record<Persona, ConditionalAccessPolicy[]>;
 
-  for (const p of context.policies) {
+  for (const p of withPlanRules(context).policies) {
     for (const persona of policyPersonas(p)) buckets[persona].push(p);
   }
 
@@ -369,6 +373,8 @@ export function analyzePersonaCoverage(
     const controls: ControlCoverage[] = [];
     let presentCount = 0;
     let partialCount = 0;
+    // Controls the tenant can't configure without the licence aren't gaps.
+    const unlicensed = persona === "workloadidentities" && !context.licenses.hasWorkloadIdPremium;
 
     for (const control of meta.expectedControls) {
       const detector = CONTROL_DETECTORS[control];
@@ -383,6 +389,8 @@ export function analyzePersonaCoverage(
       if (enabledHits.length > 0) {
         status = "present";
         presentCount++;
+      } else if (unlicensed) {
+        status = "n/a";
       } else if (reportOnlyHits.length > 0) {
         status = "partial";
         partialCount++;
@@ -419,7 +427,7 @@ export function analyzePersonaCoverage(
       }
     }
 
-    const expected = meta.expectedControls.length;
+    const expected = controls.filter((c) => c.status !== "n/a").length;
     totalExpected += expected;
     totalCovered += presentCount + partialCount * 0.5;
 
@@ -439,6 +447,7 @@ export function analyzePersonaCoverage(
       controls,
       score,
       status: rowStatus,
+      ...(unlicensed && { note: "Requires Workload ID Premium, which this tenant doesn't have. Not scored." }),
     });
   }
 

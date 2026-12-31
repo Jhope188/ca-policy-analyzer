@@ -7,6 +7,7 @@ import type {
   ConditionalAccessPolicy,
   ConditionalAccessPolicyPlanWithRules,
   DirectoryObject,
+  TenantContext,
 } from "@/lib/graph-client";
 
 type Raw = Record<string, unknown>;
@@ -52,6 +53,11 @@ function merge(shared: object | null | undefined, own: object | null | undefined
     result[key] = Array.isArray(base) && Array.isArray(value) ? [...new Set([...base, ...value])] : value;
   }
   return result;
+}
+
+/** The tenant context with plan rules alongside policies, since both are enforced. */
+export function withPlanRules<T extends Pick<TenantContext, "policies" | "policyPlans">>(context: T): T {
+  return { ...context, policies: [...context.policies, ...planRulesAsPolicies(context.policyPlans)] };
 }
 
 export function planRulesAsPolicies(

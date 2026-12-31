@@ -15,6 +15,7 @@ import {
  ADMIN_ROLE_IDS,
 } from "@/data/policy-templates";
 import { ROLE_NAME_MAP } from "@/lib/role-names";
+import { withPlanRules } from "@/lib/plan-rules";
 import { hasAgentContext, targetsAgentIdentities } from "@/lib/policy-scope";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -454,7 +455,7 @@ export function analyzeTemplates(
  context: TenantContext,
  customTemplates?: PolicyTemplate[]
 ): TemplateAnalysisResult {
- const allPolicies = context.policies.filter((p) => !hasAgentContext(p));
+ const allPolicies = withPlanRules(context).policies.filter((p) => !hasAgentContext(p));
  const activePolicies = allPolicies.filter(
  (p) => p.state !== "disabled"
  );

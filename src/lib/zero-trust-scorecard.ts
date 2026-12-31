@@ -25,6 +25,7 @@ import { AnalysisResult, Finding, Severity } from "./analyzer";
 import { PersonaCoverageResult } from "./persona-coverage";
 import { TenantContext, ConditionalAccessPolicy } from "./graph-client";
 import { policyUsesPhishingResistant } from "./phishing-resistant";
+import { withPlanRules } from "./plan-rules";
 import { hasAgentContext, policyTargetsUsers } from "./policy-scope";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -461,10 +462,11 @@ function buildAssumeBreach(
 // ─── Public ──────────────────────────────────────────────────────────────────
 
 export function buildZeroTrustScorecard(
-  context: TenantContext,
+  tenant: TenantContext,
   result: AnalysisResult,
   persona: PersonaCoverageResult
 ): ZeroTrustScorecard {
+  const context = withPlanRules(tenant);
   const pillars: PillarScore[] = [
     buildVerifyExplicitly(context, persona),
     buildLeastPrivilege(context, result, persona),

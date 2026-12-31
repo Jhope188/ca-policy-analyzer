@@ -112,6 +112,45 @@ const userPolicy = policy("users", {
 
 const checks: Array<[string, () => void]> = [
   [
+    "persona coverage and templates read plan rules, without naming personas after the plan",
+    () => {
+      const source = context([]);
+      source.policyPlans = [{
+        id: "plan",
+        displayName: "Plan - Admins",
+        rules: [{
+          id: "rule",
+          displayName: "Require MFA for everyone",
+          state: "enabled",
+          conditions: { users: { includeUsers: ["All"] }, applications: { includeApplications: ["All"] } },
+          controls: { grantControls: { operator: "OR", builtInControls: ["mfa"] } },
+        }],
+      }] as unknown as TenantContext["policyPlans"];
+      const coverage = analyzePersonaCoverage(source);
+      const internals = coverage.rows.find((row) => row.persona === "internals");
+      assert.equal(internals?.controls.find((c) => c.control === "require-mfa")?.status, "present");
+      assert.ok(analyzeTemplates(source).matches.some((match) =>
+        match.matchingPolicies.some((candidate) => candidate.policy.id === "plan/rule")));
+      source.policyPlans![0].displayName = "Plan - GuestAccess";
+      const guests = analyzePersonaCoverage(source).rows.find((row) => row.persona === "externals");
+      assert.equal(guests?.assignedPolicies.length, 0);
+    },
+  ],
+  [
+    "workload identity gaps don't count without Workload ID Premium",
+    () => {
+      const unlicensed = analyzePersonaCoverage(context([]));
+      const row = unlicensed.rows.find((r) => r.persona === "workloadidentities");
+      assert.equal(row?.status, "n/a");
+      assert.ok(!unlicensed.findings.some((f) => f.title.startsWith("Workload")));
+      const source = context([]);
+      source.licenses.hasWorkloadIdPremium = true;
+      const licensed = analyzePersonaCoverage(source);
+      assert.ok(licensed.findings.some((f) => f.title.startsWith("Workload")));
+      assert.equal(licensed.totalExpected - unlicensed.totalExpected, row?.controls.length);
+    },
+  ],
+  [
     "agent-context user policies retain selectors without assuming coverage or workload scope",
     () => {
       const sourcePolicy = policy("assistive", {

@@ -22,7 +22,10 @@ export function PolicyPlansView({
   context,
   resolverMaps,
   findings,
+  focusId,
 }: {
+  /** A plan ID or "planId/ruleId" to scroll to and open. */
+  focusId?: string;
   /** Undefined when the scan was skipped or the tenant doesn't expose the preview endpoint. */
   plans: ConditionalAccessPolicyPlanWithRules[] | undefined;
   /** Standalone CA policies for this tenant - used to flag plan rules whose likely source policy is still active. */
@@ -114,6 +117,7 @@ export function PolicyPlansView({
                 resolverMaps={resolverMaps}
                 conflictsByRuleId={conflictsByRuleId}
                 findings={findings}
+                focusId={focusId}
               />
             ))}
           </div>

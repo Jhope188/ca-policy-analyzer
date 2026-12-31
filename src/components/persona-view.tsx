@@ -150,15 +150,20 @@ function PersonaCard({ row, only }: { row: PersonaCoverageRow; only: ControlStat
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold text-white">{meta.label}</span>
           <span className="block text-xs text-gray-400">{meta.description}</span>
+          {row.note && <span className="block text-xs text-amber-400">{row.note}</span>}
         </span>
         <span className="hidden w-[5.5rem] shrink-0 text-right sm:block">
-          <span className="flex items-center justify-end gap-1.5 text-base font-semibold tabular-nums text-white">
-            <span aria-hidden="true" className={cn("h-2 w-2 rounded-full", scoreColor)} />
-            {row.score}%
-          </span>
-          <span className="block text-[11px] text-gray-500">
-            {row.controls.filter((c) => c.status === "present").length} of {row.controls.length} controls
-          </span>
+          {row.status !== "n/a" && (
+            <>
+              <span className="flex items-center justify-end gap-1.5 text-base font-semibold tabular-nums text-white">
+                <span aria-hidden="true" className={cn("h-2 w-2 rounded-full", scoreColor)} />
+                {row.score}%
+              </span>
+              <span className="block text-[11px] text-gray-500">
+                {row.controls.filter((c) => c.status === "present").length} of {row.controls.filter((c) => c.status !== "n/a").length} controls
+              </span>
+            </>
+          )}
         </span>
         <span className={BADGE_COL}>
           <StatusBadge status={row.status} />
