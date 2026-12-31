@@ -44,7 +44,7 @@ const holder = (roleDefinitionId: string) => ({ roleDefinitionId, roleName: role
   directoryScopeId: "/", principalId: "user", principalType: "user" as const });
 const adminContext: typeof context = { ...context, adminRoles: { eligibleCollected: true, assignments: [holder("admin-role")] } };
 for (const [methods, phishingResistant, cisStatus] of [
-  [["fido2", "windowsHelloForBusiness", "temporaryAccessPassMultiUse"], true, "fail"],
+  [["fido2", "windowsHelloForBusiness", "temporaryAccessPassMultiUse"], true, "pass"],
   [["fido2", "microsoftAuthenticatorPush", "softwareOath"], false, "fail"],
   [["temporaryAccessPassOneTime"], false, "fail"],
   [["fido2"], true, "pass"],
@@ -52,7 +52,9 @@ for (const [methods, phishingResistant, cisStatus] of [
   const policy = { ...strengthPolicy, grantControls: { ...strengthPolicy.grantControls,
     authenticationStrength: { ...strengthPolicy.grantControls.authenticationStrength, allowedCombinations: methods } } };
   assert.equal(policyUsesPhishingResistant(policy, context), phishingResistant);
-  assert.equal(strengthControl.check([policy], adminContext).status, cisStatus);
+  const checked = strengthControl.check([policy], adminContext);
+  assert.equal(checked.status, cisStatus);
+  assert.equal(!!checked.warning, cisStatus === "pass" && methods.length > 1);
 }
 const builtIn = { ...strengthPolicy, grantControls: { ...strengthPolicy.grantControls,
   authenticationStrength: { id: "00000000-0000-0000-0000-000000000004", displayName: "Phishing-resistant MFA" } } };
@@ -60,7 +62,7 @@ assert.equal(policyUsesPhishingResistant(builtIn, context), true);
 assert.equal(assessPhishingResistantStrength(builtIn, context).tapAllowed, false);
 assert.equal(policyUsesPhishingResistant({ ...builtIn, grantControls: { ...builtIn.grantControls,
   operator: "OR", builtInControls: ["compliantDevice"] } }, context), false);
-const status = (id: string, policy: typeof builtIn, ctx = adminContext) =>
+const status = (id: string, policy: Parameters<typeof policyUsesPhishingResistant>[0], ctx = adminContext) =>
   CIS_CONTROLS.find((control) => control.id === id)!.check([policy], ctx).status;
 
 // Admin controls must reach every active and eligible role; unreadable data is never a pass.
@@ -79,6 +81,28 @@ assert.equal(status("5.2.2.2", builtIn), "pass");
 assert.equal(status("5.2.2.2", { ...builtIn, state: "enabledForReportingButNotEnforced" }), "fail");
 assert.equal(status("5.2.2.2", { ...builtIn, conditions: { ...builtIn.conditions,
   applications: { ...builtIn.conditions.applications, excludeApplications: ["app-id"] } } }), "fail");
+
+// A custom MFA strength satisfies risk remediation just like the built-in ones.
+const remediation: Parameters<typeof policyUsesPhishingResistant>[0] = { ...builtIn,
+  conditions: { ...builtIn.conditions, userRiskLevels: ["high"] },
+  grantControls: { ...builtIn.grantControls, builtInControls: ["riskRemediation"],
+    authenticationStrength: { id: "custom", displayName: "Modern MFA + TAP",
+      allowedCombinations: ["fido2", "temporaryAccessPassMultiUse"] } },
+  sessionControls: { signInFrequency: { isEnabled: true, value: 0, type: "hours", frequencyInterval: "everyTime" } } };
+assert.equal(status("5.2.2.6", remediation), "pass");
+assert.equal(status("5.2.2.6", { ...remediation, grantControls: { ...remediation.grantControls,
+  authenticationStrength: { id: "custom", displayName: "Password only",
+    allowedCombinations: ["password"] } } as typeof remediation.grantControls }), "fail");
+
+// The policy with the right scope is listed first, even with more gaps than narrower ones.
+const named = (displayName: string, apps: string[], excludeApplications: string[] = []) => ({ ...builtIn,
+  id: displayName, displayName,
+  conditions: { ...builtIn.conditions,
+    applications: { ...builtIn.conditions.applications, includeApplications: apps, excludeApplications } },
+  grantControls: { ...builtIn.grantControls, builtInControls: ["mfa"], authenticationStrength: undefined } });
+const nearMiss = CIS_CONTROLS.find((control) => control.id === "5.2.2.1")!.check(
+  [named("one app", ["app-id"]), named("all users", ["All"], ["excluded-app"])] as typeof context.policies, context);
+assert.equal(nearMiss.nearMissPolicies?.[0].policyName, "all users");
 
 const guestReauth = (value: number) => ({ ...builtIn, sessionControls: { signInFrequency: {
   isEnabled: true, value, type: "hours", frequencyInterval: "timeBased" } } });

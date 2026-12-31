@@ -15,11 +15,17 @@ type Policy = ConditionalAccessPolicy;
 
 export interface Criterion {
   met: string;
-  gap: string;
+  gap: string | ((p: Policy) => string);
   ok: (p: Policy) => boolean;
+  /** Decides who or what the policy covers, so it outweighs other gaps when ranking near misses */
+  scope?: boolean;
+  /** Something to call out on a policy that meets the criterion */
+  warn?: (p: Policy) => string | undefined;
 }
 
-const criterion = (met: string, gap: string, ok: (p: Policy) => boolean): Criterion => ({ met, gap, ok });
+const criterion = (met: string, gap: Criterion["gap"], ok: (p: Policy) => boolean): Criterion => ({ met, gap, ok });
+const scoping = (met: string, gap: Criterion["gap"], ok: (p: Policy) => boolean): Criterion =>
+  ({ met, gap, ok, scope: true });
 
 const DIRECTORY_SYNC_ROLE = "d29b2b05-8046-44ba-8758-1e26182fcf32";
 const MFA_STRENGTH_IDS = [2, 3, 4].map((n) => `00000000-0000-0000-0000-00000000000${n}`);
@@ -48,21 +54,21 @@ function allClientApps(p: Policy): boolean {
     ["browser", "mobileAppsAndDesktopClients", "exchangeActiveSync", "other"].every((t) => types.includes(t));
 }
 
-/** No condition narrows when the policy applies. */
-function unscoped(p: Policy): boolean {
-  const c = p.conditions;
-  const platforms = c.platforms;
-  const locations = c.locations;
-  const devices = c.devices;
-  return (
-    allClientApps(p) && noRisk(p) &&
-    (!platforms || (lower(platforms.includePlatforms).includes("all") && !platforms.excludePlatforms?.length)) &&
-    (!locations || (locations.includeLocations?.includes("All") === true && !locations.excludeLocations?.length)) &&
-    (!devices || (!devices.deviceFilter && !devices.includeDevices?.length && !devices.excludeDevices?.length)) &&
-    !c.authenticationFlows?.transferMethods &&
-    !c.insiderRiskLevels &&
-    !c.servicePrincipalRiskLevels?.length
-  );
+/** Names of the conditions that narrow when the policy applies. */
+function narrowingConditions(p: Policy): string[] {
+  const { platforms, locations, devices, ...c } = p.conditions;
+  const narrowed: [string, unknown][] = [
+    ["client apps", !allClientApps(p)],
+    ["risk", !noRisk(p) || c.insiderRiskLevels || c.servicePrincipalRiskLevels?.length],
+    ["device platforms", platforms &&
+      (!lower(platforms.includePlatforms).includes("all") || platforms.excludePlatforms?.length)],
+    ["locations", locations &&
+      (!locations.includeLocations?.includes("All") || locations.excludeLocations?.length)],
+    ["device filter", devices &&
+      (devices.deviceFilter || devices.includeDevices?.length || devices.excludeDevices?.length)],
+    ["authentication flows", c.authenticationFlows?.transferMethods],
+  ];
+  return narrowed.filter(([, applies]) => applies).map(([name]) => name);
 }
 
 /** The grant cannot be satisfied by some other control instead. */
@@ -90,11 +96,17 @@ function mfaStrength(p: Policy, context: TenantContext): boolean {
   return combos.length > 0 && combos.every((c) => c.includes(",") || SINGLE_METHOD_MFA.has(c));
 }
 
-/** CIS v8 allows WHfB, FIDO2 and certificate MFA only - no Temporary Access Pass. */
+/**
+ * CIS v8 lists only WHfB, FIDO2 and certificate MFA. We also accept Temporary
+ * Access Pass, with a warning, because users need it to register their first passkey.
+ */
 function phishingResistant(p: Policy, context: TenantContext): boolean {
-  const assessment = assessPhishingResistantStrength(p, context);
-  return assessment.phishingResistant && !assessment.tapAllowed && cannotBeBypassed(p, 1);
+  return assessPhishingResistantStrength(p, context).phishingResistant && cannotBeBypassed(p, 1);
 }
+
+const TAP_WARNING =
+  "The strength also allows Temporary Access Pass. CIS v8 does not list it; it is accepted here so users can " +
+  "register their first passkey. Keep passes short-lived and tightly issued.";
 
 /** "Require multifactor authentication" or an authentication strength, enforced. */
 const requiresMfa = (p: Policy) =>
@@ -121,27 +133,31 @@ const flows = (p: Policy) => (p.conditions.authenticationFlows?.transferMethods 
 // ─── Shared criteria ─────────────────────────────────────────────────────────
 
 export const is = {
-  allUsers: criterion("Targets all users", "Does not target All users", allUsers),
-  allApps: criterion("Targets all resources", "Does not target All resources", allApps),
+  allUsers: scoping("Targets all users", "Does not target All users", allUsers),
+  allApps: scoping("Targets all resources", "Does not target All resources", allApps),
   noAppExclusions: criterion("No resource exclusions", "Excludes one or more resources", noAppExclusions),
-  unscoped: criterion("No limiting conditions",
-    "Conditions (client apps, platforms, locations, devices, risk or authentication flows) narrow the policy", unscoped),
+  unscoped: scoping("No limiting conditions",
+    (p) => `Conditions narrow the policy: ${narrowingConditions(p).join(", ")}`,
+    (p) => narrowingConditions(p).length === 0),
   noRisk: criterion("No risk conditions", "Only applies when a risk condition matches", noRisk),
   block: criterion("Blocks access", "Grant control is not Block access", blocks),
   sifEveryTime: criterion("Sign-in frequency: every time", "Sign-in frequency is not set to Every time", sifEveryTime),
   mfaStrength: (context: TenantContext) => criterion("Requires an MFA authentication strength",
     "Needs 'Require authentication strength' (plain 'Require MFA' no longer qualifies), combined with AND",
     (p) => mfaStrength(p, context)),
-  phishingResistant: (context: TenantContext) => criterion("Requires phishing-resistant MFA strength",
-    "Needs a strength limited to Windows Hello, FIDO2 or certificate MFA (no Temporary Access Pass), combined with AND",
-    (p) => phishingResistant(p, context)),
+  phishingResistant: (context: TenantContext): Criterion => ({
+    ...criterion("Requires phishing-resistant MFA strength",
+      "Needs a strength limited to Windows Hello, FIDO2 or certificate MFA, combined with AND",
+      (p) => phishingResistant(p, context)),
+    warn: (p) => assessPhishingResistantStrength(p, context).tapAllowed ? TAP_WARNING : undefined,
+  }),
   mfa: criterion("Requires MFA", "MFA is not required, or another grant control can replace it", requiresMfa),
   sifWithin: (hours: number, label: string) => criterion(`Sign-in frequency ${label} or less`,
     `Sign-in frequency is not periodic reauthentication of ${label} or less`, (p) => sifWithin(p, hours)),
   neverPersistent: criterion("Browser sessions are never persistent", "Persistent browser session is not 'Never persistent'",
     (p) => p.sessionControls?.persistentBrowser?.isEnabled === true &&
       p.sessionControls.persistentBrowser.mode === "never"),
-  signInRisk: criterion("Covers high and medium sign-in risk", "Sign-in risk must include both High and Medium",
+  signInRisk: scoping("Covers high and medium sign-in risk", "Sign-in risk must include both High and Medium",
     (p) => ["high", "medium"].every((level) => p.conditions.signInRiskLevels?.includes(level))),
   noUserRisk: criterion("No user risk condition", "Also requires a user risk level",
     (p) => !p.conditions.userRiskLevels?.length),
@@ -151,12 +167,11 @@ export const is = {
     (p) => blocks(p) || requiresMfa(p)),
   blockOrEveryTime: criterion("Reauthenticates every time (or blocks)", "Sign-in frequency is not set to Every time",
     (p) => blocks(p) || sifEveryTime(p)),
-  highUserRisk: criterion("Covers high user risk", "User risk does not include High",
+  highUserRisk: scoping("Covers high user risk", "User risk does not include High",
     (p) => p.conditions.userRiskLevels?.includes("high") === true),
-  riskRemediation: criterion("Requires risk remediation with an authentication strength",
-    "Needs 'Require risk remediation' plus an authentication strength (password change alone no longer qualifies)",
-    (p) => builtIn(p).includes("riskRemediation") && p.grantControls?.operator === "AND" &&
-      MFA_STRENGTH_IDS.includes(p.grantControls.authenticationStrength?.id.toLowerCase() ?? "")),
+  riskRemediation: criterion("Requires risk remediation",
+    "Needs 'Require risk remediation' (password change or plain MFA does not qualify)",
+    (p) => builtIn(p).includes("riskRemediation")),
   managedDeviceOnly: criterion("Requires a compliant device",
     "Must require a compliant device, with hybrid join as the only other option (OR)",
     (p) => {
@@ -166,7 +181,7 @@ export const is = {
         (grant.builtInControls.length === 1 || grant.operator === "OR") &&
         !grant.authenticationStrength && !grant.termsOfUse?.length && !grant.customAuthenticationFactors?.length;
     }),
-  registerSecurityInfo: criterion("Targets the 'Register security information' action",
+  registerSecurityInfo: scoping("Targets the 'Register security information' action",
     "Must target only the 'Register security information' user action",
     (p) => {
       const actions = p.conditions.applications.includeUserActions;
@@ -260,22 +275,40 @@ function nearMisses(
   return policies
     .filter((p) => !hasAgentContext(p) && relevant(p))
     .map((p) => {
-      const failed = criteria.filter((c) => !c.ok(p)).map((c) => c.gap);
+      const unmet = criteria.filter((c) => !c.ok(p));
       const state = stateGap(p);
-      return {
+      const near: NearMissPolicy = {
         policyName: p.displayName,
         state: p.state as NearMissPolicy["state"],
         met: criteria.filter((c) => c.ok(p)).map((c) => c.met),
-        gaps: [...failed, ...extraGaps(p), ...(state ? [state] : [])],
+        gaps: [
+          ...unmet.map((c) => typeof c.gap === "function" ? c.gap(p) : c.gap),
+          ...extraGaps(p),
+          ...(state ? [state] : []),
+        ],
       };
+      return { near, scopeGaps: unmet.filter((c) => c.scope).length };
     })
-    .filter((n) => n.gaps.length > 0)
-    .sort((a, b) => a.gaps.length - b.gaps.length)
-    .slice(0, 5);
+    .filter(({ near }) => near.gaps.length > 0)
+    .sort((a, b) =>
+      a.scopeGaps - b.scopeGaps ||
+      Number(a.near.state !== "enabled") - Number(b.near.state !== "enabled") ||
+      a.near.gaps.length - b.near.gaps.length)
+    .slice(0, 5)
+    .map(({ near }) => near);
 }
 
 const enforced = (policies: Policy[], criteria: Criterion[]) =>
   policies.filter((p) => p.state === "enabled" && !hasAgentContext(p) && criteria.every((c) => c.ok(p)));
+
+/** A caveat that holds only when no passing policy avoids it (all of them apply together). */
+function warningFor(passing: Policy[], criteria: Criterion[]): { warning?: string } {
+  for (const c of criteria) {
+    const warnings = passing.map((p) => c.warn?.(p));
+    if (warnings.every(Boolean)) return { warning: warnings[0] };
+  }
+  return {};
+}
 
 export function evaluate(policies: Policy[], evaluation: Evaluation): CISCheckResult {
   const matching = enforced(policies, evaluation.criteria);
@@ -285,6 +318,7 @@ export function evaluate(policies: Policy[], evaluation: Evaluation): CISCheckRe
       status: "pass",
       detail: `Found ${matching.length} enabled policy(ies) ${evaluation.passes}: ${names.join(", ")}.`,
       matchingPolicies: names,
+      ...warningFor(matching, evaluation.criteria),
     };
   }
   const near = nearMisses(policies, evaluation);
@@ -341,6 +375,7 @@ export function evaluateAdminRoles(
       status: "pass",
       detail: `"${complete.displayName}" ${evaluation.passes} and reaches every assigned admin role.`,
       matchingPolicies: [complete.displayName],
+      ...warningFor([complete], evaluation.criteria),
     };
   }
 

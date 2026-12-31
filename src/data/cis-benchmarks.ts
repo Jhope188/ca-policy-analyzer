@@ -95,6 +95,8 @@ export interface CISCheckResult {
   status: CISStatus;
   /** Short result description */
   detail: string;
+  /** Caveat on a passing result */
+  warning?: string;
   /** Policies that satisfy (or partially satisfy) this control */
   matchingPolicies: string[];
   /** Remediation guidance if failed */
@@ -308,7 +310,7 @@ export const CIS_CONTROLS: CISControl[] = [
     section: "5.2.2 - Conditional Access",
     description:
       "An enabled CA policy must require phishing-resistant MFA (Windows Hello for Business, passkey (FIDO2) or " +
-      "certificate-based) for all users on all resources. Strengths that allow Temporary Access Pass do not qualify.",
+      "certificate-based) for all users on all resources. Strengths that also allow Temporary Access Pass pass with a warning.",
     policyGuidance: {
       suggestedName: "YOURORG - GLOBAL - GRANT - PhishingResistantMFA - AllUsers",
       portalSteps: [
@@ -407,7 +409,8 @@ export const CIS_CONTROLS: CISControl[] = [
     section: "5.2.2 - Conditional Access",
     description:
       "Every role with an active or eligible assignment must require phishing-resistant MFA (Windows Hello, " +
-      "passkey (FIDO2) or certificate; no Temporary Access Pass) on all resources, with no limiting conditions.",
+      "passkey (FIDO2) or certificate) on all resources, with no limiting conditions. Strengths that also allow " +
+      "Temporary Access Pass pass with a warning.",
     policyGuidance: {
       suggestedName: "YOURORG - GLOBAL - GRANT - PhishingResistantMFA - AllAdmins",
       portalSteps: [
@@ -547,9 +550,10 @@ export const CIS_CONTROLS: CISControl[] = [
         url: "https://learn.microsoft.com/entra/id-protection/howto-identity-protection-configure-risk-policies#migrate-risk-policies-to-conditional-access",
       },
     ],
-    check: (policies) =>
+    check: (policies, context) =>
       evaluate(policies, {
-        criteria: [is.allUsers, is.allApps, is.noAppExclusions, is.highUserRisk, is.riskRemediation, is.sifEveryTime, is.noSignInRisk],
+        criteria: [is.allUsers, is.allApps, is.noAppExclusions, is.highUserRisk, is.riskRemediation,
+          is.mfaStrength(context), is.sifEveryTime, is.noSignInRisk],
         relevant: (p) => !!p.conditions.userRiskLevels?.length,
         passes: "requiring risk remediation for high-risk users",
         fails: "No enabled policy requires risk remediation for high-risk users. Requires Entra ID P2.",

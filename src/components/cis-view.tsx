@@ -96,7 +96,10 @@ function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
             </div>
           </div>
         </div>
-        <CISStatusBadge status={result.status} />
+        <span className="flex shrink-0 items-center gap-2">
+          {result.warning && <span className="rounded bg-amber-400/10 px-1.5 py-0.5 text-xs text-amber-300">Warning</span>}
+          <CISStatusBadge status={result.status} />
+        </span>
       </button>
 
       {/* Expanded Content */}
@@ -123,6 +126,7 @@ function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
               )}
               <span className="min-w-0">{result.detail}</span>
             </p>
+            {result.warning && <p className="mt-2 rounded-lg bg-amber-400/10 p-3 text-sm text-amber-300">{result.warning}</p>}
           </div>
 
           {/* Remediation */}

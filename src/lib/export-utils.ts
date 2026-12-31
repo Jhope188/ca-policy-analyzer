@@ -231,7 +231,7 @@ export function exportToExcel(
       Title: cr.control.title,
       Level: cr.control.level,
       Status: cr.result.status.toUpperCase(),
-      Detail: cr.result.detail,
+      Detail: cr.result.warning ? `${cr.result.detail} Warning: ${cr.result.warning}` : cr.result.detail,
       "Matching Policies": joinOrNone(cr.result.matchingPolicies),
       Remediation: cr.result.remediation ?? "",
     }));

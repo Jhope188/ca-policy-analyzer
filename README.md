@@ -36,7 +36,7 @@ then select macOS or Windows. No manual package download or global installation:
 }
 ```
 
-This repository uses analyzer engine **2.4.1**. Published MCP **1.4.1** bundles
+This repository uses analyzer engine **2.4.2**. Published MCP **1.4.1** bundles
 engine 2.4.1. MCP releases are published separately.
 The MCP bundles its engine; it does not fetch the website's latest logic at
 runtime. Restart your MCP client after updating and verify `get_engine_status`.
@@ -441,7 +441,7 @@ Baseline Gap compares analyzed policies with the built-in templates or a loaded 
 
 ### CIS v8.0 - Benchmark Alignment
 
-19 Conditional Access controls from the CIS Microsoft 365 Foundations Benchmark v8.0.0 (§5.2.2 plus the §1.3.2 idle-session control) with an alignment score ring. Each control shows pass/fail/manual status, matching policies, and remediation guidance. Only policies that are **On** can pass; report-only and disabled policies appear as near misses. Five additional hardening checks are shown as supplementary (not scored). Filter counts show scored controls first and supplementary checks separately as `+N`.
+19 Conditional Access controls from the CIS Microsoft 365 Foundations Benchmark v8.0.0 (§5.2.2 plus the §1.3.2 idle-session control) with an alignment score ring. Each control shows pass/fail/manual status, matching policies, and remediation guidance. Only policies that are **On** can pass; report-only and disabled policies appear as near misses. Phishing-resistant strengths that also allow Temporary Access Pass pass with a warning, and risk remediation accepts a custom MFA strength; both are more lenient than the benchmark. Five additional hardening checks are shown as supplementary (not scored). Filter counts show scored controls first and supplementary checks separately as `+N`.
 
 ![CIS benchmark alignment](docs/screenshots/guide/cis.png)
 
