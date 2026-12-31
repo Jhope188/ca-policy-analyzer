@@ -1017,7 +1017,16 @@ src/
 
 ## Contributors
 
-- **[Lewis Barry](https://github.com/Lewis-Barry)** - dashboard and interface redesign.
+Thanks to everyone who has submitted a pull request.
+
+- **[Jon Hope](https://github.com/Jhope188)** - creator and maintainer.
+- **[Roy Klooster](https://github.com/royklo)** - UI/UX refresh, missing service principal detection, offline export script and CIS filter counts ([#31](https://github.com/Jhope188/ca-policy-analyzer/pull/31), [#62](https://github.com/Jhope188/ca-policy-analyzer/pull/62), [#63](https://github.com/Jhope188/ca-policy-analyzer/pull/63), [#64](https://github.com/Jhope188/ca-policy-analyzer/pull/64)).
+- **[Lewis Barry](https://github.com/Lewis-Barry)** - dashboard and interface redesign ([#65](https://github.com/Jhope188/ca-policy-analyzer/pull/65)).
+- **[Derek M.](https://github.com/dermo-blast)** - context-aware findings with fewer false positives, and Windows support for the build scripts ([#18](https://github.com/Jhope188/ca-policy-analyzer/pull/18), [#34](https://github.com/Jhope188/ca-policy-analyzer/pull/34), [#42](https://github.com/Jhope188/ca-policy-analyzer/pull/42), [#72](https://github.com/Jhope188/ca-policy-analyzer/pull/72)).
+- **[Jeremy Finney](https://github.com/JeremyFinney-lgtm)** - standalone offline HTML reports and faster offline export ([#67](https://github.com/Jhope188/ca-policy-analyzer/pull/67), [#70](https://github.com/Jhope188/ca-policy-analyzer/pull/70)).
+- **[Chris Friday](https://github.com/chris-friday)** - offline mode ([#12](https://github.com/Jhope188/ca-policy-analyzer/pull/12)).
+- **[James-tech92](https://github.com/James-tech92)** and **[jsanglier](https://github.com/jsanglier)** - richer JSON export ([#56](https://github.com/Jhope188/ca-policy-analyzer/pull/56)).
+- **[Flo](https://github.com/Flo-at-Skaylink)** - Docker and nginx deployment proposal ([#7](https://github.com/Jhope188/ca-policy-analyzer/pull/7), not merged).
 
 ## Research Credits
 

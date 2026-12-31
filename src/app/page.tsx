@@ -395,6 +395,10 @@ export default function Home() {
           <a href="https://rksolutions.nl" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold text-acc underline underline-offset-2 hover:text-acc2">
             Roy Klooster
           </a>
+          {" "}and{" "}
+          <a href="https://github.com/Lewis-Barry" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold text-acc underline underline-offset-2 hover:text-acc2">
+            Lewis Barry
+          </a>
           .
         </p>
       </>
