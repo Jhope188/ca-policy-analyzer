@@ -227,6 +227,7 @@ export function analyzeAllPolicies(tenant: TenantContext): AnalysisResult {
   }
 
   findings.push(...checkPlanSharedEmergencyAccess(context, breakGlass));
+  findings.push(...checkPlanSharedExclusion(context, breakGlass));
 
   // Tenant-wide checks
   findings.push(...checkTenantWideGaps(context));
@@ -337,10 +338,72 @@ export function analyzeAllPolicies(tenant: TenantContext): AnalysisResult {
     }
   }
 
+  unscoreMicrosoftManagedRules(context, findings, policyResults);
+
   const summary = buildSummary(tenant, findings);
   const overallScore = calculateScore(summary);
 
   return { tenantSummary: summary, policyResults, findings, exclusionFindings, overallScore };
+}
+
+/**
+ * Microsoft owns the rules in its managed plans, so their findings are reported
+ * but not scored. A missing break-glass exclusion on a rule that is On still
+ * counts, because exclusions can be edited per rule.
+ */
+function unscoreMicrosoftManagedRules(
+  context: TenantContext,
+  findings: Finding[],
+  policyResults: PolicyResult[]
+): void {
+  const managed = new Map<string, string>(
+    (context.policyPlans ?? [])
+      .filter((plan) => plan.templateId)
+      .flatMap((plan) => plan.rules
+        .filter((rule) => /^microsoft[- ]managed\b/i.test(rule.displayName))
+        .map((rule) => [`${plan.id}/${rule.id}`, rule.state] as const))
+  );
+  const unscored = (f: Finding): Finding => {
+    const state = managed.get(f.policyId);
+    if (!state || f.severity === "info") return f;
+    if (state === "enabled" && /break-glass/i.test(`${f.category} ${f.title}`)) return f;
+    return {
+      ...f,
+      severity: "info",
+      confirmKey: undefined,
+      title: `${f.title} (Microsoft-managed, not scored)`,
+      description: `${f.description}\n\nMicrosoft manages this rule, so it does not affect your score.`,
+    };
+  };
+  findings.splice(0, findings.length, ...findings.map(unscored));
+  for (const result of policyResults) result.findings = result.findings.map(unscored);
+}
+
+/** A rule added to a plan later only inherits break-glass protection from the shared conditions. */
+function checkPlanSharedExclusion(
+  context: TenantContext,
+  breakGlass: BreakGlassCandidate | null
+): Finding[] {
+  if (!breakGlass) return [];
+  const field = breakGlass.type === "user" ? "Users" : "Groups";
+  return (context.policyPlans ?? [])
+    .filter((plan) => !plan.templateId)
+    .filter((plan) => {
+      const users = plan.sharedConditions?.users;
+      return ![...(users?.[`exclude${field}`] ?? []), ...(users?.[`include${field}`] ?? [])].includes(breakGlass.id);
+    })
+    .map((plan) => ({
+      id: nextFindingId(),
+      policyId: plan.id,
+      policyName: plan.displayName,
+      severity: "info",
+      category: "Break-Glass",
+      title: "Policy plan does not exclude break-glass in its shared conditions",
+      description:
+        "Rules can exclude emergency access one at a time, but a new rule added to this plan would not be protected.",
+      recommendation:
+        `Add the break-glass ${breakGlass.type} to the plan's shared conditions under Excluded ${field.toLowerCase()}.`,
+    }));
 }
 
 // ─── Check: FOCI Family Exclusions ───────────────────────────────────────────

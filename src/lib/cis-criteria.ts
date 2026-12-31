@@ -23,6 +23,8 @@ export interface Criterion {
   scope?: boolean;
   /** Something to call out on a policy that meets the criterion */
   warn?: (p: Policy) => string | undefined;
+  /** Pieces of this criterion that different policies may each supply */
+  parts?: Criterion[];
 }
 
 const criterion = (met: string, gap: Criterion["gap"], ok: (p: Policy) => boolean): Criterion => ({ met, gap, ok });
@@ -159,8 +161,12 @@ export const is = {
   neverPersistent: criterion("Browser sessions are never persistent", "Persistent browser session is not 'Never persistent'",
     (p) => p.sessionControls?.persistentBrowser?.isEnabled === true &&
       p.sessionControls.persistentBrowser.mode === "never"),
-  signInRisk: scoping("Covers high and medium sign-in risk", "Sign-in risk must include both High and Medium",
-    (p) => ["high", "medium"].every((level) => p.conditions.signInRiskLevels?.includes(level))),
+  signInRisk: {
+    ...scoping("Covers high and medium sign-in risk", "Sign-in risk must cover High and Medium, here or in a second policy",
+      (p) => ["high", "medium"].every((level) => p.conditions.signInRiskLevels?.includes(level))),
+    parts: ["high", "medium"].map((level) => criterion(`Covers ${level} sign-in risk`,
+      `Does not cover ${level} sign-in risk`, (p) => p.conditions.signInRiskLevels?.includes(level) === true)),
+  },
   noUserRisk: criterion("No user risk condition", "Also requires a user risk level",
     (p) => !p.conditions.userRiskLevels?.length),
   noSignInRisk: criterion("No sign-in risk condition", "Also requires a sign-in risk level",
@@ -223,8 +229,12 @@ export const is = {
       return session?.secureSignInSession?.isEnabled === true ||
         session?.tokenProtection?.signInSessionTokenProtection?.isEnabled === true;
     }),
-  legacyClients: criterion("Covers both legacy client types", "Client apps must include Exchange ActiveSync AND Other clients",
-    (p) => ["exchangeActiveSync", "other"].every((t) => p.conditions.clientAppTypes?.includes(t))),
+  legacyClients: {
+    ...criterion("Covers both legacy client types", "Client apps must include Exchange ActiveSync AND Other clients",
+      (p) => ["exchangeActiveSync", "other"].every((t) => p.conditions.clientAppTypes?.includes(t))),
+    parts: ["exchangeActiveSync", "other"].map((type) => criterion(`Covers ${type} clients`,
+      `Does not cover ${type} clients`, (p) => p.conditions.clientAppTypes?.includes(type) === true)),
+  },
   coversGuests: criterion("Applies to guest users", "Does not apply to all guest user types",
     (p) => {
       const users = p.conditions.users;
@@ -261,6 +271,8 @@ interface Evaluation {
   passes: string;
   fails: string;
   remediation: string;
+  /** Criteria that different policies may satisfy, because Entra applies every matching policy */
+  separable?: Criterion[];
 }
 
 function stateGap(p: Policy): string | undefined {
@@ -386,6 +398,51 @@ function withExclusions(
   };
 }
 
+/** What every policy in a combination must meet, and the pieces they can share out. */
+function splitCriteria({ criteria, separable = [] }: Evaluation) {
+  // Matched by name: parameterised criteria are new objects on every call.
+  const shared = new Set(separable.map((c) => c.met));
+  return {
+    base: criteria.filter((c) => !shared.has(c.met)),
+    pieces: separable.flatMap((c) => c.parts ?? [c]),
+  };
+}
+
+/** For each piece, the enforced policies that supply it. Empty when nothing can be split. */
+function pieceGroups(policies: Policy[], evaluation: Evaluation, ignoreExclusions = false): Policy[][] {
+  const { base, pieces } = splitCriteria(evaluation);
+  const required = ignoreExclusions ? base.filter((c) => c !== is.noAppExclusions) : base;
+  return pieces.map((piece) => enforced(policies, [...required, piece]));
+}
+
+/** The fewest named policies that supply every piece, or nothing if a piece is missing. */
+function combination(groups: Policy[][]): Policy[] {
+  if (!groups.length || groups.some((g) => !g.length)) return [];
+  return groups.reduce<Policy[]>((set, g) => (g.some((p) => set.includes(p)) ? set : [...set, g[0]]), []);
+}
+
+/** When policies already cover part of a control, names what would complete it. */
+function combinedGap(policies: Policy[], evaluation: Evaluation): string | undefined {
+  const { base, pieces } = splitCriteria(evaluation);
+  const groups = pieceGroups(policies, evaluation);
+  const covered = groups.find((g) => g.length)?.[0];
+  const missing = pieces.find((_, i) => !groups[i].length);
+  if (!covered || !missing) return undefined;
+  const [best] = policies
+    .filter((p) => !hasAgentContext(p) && evaluation.relevant(p) && missing.ok(p))
+    .map((p) => {
+      const gaps = base.filter((c) => !c.ok(p)).map((c) => typeof c.gap === "function" ? c.gap(p) : c.gap);
+      const state = stateGap(p);
+      return { name: p.displayName, gaps: state ? [...gaps, state] : gaps };
+    })
+    .sort((a, b) => a.gaps.length - b.gaps.length);
+  if (!best) return undefined;
+  return `"${covered.displayName}" covers part of this. "${best.name}" would complete it once fixed: ` +
+    `${best.gaps.join("; ")}.`;
+}
+
+const quoted = (policies: Policy[]) => policies.map((p) => `"${p.displayName}"`).join(" and ");
+
 export function evaluate(policies: Policy[], evaluation: Evaluation): CISCheckResult {
   const matching = enforced(policies, evaluation.criteria);
   const names = matching.map((p) => p.displayName);
@@ -397,7 +454,20 @@ export function evaluate(policies: Policy[], evaluation: Evaluation): CISCheckRe
       ...warningFor(matching, evaluation.criteria),
     };
   }
+  const together = combination(pieceGroups(policies, evaluation));
+  if (together.length > 0) {
+    return {
+      status: "pass",
+      detail: `${quoted(together)} together meet this control, ${evaluation.passes}.`,
+      matchingPolicies: together.map((p) => p.displayName),
+      ...warningFor(together, evaluation.criteria),
+    };
+  }
   const excluding = passingButForExclusions(policies, evaluation.criteria);
+  const combinedExcluding = excluding.length ? [] : combination(pieceGroups(policies, evaluation, true));
+  if (combinedExcluding.length && evaluation.criteria.includes(is.noAppExclusions)) {
+    return withExclusions(combinedExcluding, evaluation.criteria, `together ${evaluation.passes}`);
+  }
   if (excluding.length > 0) {
     // One is enough; take the policy with the fewest things to justify.
     const [best] = [...excluding].sort((a, b) =>
@@ -409,7 +479,7 @@ export function evaluate(policies: Policy[], evaluation: Evaluation): CISCheckRe
   const near = nearMisses(policies, evaluation);
   return {
     status: "fail",
-    detail: readyDetail(near) ?? evaluation.fails,
+    detail: readyDetail(near) ?? combinedGap(policies, evaluation) ?? evaluation.fails,
     matchingPolicies: [],
     nearMissPolicies: near.length ? near : undefined,
     remediation: evaluation.remediation,
@@ -485,6 +555,18 @@ export function evaluateAdminRoles(
   }
 
   if (known && roles.eligibleCollected) {
+    // Each piece has to reach every role on its own set of policies.
+    const groups = pieceGroups(policies, evaluation).map((g) => g.filter(targetsAdmins));
+    if (groups.length && groups.every(complete)) {
+      const together = [...new Set(groups.flat())];
+      return {
+        status: "pass",
+        detail: `${quoted(together)} together ${evaluation.passes} and reach every assigned admin role.`,
+        matchingPolicies: together.map((p) => p.displayName),
+        ...warningFor(together, evaluation.criteria),
+      };
+    }
+
     const excluding = passingButForExclusions(policies, evaluation.criteria).filter(targetsAdmins);
     const set = [...candidates, ...excluding];
     if (excluding.length && complete(set)) {

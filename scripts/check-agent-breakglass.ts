@@ -557,6 +557,24 @@ const checks: Array<[string, () => void]> = [
       assert.equal(of(applyConfirmations(source, analyzeAllPolicies(source), [of(before, "auth")!.confirmKey!]), "auth")?.severity, "medium");
     },
   ],
+  [
+    "Microsoft-managed plan rules are reported but not scored, except a missing break-glass exclusion that is On",
+    () => {
+      const open = { ...userPolicy.conditions.users, excludeGroups: [] };
+      const rule = (id: string, state: "enabled" | "enabledForReportingButNotEnforced") => ({
+        id, displayName: `Microsoft-managed: ${id}`, state,
+        conditions: { users: open, applications: userPolicy.conditions.applications },
+        controls: { grantControls: { operator: "OR" as const, builtInControls: ["block"] } },
+      });
+      const source = context([policy("others", { users: { ...userPolicy.conditions.users, excludeGroups: ["bg"] } })]);
+      source.policyPlans = [{ id: "managed", displayName: "Security Defaults", templateId: "template",
+        rules: [rule("on", "enabled"), rule("trial", "enabledForReportingButNotEnforced")] }] as never;
+      const scored = analyzeAllPolicies(source).findings.filter((f) => f.severity !== "info");
+      assert.ok(scored.every((f) => f.policyId !== "managed/trial"));
+      assert.ok(scored.some((f) => f.policyId === "managed/on" && /break-glass/i.test(f.title)));
+      assert.ok(scored.every((f) => f.policyId !== "managed/on" || /break-glass/i.test(`${f.category} ${f.title}`)));
+    },
+  ],
 ];
 
 let failed = 0;

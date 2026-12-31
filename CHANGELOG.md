@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Policies can pass a CIS control together.** Entra applies every matching policy, so separate High and Medium sign-in risk policies (5.2.2.7, 5.2.2.8), one legacy-auth block per client type, or sign-in frequency and browser persistence in two policies (5.2.2.4) now pass when each meets the rest of the control. When only part is covered, the card names the policy that would complete it and what it still needs.
+- A custom policy plan that doesn't exclude break-glass in its shared conditions is called out as info.
+- **Microsoft-managed plan rules don't affect the score.** Their findings are reported as info. A missing break-glass exclusion on a rule that is On still counts, because rule exclusions can be edited.
 - **Intentional protection policies can be confirmed.** A policy built for break-glass (it targets only the emergency accounts, or is named for them, with no role beyond Global Administrator) now asks you to confirm it: low when it only requires strong sign-in, medium when it adds other restrictions. A Global Admin only policy that doesn't exclude break-glass can be confirmed too. Confirmed findings become info and stop affecting the score; you can undo this, the choice is stored in your browser, and tightening a dedicated break-glass policy asks again. An unconditional block of all apps stays critical. The MCP `analyze_export` tool accepts `confirmedProtectionPolicies`.
 - CIS cards label each matching or near-miss entry as a **Policy** or **Plan rule** with where to find it, show the new policy and policy plan rule designs side by side, and report how many policies and plan rules were checked.
 

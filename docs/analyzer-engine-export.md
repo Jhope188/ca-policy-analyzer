@@ -44,7 +44,7 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [scripts/export-analyzer-engine.ts](../scripts/export-analyzer-engine.ts) | 13483 | `4e5da2b4065ce12e16ed2e6747b260dbdea45ca7a8f475968576c03f8ef207b1` |
 | [src/data/app-descriptions.ts](../src/data/app-descriptions.ts) | 19204 | `9b2e8fe15d07aa4998d860f290e99692df6c3904f2e71b06a003bb8bf242a622` |
 | [src/data/ca-bypass-database.ts](../src/data/ca-bypass-database.ts) | 20419 | `b465a0d907a2edad5635915820dab96d669554246f56616662821ba14b75e5e0` |
-| [src/data/cis-benchmarks.ts](../src/data/cis-benchmarks.ts) | 79318 | `f00e01563d002d296a6d34f028015d11fd0936ad1765420ea76bc59d05788f58` |
+| [src/data/cis-benchmarks.ts](../src/data/cis-benchmarks.ts) | 79666 | `70f7b24a97c02c9d498fe75a41f6ecca613f3409d5f9b1666c015b3769a07e5b` |
 | [src/data/conditional-access-history.json](../src/data/conditional-access-history.json) | 3249 | `d6f1f13e22cdf42d1ad4cf2c05d94ba00bdfabe102a824411d954b39fcaa0d8f` |
 | [src/data/conditional-access-history.ts](../src/data/conditional-access-history.ts) | 2000 | `e3ef99802fb049d2e791a5908818d2c22c0cfc0ac8d58940697dd222902a9776` |
 | [src/data/first-party-apps.ts](../src/data/first-party-apps.ts) | 6919 | `dfdb060790aab0c54359df39b40e3c1a845150e0fb06fcfb1ebf79d4c6e330fb` |
@@ -53,9 +53,9 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [src/data/microsoft-managed-policies.ts](../src/data/microsoft-managed-policies.ts) | 2967 | `cae94ce7ff96455a9cb232f1695d9642045a3d5f54730ee0ad8af229a046b717` |
 | [src/data/policy-templates.ts](../src/data/policy-templates.ts) | 106980 | `fd34964c9be53f4b2d7226355cc11fe7db4874091cadeb7cb17e237c9f8d00f2` |
 | [src/lib/analysis-export.ts](../src/lib/analysis-export.ts) | 1310 | `2a64cadefb70428d0885db905c2354435e0c4923f85b7914551020cbd0239d81` |
-| [src/lib/analyzer.ts](../src/lib/analyzer.ts) | 215640 | `b2e39a7e72ea1dff53cb56a6162d7d2dfbf6bd71730413ddc1b4c935e0fe3a98` |
+| [src/lib/analyzer.ts](../src/lib/analyzer.ts) | 218200 | `25252756cb900c5567f360ad3e39c838e4e4e14fb27f97d0dbffc7815931b722` |
 | [src/lib/baseline-gap.ts](../src/lib/baseline-gap.ts) | 11144 | `04a0487c106eaedd3595ac9826ad7a3028184ce7b4919b9c4be7d64dfd0252f7` |
-| [src/lib/cis-criteria.ts](../src/lib/cis-criteria.ts) | 27333 | `ec88bd318b61a7bf23e78dee38ad59d37d25795f6444a9919e9b5193fb2e6e24` |
+| [src/lib/cis-criteria.ts](../src/lib/cis-criteria.ts) | 31481 | `719756edb43642cc79cf1880a382b6da14a4207cd54ef8f188567462af1f5c2b` |
 | [src/lib/condition-labels.ts](../src/lib/condition-labels.ts) | 2865 | `00fc69f66b8077c31d76199eb1cb4c5415c14b9951ef51df7b0a1f938a625f9e` |
 | [src/lib/deployment-plan.ts](../src/lib/deployment-plan.ts) | 18147 | `fa9338ff0bd199c5dcb14e78d5f7ca285768d893d88d8a29e18ba38551d1ab48` |
 | [src/lib/graph-client.ts](../src/lib/graph-client.ts) | 81516 | `24a4fd83d4368db955e3b0f4914fc20d8ed9959269f9cd2518024fe842141c2f` |
@@ -65,7 +65,7 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [src/lib/persona-coverage.ts](../src/lib/persona-coverage.ts) | 16802 | `1fd524264041c3a72aa6caa1de3988db18bbca90cb819adce35185da5dae5424` |
 | [src/lib/personas.ts](../src/lib/personas.ts) | 14100 | `2a4731bc55cfc72b73d2af74ee64b0421eca7271b4babc38880213d9d76a2a09` |
 | [src/lib/phishing-resistant.ts](../src/lib/phishing-resistant.ts) | 2355 | `c9f6dc2ed28f99106813f39b58c0d98edd0f911a4a88b167f33d67eea78450a9` |
-| [src/lib/plan-rules.ts](../src/lib/plan-rules.ts) | 3590 | `edad967210c4707b9369e188d88a411e004b7bea3f36567cad46fa60114c174f` |
+| [src/lib/plan-rules.ts](../src/lib/plan-rules.ts) | 3779 | `bd575e4da11f0ac3978e72e4cc56b46cc7c231cf2640227e072c7bc8f91ede73` |
 | [src/lib/policy-app-impact.ts](../src/lib/policy-app-impact.ts) | 13061 | `285909b2084642e683a09d26b517b57039508ce0b0198b240d2d2f3ca84c32e3` |
 | [src/lib/policy-plan-conflict-detector.ts](../src/lib/policy-plan-conflict-detector.ts) | 20122 | `0747caa7f6e722aced1202ae7a50eeb73042973c2f43c6653ad6f87004f71fba` |
 | [src/lib/policy-plan-migration-recommender.ts](../src/lib/policy-plan-migration-recommender.ts) | 57834 | `7d7c357deb9de689cdcc277147dc6e594df3335e72127dc5637d1e57e5593f79` |
@@ -3312,7 +3312,8 @@ export const CIS_CONTROLS: CISControl[] = [
     licenseRequirement: "entraIdP2",
     description:
       "An enabled CA policy must require MFA with sign-in frequency 'Every time' for high and medium risk sign-ins, " +
-      "for all users and resources. Requires Entra ID P2; classified E5 Level 1 in CIS v8.",
+      "for all users and resources. Separate High and Medium policies also count. " +
+      "Requires Entra ID P2; classified E5 Level 1 in CIS v8.",
     policyGuidance: {
       suggestedName: "YOURORG - P2 - GLOBAL - GRANT - SignInRisk-MediumHigh",
       portalSteps: [
@@ -3343,6 +3344,7 @@ export const CIS_CONTROLS: CISControl[] = [
       evaluate(policies, {
         criteria: [is.allUsers, is.allApps, is.noAppExclusions, is.signInRisk, is.blockOrMfa, is.blockOrEveryTime, is.noUserRisk],
         relevant: (p) => !!p.conditions.signInRiskLevels?.length,
+        separable: [is.signInRisk],
         passes: "challenging high and medium risk sign-ins",
         fails: "No enabled policy challenges both high and medium risk sign-ins for all users and resources. Requires Entra ID P2.",
         remediation:
@@ -3457,6 +3459,7 @@ export const CIS_CONTROLS: CISControl[] = [
       evaluate(policies, {
         criteria: [is.allUsers, is.allApps, is.noAppExclusions, is.legacyClients, is.block],
         relevant: (p) => blocks(p) && p.conditions.clientAppTypes.some((t) => t === "exchangeActiveSync" || t === "other"),
+        separable: [is.legacyClients],
         passes: "blocking legacy authentication",
         fails: "No enabled policy blocks both legacy client types for all users and resources.",
         remediation:
@@ -3642,7 +3645,9 @@ export const CIS_CONTROLS: CISControl[] = [
     check: (policies, context) =>
       evaluateAdminRoles(policies, context, {
         criteria: [is.allApps, is.noAppExclusions, is.unscoped, is.sifWithin(4, "4 hours"), is.neverPersistent],
-        relevant: (p) => hasAdminRoles(p) && !!p.sessionControls?.signInFrequency?.isEnabled,
+        relevant: (p) => hasAdminRoles(p) &&
+          (!!p.sessionControls?.signInFrequency?.isEnabled || !!p.sessionControls?.persistentBrowser?.isEnabled),
+        separable: [is.sifWithin(4, "4 hours"), is.neverPersistent],
         passes: "enforces 4-hour, non-persistent sessions",
         fails: "No enabled policy limits admin sign-in frequency to 4 hours with non-persistent browser sessions.",
         remediation:
@@ -3731,6 +3736,7 @@ export const CIS_CONTROLS: CISControl[] = [
       evaluate(policies, {
         criteria: [is.allUsers, is.allApps, is.noAppExclusions, is.signInRisk, is.block, is.noUserRisk],
         relevant: (p) => !!p.conditions.signInRiskLevels?.length,
+        separable: [is.signInRisk],
         passes: "blocking high and medium risk sign-ins",
         fails: "No enabled policy blocks both high and medium risk sign-ins for all users and resources.",
         remediation:
@@ -3837,6 +3843,7 @@ export const CIS_CONTROLS: CISControl[] = [
       evaluate(policies, {
         criteria: [is.allUsers, is.intuneEnrollment, is.mfa, is.sifEveryTime],
         relevant: is.intuneEnrollment.ok,
+        separable: [is.mfa, is.sifEveryTime],
         passes: "requiring MFA every time for Intune Enrollment",
         fails: "No enabled policy requires MFA with 'Every time' sign-in for Microsoft Intune Enrollment.",
         remediation:
@@ -10144,6 +10151,7 @@ export function analyzeAllPolicies(tenant: TenantContext): AnalysisResult {
   }
 
   findings.push(...checkPlanSharedEmergencyAccess(context, breakGlass));
+  findings.push(...checkPlanSharedExclusion(context, breakGlass));
 
   // Tenant-wide checks
   findings.push(...checkTenantWideGaps(context));
@@ -10254,10 +10262,72 @@ export function analyzeAllPolicies(tenant: TenantContext): AnalysisResult {
     }
   }
 
+  unscoreMicrosoftManagedRules(context, findings, policyResults);
+
   const summary = buildSummary(tenant, findings);
   const overallScore = calculateScore(summary);
 
   return { tenantSummary: summary, policyResults, findings, exclusionFindings, overallScore };
+}
+
+/**
+ * Microsoft owns the rules in its managed plans, so their findings are reported
+ * but not scored. A missing break-glass exclusion on a rule that is On still
+ * counts, because exclusions can be edited per rule.
+ */
+function unscoreMicrosoftManagedRules(
+  context: TenantContext,
+  findings: Finding[],
+  policyResults: PolicyResult[]
+): void {
+  const managed = new Map<string, string>(
+    (context.policyPlans ?? [])
+      .filter((plan) => plan.templateId)
+      .flatMap((plan) => plan.rules
+        .filter((rule) => /^microsoft[- ]managed\b/i.test(rule.displayName))
+        .map((rule) => [`${plan.id}/${rule.id}`, rule.state] as const))
+  );
+  const unscored = (f: Finding): Finding => {
+    const state = managed.get(f.policyId);
+    if (!state || f.severity === "info") return f;
+    if (state === "enabled" && /break-glass/i.test(`${f.category} ${f.title}`)) return f;
+    return {
+      ...f,
+      severity: "info",
+      confirmKey: undefined,
+      title: `${f.title} (Microsoft-managed, not scored)`,
+      description: `${f.description}\n\nMicrosoft manages this rule, so it does not affect your score.`,
+    };
+  };
+  findings.splice(0, findings.length, ...findings.map(unscored));
+  for (const result of policyResults) result.findings = result.findings.map(unscored);
+}
+
+/** A rule added to a plan later only inherits break-glass protection from the shared conditions. */
+function checkPlanSharedExclusion(
+  context: TenantContext,
+  breakGlass: BreakGlassCandidate | null
+): Finding[] {
+  if (!breakGlass) return [];
+  const field = breakGlass.type === "user" ? "Users" : "Groups";
+  return (context.policyPlans ?? [])
+    .filter((plan) => !plan.templateId)
+    .filter((plan) => {
+      const users = plan.sharedConditions?.users;
+      return ![...(users?.[`exclude${field}`] ?? []), ...(users?.[`include${field}`] ?? [])].includes(breakGlass.id);
+    })
+    .map((plan) => ({
+      id: nextFindingId(),
+      policyId: plan.id,
+      policyName: plan.displayName,
+      severity: "info",
+      category: "Break-Glass",
+      title: "Policy plan does not exclude break-glass in its shared conditions",
+      description:
+        "Rules can exclude emergency access one at a time, but a new rule added to this plan would not be protected.",
+      recommendation:
+        `Add the break-glass ${breakGlass.type} to the plan's shared conditions under Excluded ${field.toLowerCase()}.`,
+    }));
 }
 
 // ─── Check: FOCI Family Exclusions ───────────────────────────────────────────
@@ -14488,6 +14558,8 @@ export interface Criterion {
   scope?: boolean;
   /** Something to call out on a policy that meets the criterion */
   warn?: (p: Policy) => string | undefined;
+  /** Pieces of this criterion that different policies may each supply */
+  parts?: Criterion[];
 }
 
 const criterion = (met: string, gap: Criterion["gap"], ok: (p: Policy) => boolean): Criterion => ({ met, gap, ok });
@@ -14624,8 +14696,12 @@ export const is = {
   neverPersistent: criterion("Browser sessions are never persistent", "Persistent browser session is not 'Never persistent'",
     (p) => p.sessionControls?.persistentBrowser?.isEnabled === true &&
       p.sessionControls.persistentBrowser.mode === "never"),
-  signInRisk: scoping("Covers high and medium sign-in risk", "Sign-in risk must include both High and Medium",
-    (p) => ["high", "medium"].every((level) => p.conditions.signInRiskLevels?.includes(level))),
+  signInRisk: {
+    ...scoping("Covers high and medium sign-in risk", "Sign-in risk must cover High and Medium, here or in a second policy",
+      (p) => ["high", "medium"].every((level) => p.conditions.signInRiskLevels?.includes(level))),
+    parts: ["high", "medium"].map((level) => criterion(`Covers ${level} sign-in risk`,
+      `Does not cover ${level} sign-in risk`, (p) => p.conditions.signInRiskLevels?.includes(level) === true)),
+  },
   noUserRisk: criterion("No user risk condition", "Also requires a user risk level",
     (p) => !p.conditions.userRiskLevels?.length),
   noSignInRisk: criterion("No sign-in risk condition", "Also requires a sign-in risk level",
@@ -14688,8 +14764,12 @@ export const is = {
       return session?.secureSignInSession?.isEnabled === true ||
         session?.tokenProtection?.signInSessionTokenProtection?.isEnabled === true;
     }),
-  legacyClients: criterion("Covers both legacy client types", "Client apps must include Exchange ActiveSync AND Other clients",
-    (p) => ["exchangeActiveSync", "other"].every((t) => p.conditions.clientAppTypes?.includes(t))),
+  legacyClients: {
+    ...criterion("Covers both legacy client types", "Client apps must include Exchange ActiveSync AND Other clients",
+      (p) => ["exchangeActiveSync", "other"].every((t) => p.conditions.clientAppTypes?.includes(t))),
+    parts: ["exchangeActiveSync", "other"].map((type) => criterion(`Covers ${type} clients`,
+      `Does not cover ${type} clients`, (p) => p.conditions.clientAppTypes?.includes(type) === true)),
+  },
   coversGuests: criterion("Applies to guest users", "Does not apply to all guest user types",
     (p) => {
       const users = p.conditions.users;
@@ -14726,6 +14806,8 @@ interface Evaluation {
   passes: string;
   fails: string;
   remediation: string;
+  /** Criteria that different policies may satisfy, because Entra applies every matching policy */
+  separable?: Criterion[];
 }
 
 function stateGap(p: Policy): string | undefined {
@@ -14851,6 +14933,51 @@ function withExclusions(
   };
 }
 
+/** What every policy in a combination must meet, and the pieces they can share out. */
+function splitCriteria({ criteria, separable = [] }: Evaluation) {
+  // Matched by name: parameterised criteria are new objects on every call.
+  const shared = new Set(separable.map((c) => c.met));
+  return {
+    base: criteria.filter((c) => !shared.has(c.met)),
+    pieces: separable.flatMap((c) => c.parts ?? [c]),
+  };
+}
+
+/** For each piece, the enforced policies that supply it. Empty when nothing can be split. */
+function pieceGroups(policies: Policy[], evaluation: Evaluation, ignoreExclusions = false): Policy[][] {
+  const { base, pieces } = splitCriteria(evaluation);
+  const required = ignoreExclusions ? base.filter((c) => c !== is.noAppExclusions) : base;
+  return pieces.map((piece) => enforced(policies, [...required, piece]));
+}
+
+/** The fewest named policies that supply every piece, or nothing if a piece is missing. */
+function combination(groups: Policy[][]): Policy[] {
+  if (!groups.length || groups.some((g) => !g.length)) return [];
+  return groups.reduce<Policy[]>((set, g) => (g.some((p) => set.includes(p)) ? set : [...set, g[0]]), []);
+}
+
+/** When policies already cover part of a control, names what would complete it. */
+function combinedGap(policies: Policy[], evaluation: Evaluation): string | undefined {
+  const { base, pieces } = splitCriteria(evaluation);
+  const groups = pieceGroups(policies, evaluation);
+  const covered = groups.find((g) => g.length)?.[0];
+  const missing = pieces.find((_, i) => !groups[i].length);
+  if (!covered || !missing) return undefined;
+  const [best] = policies
+    .filter((p) => !hasAgentContext(p) && evaluation.relevant(p) && missing.ok(p))
+    .map((p) => {
+      const gaps = base.filter((c) => !c.ok(p)).map((c) => typeof c.gap === "function" ? c.gap(p) : c.gap);
+      const state = stateGap(p);
+      return { name: p.displayName, gaps: state ? [...gaps, state] : gaps };
+    })
+    .sort((a, b) => a.gaps.length - b.gaps.length);
+  if (!best) return undefined;
+  return `"${covered.displayName}" covers part of this. "${best.name}" would complete it once fixed: ` +
+    `${best.gaps.join("; ")}.`;
+}
+
+const quoted = (policies: Policy[]) => policies.map((p) => `"${p.displayName}"`).join(" and ");
+
 export function evaluate(policies: Policy[], evaluation: Evaluation): CISCheckResult {
   const matching = enforced(policies, evaluation.criteria);
   const names = matching.map((p) => p.displayName);
@@ -14862,7 +14989,20 @@ export function evaluate(policies: Policy[], evaluation: Evaluation): CISCheckRe
       ...warningFor(matching, evaluation.criteria),
     };
   }
+  const together = combination(pieceGroups(policies, evaluation));
+  if (together.length > 0) {
+    return {
+      status: "pass",
+      detail: `${quoted(together)} together meet this control, ${evaluation.passes}.`,
+      matchingPolicies: together.map((p) => p.displayName),
+      ...warningFor(together, evaluation.criteria),
+    };
+  }
   const excluding = passingButForExclusions(policies, evaluation.criteria);
+  const combinedExcluding = excluding.length ? [] : combination(pieceGroups(policies, evaluation, true));
+  if (combinedExcluding.length && evaluation.criteria.includes(is.noAppExclusions)) {
+    return withExclusions(combinedExcluding, evaluation.criteria, `together ${evaluation.passes}`);
+  }
   if (excluding.length > 0) {
     // One is enough; take the policy with the fewest things to justify.
     const [best] = [...excluding].sort((a, b) =>
@@ -14874,7 +15014,7 @@ export function evaluate(policies: Policy[], evaluation: Evaluation): CISCheckRe
   const near = nearMisses(policies, evaluation);
   return {
     status: "fail",
-    detail: readyDetail(near) ?? evaluation.fails,
+    detail: readyDetail(near) ?? combinedGap(policies, evaluation) ?? evaluation.fails,
     matchingPolicies: [],
     nearMissPolicies: near.length ? near : undefined,
     remediation: evaluation.remediation,
@@ -14950,6 +15090,18 @@ export function evaluateAdminRoles(
   }
 
   if (known && roles.eligibleCollected) {
+    // Each piece has to reach every role on its own set of policies.
+    const groups = pieceGroups(policies, evaluation).map((g) => g.filter(targetsAdmins));
+    if (groups.length && groups.every(complete)) {
+      const together = [...new Set(groups.flat())];
+      return {
+        status: "pass",
+        detail: `${quoted(together)} together ${evaluation.passes} and reach every assigned admin role.`,
+        matchingPolicies: together.map((p) => p.displayName),
+        ...warningFor(together, evaluation.criteria),
+      };
+    }
+
     const excluding = passingButForExclusions(policies, evaluation.criteria).filter(targetsAdmins);
     const set = [...candidates, ...excluding];
     if (excluding.length && complete(set)) {
@@ -19892,7 +20044,13 @@ export function planRulesAsPolicies(
           },
         },
         grantControls: grant
-          ? { ...grant, operator: grant.operator ?? "OR", builtInControls: grant.builtInControls ?? [] }
+          ? {
+              ...grant,
+              operator: grant.operator ?? "OR",
+              builtInControls: grant.builtInControls ?? [],
+              customAuthenticationFactors: grant.customAuthenticationFactors ?? [],
+              termsOfUse: grant.termsOfUse ?? [],
+            }
           : null,
         sessionControls: rule.controls?.sessionControls ?? null,
       } as unknown as ConditionalAccessPolicy;

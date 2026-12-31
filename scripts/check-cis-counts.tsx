@@ -92,6 +92,26 @@ const second = { ...rolesOnly, id: "second", displayName: "second",
 const twoRoles = withRoles({ eligibleCollected: true, assignments: [holder("admin-role"), holder("other-role")] });
 assert.equal(strengthControl.check([rolesOnly, second], twoRoles).status, "pass");
 
+// Separate policies can each supply part of a control, because Entra applies all of them.
+const riskPolicy = (level: string, everyTime = true) => ({ ...builtIn, id: level, displayName: level,
+  conditions: { ...builtIn.conditions, signInRiskLevels: [level] },
+  sessionControls: everyTime ? { signInFrequency: { isEnabled: true, frequencyInterval: "everyTime" } } : undefined,
+}) as typeof context.policies[number];
+const signInRisk = (...policies: typeof context.policies) =>
+  CIS_CONTROLS.find((control) => control.id === "5.2.2.7")!.check(policies, context);
+assert.equal(signInRisk(riskPolicy("high"), riskPolicy("medium")).status, "pass");
+assert.deepEqual(signInRisk(riskPolicy("high"), riskPolicy("medium")).matchingPolicies, ["high", "medium"]);
+assert.equal(signInRisk(riskPolicy("high")).status, "fail");
+const incomplete = signInRisk(riskPolicy("high"), riskPolicy("medium", false));
+assert.equal(incomplete.status, "fail");
+assert.match(incomplete.detail, /"medium" would complete it once fixed: Sign-in frequency is not set to Every time/);
+const session = (id: string, sessionControls: object) =>
+  ({ ...rolesOnly, id, displayName: id, grantControls: undefined, sessionControls }) as unknown as typeof context.policies[number];
+assert.equal(CIS_CONTROLS.find((control) => control.id === "5.2.2.4")!.check([
+  session("sif", { signInFrequency: { isEnabled: true, value: 4, type: "hours" } }),
+  session("browser", { persistentBrowser: { isEnabled: true, mode: "never" } }),
+], adminContext).status, "pass");
+
 // Policy plan rules count: enforced rules pass, report-only full matches are called out.
 const planContext = (state: "enabled" | "enabledForReportingButNotEnforced") => ({ ...adminContext, policies: [],
   policyPlans: [{ id: "plan", displayName: "Plan", sharedConditions: { users: rolesOnly.conditions.users },

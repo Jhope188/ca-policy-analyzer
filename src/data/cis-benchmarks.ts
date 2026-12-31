@@ -501,7 +501,8 @@ export const CIS_CONTROLS: CISControl[] = [
     licenseRequirement: "entraIdP2",
     description:
       "An enabled CA policy must require MFA with sign-in frequency 'Every time' for high and medium risk sign-ins, " +
-      "for all users and resources. Requires Entra ID P2; classified E5 Level 1 in CIS v8.",
+      "for all users and resources. Separate High and Medium policies also count. " +
+      "Requires Entra ID P2; classified E5 Level 1 in CIS v8.",
     policyGuidance: {
       suggestedName: "YOURORG - P2 - GLOBAL - GRANT - SignInRisk-MediumHigh",
       portalSteps: [
@@ -532,6 +533,7 @@ export const CIS_CONTROLS: CISControl[] = [
       evaluate(policies, {
         criteria: [is.allUsers, is.allApps, is.noAppExclusions, is.signInRisk, is.blockOrMfa, is.blockOrEveryTime, is.noUserRisk],
         relevant: (p) => !!p.conditions.signInRiskLevels?.length,
+        separable: [is.signInRisk],
         passes: "challenging high and medium risk sign-ins",
         fails: "No enabled policy challenges both high and medium risk sign-ins for all users and resources. Requires Entra ID P2.",
         remediation:
@@ -646,6 +648,7 @@ export const CIS_CONTROLS: CISControl[] = [
       evaluate(policies, {
         criteria: [is.allUsers, is.allApps, is.noAppExclusions, is.legacyClients, is.block],
         relevant: (p) => blocks(p) && p.conditions.clientAppTypes.some((t) => t === "exchangeActiveSync" || t === "other"),
+        separable: [is.legacyClients],
         passes: "blocking legacy authentication",
         fails: "No enabled policy blocks both legacy client types for all users and resources.",
         remediation:
@@ -831,7 +834,9 @@ export const CIS_CONTROLS: CISControl[] = [
     check: (policies, context) =>
       evaluateAdminRoles(policies, context, {
         criteria: [is.allApps, is.noAppExclusions, is.unscoped, is.sifWithin(4, "4 hours"), is.neverPersistent],
-        relevant: (p) => hasAdminRoles(p) && !!p.sessionControls?.signInFrequency?.isEnabled,
+        relevant: (p) => hasAdminRoles(p) &&
+          (!!p.sessionControls?.signInFrequency?.isEnabled || !!p.sessionControls?.persistentBrowser?.isEnabled),
+        separable: [is.sifWithin(4, "4 hours"), is.neverPersistent],
         passes: "enforces 4-hour, non-persistent sessions",
         fails: "No enabled policy limits admin sign-in frequency to 4 hours with non-persistent browser sessions.",
         remediation:
@@ -920,6 +925,7 @@ export const CIS_CONTROLS: CISControl[] = [
       evaluate(policies, {
         criteria: [is.allUsers, is.allApps, is.noAppExclusions, is.signInRisk, is.block, is.noUserRisk],
         relevant: (p) => !!p.conditions.signInRiskLevels?.length,
+        separable: [is.signInRisk],
         passes: "blocking high and medium risk sign-ins",
         fails: "No enabled policy blocks both high and medium risk sign-ins for all users and resources.",
         remediation:
@@ -1026,6 +1032,7 @@ export const CIS_CONTROLS: CISControl[] = [
       evaluate(policies, {
         criteria: [is.allUsers, is.intuneEnrollment, is.mfa, is.sifEveryTime],
         relevant: is.intuneEnrollment.ok,
+        separable: [is.mfa, is.sifEveryTime],
         passes: "requiring MFA every time for Intune Enrollment",
         fails: "No enabled policy requires MFA with 'Every time' sign-in for Microsoft Intune Enrollment.",
         remediation:

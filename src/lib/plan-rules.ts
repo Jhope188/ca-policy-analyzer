@@ -83,7 +83,13 @@ export function planRulesAsPolicies(
           },
         },
         grantControls: grant
-          ? { ...grant, operator: grant.operator ?? "OR", builtInControls: grant.builtInControls ?? [] }
+          ? {
+              ...grant,
+              operator: grant.operator ?? "OR",
+              builtInControls: grant.builtInControls ?? [],
+              customAuthenticationFactors: grant.customAuthenticationFactors ?? [],
+              termsOfUse: grant.termsOfUse ?? [],
+            }
           : null,
         sessionControls: rule.controls?.sessionControls ?? null,
       } as unknown as ConditionalAccessPolicy;
