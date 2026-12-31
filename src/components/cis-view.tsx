@@ -93,14 +93,15 @@ function SourceName({ name }: { name: string }) {
   );
 }
 
-function DesignCard({ title, names, path, steps }: {
+function DesignCard({ title, names, path, steps, className }: {
   title: string;
   names: [string, string][];
   path: string;
   steps: GuidanceStep[];
+  className?: string;
 }) {
   return (
-    <section aria-label={title} className="min-w-0 space-y-3 rounded-lg bg-raised p-3">
+    <section aria-label={title} tabIndex={0} className={cn("min-w-0 space-y-3 rounded-lg bg-raised p-3", className)}>
       <h6 className="text-sm font-semibold text-white">{title}</h6>
       {names.map(([label, value]) => (
         <div key={label} className="flex flex-wrap items-center gap-2">
@@ -434,7 +435,7 @@ function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
                     ? "Part 2: Create Conditional Access Policy"
                     : planRule ? "Recommended design: choose one" : "Recommended Policy"}
                 </h5>
-                <div className={cn("grid items-start gap-3", planRule && "xl:grid-cols-2")}>
+                <div className={cn("grid gap-3", planRule && "xl:grid-cols-2")}>
                   <DesignCard
                     title="New policy"
                     names={[["Suggested name:", control.policyGuidance.suggestedName]]}
@@ -442,12 +443,16 @@ function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
                     steps={control.policyGuidance.portalSteps}
                   />
                   {planRule && (
-                    <DesignCard
-                      title="Rule in a policy plan (preview)"
-                      names={[["Plan:", planRule.planName], ["Rule:", planRule.ruleName]]}
-                      path="Entra Admin Center → Protection → Conditional Access → Policy plans:"
-                      steps={planRule.steps}
-                    />
+                    // Out of flow when side by side, so the policy card sets the height and this one scrolls.
+                    <div className="relative min-w-0">
+                      <DesignCard
+                        title="Rule in a policy plan (preview)"
+                        names={[["Plan:", planRule.planName], ["Rule:", planRule.ruleName]]}
+                        path="Entra Admin Center → Protection → Conditional Access → Policy plans:"
+                        steps={planRule.steps}
+                        className="xl:absolute xl:inset-0 xl:overflow-y-auto"
+                      />
+                    </div>
                   )}
                 </div>
               </div>
