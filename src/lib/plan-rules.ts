@@ -6,9 +6,28 @@
 import type {
   ConditionalAccessPolicy,
   ConditionalAccessPolicyPlanWithRules,
+  DirectoryObject,
 } from "@/lib/graph-client";
 
 type Raw = Record<string, unknown>;
+
+export const EMERGENCY_ACCESS_NAME = /break[\s_-]*glass|emergency[\s_-]*access/i;
+
+/**
+ * Emergency access (break-glass) accounts or groups that are *included* by a
+ * targeting block. They should only ever be excluded.
+ */
+export function includedEmergencyAccess(
+  users: { includeUsers?: string[]; includeGroups?: string[] } | undefined,
+  directoryObjects: Map<string, DirectoryObject> | undefined,
+  knownId?: string
+): { id: string; name: string }[] {
+  return [...(users?.includeUsers ?? []), ...(users?.includeGroups ?? [])].flatMap((id) => {
+    const name = (directoryObjects?.get(id) ?? directoryObjects?.get(id.toLowerCase()))?.displayName;
+    const known = id.toLowerCase() === knownId?.toLowerCase();
+    return known || EMERGENCY_ACCESS_NAME.test(name ?? "") ? [{ id, name: name ?? id }] : [];
+  });
+}
 
 /** Graph returns unconfigured condition fields as null or []. */
 function configured(value: object | null | undefined): Raw {
@@ -39,6 +58,7 @@ export function planRulesAsPolicies(
         id: `${plan.id}/${rule.id}`,
         displayName: `${rule.displayName} (rule in ${plan.displayName})`,
         state: rule.state,
+        templateId: plan.templateId ?? null,
         conditions: {
           userRiskLevels: [],
           signInRiskLevels: [],

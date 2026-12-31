@@ -10,8 +10,8 @@
  * This intentionally mirrors `buildVisualization` in analyzer.ts rather than
  * reusing it directly - that function assumes every field on a full
  * `ConditionalAccessPolicy` is present, which shared conditions and rules
- * aren't guaranteed to be. Kept separate, and read-only (no findings/scoring)
- * since only the CIS checks evaluate plan rules (see plan-rules.ts).
+ * aren't guaranteed to be. Kept separate and display-only: findings and CIS
+ * evaluate plan rules through plan-rules.ts.
  */
 
 import {

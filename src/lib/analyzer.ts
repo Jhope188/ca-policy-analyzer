@@ -37,6 +37,7 @@ import { assessPhishingResistantStrength, policyUsesPhishingResistant } from "./
 import { describeUserAction, targetsAccountRecovery } from "./user-actions";
 import { describeAuthenticationFlows, describeTermsOfUse, summarizeGuestsOrExternalUsers } from "./condition-labels";
 import { hasAgentContext, policyTargetsUsers, targetsAgentIdentities } from "./policy-scope";
+import { EMERGENCY_ACCESS_NAME, includedEmergencyAccess, planRulesAsPolicies } from "./plan-rules";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -167,10 +168,13 @@ function nextFindingId(): string {
   return `F-${String(++findingCounter).padStart(4, "0")}`;
 }
 
-export function analyzeAllPolicies(context: TenantContext): AnalysisResult {
+export function analyzeAllPolicies(tenant: TenantContext): AnalysisResult {
   findingCounter = 0;
   const findings: Finding[] = [];
   const policyResults: PolicyResult[] = [];
+  // Policy plan rules enforce like policies, so they get the same checks.
+  const planRules = planRulesAsPolicies(tenant.policyPlans);
+  const context: TenantContext = { ...tenant, policies: [...tenant.policies, ...planRules] };
 
   // Identify break-glass candidate once for use in per-policy checks
   const breakGlass = identifyBreakGlass(context);
@@ -209,12 +213,16 @@ export function analyzeAllPolicies(context: TenantContext): AnalysisResult {
 
     findings.push(...policyFindings);
 
+    // Plan rules are listed on the Policy Plans tab, not the Policies tab.
+    if (planRules.includes(policy)) continue;
     policyResults.push({
       policy,
       findings: policyFindings,
       visualization: buildVisualization(policy, context),
     });
   }
+
+  findings.push(...checkPlanSharedEmergencyAccess(context, breakGlass));
 
   // Tenant-wide checks
   findings.push(...checkTenantWideGaps(context));
@@ -233,7 +241,7 @@ export function analyzeAllPolicies(context: TenantContext): AnalysisResult {
       category: "Assistive Agents",
       title: "Assistive-agent protection: coverage unverified",
       description: "No active standalone policy with agent-context selectors was found in the collected data. " +
-        "Older exports or API responses may omit preview fields, and policy plans are not assessed by this check. " +
+        "Older exports or API responses may omit preview fields. " +
         "This does not prove that assistive-agent protection is absent.",
       recommendation: "Review the Entra assistive-agent setting and policy plans; consider Microsoft's high-risk block example in report-only. " +
         "Verify licensing, agent identity, WAM for supported local Windows scenarios, and sign-in evidence before enforcement.",
@@ -325,7 +333,7 @@ export function analyzeAllPolicies(context: TenantContext): AnalysisResult {
     }
   }
 
-  const summary = buildSummary(context, findings);
+  const summary = buildSummary(tenant, findings);
   const overallScore = calculateScore(summary);
 
   return { tenantSummary: summary, policyResults, findings, exclusionFindings, overallScore };
@@ -2697,11 +2705,6 @@ interface BreakGlassCandidate {
   type: "user" | "group";
 }
 
-/** Matches "Breakglass", "Break-glass", "Break glass" (case-insensitive) in a
- * directory object's display name - see issue #44. A deliberately-named
- * break-glass group is a far stronger signal than exclusion frequency alone. */
-const BREAK_GLASS_NAME_PATTERN = /break[\s-]?glass/i;
-
 /**
  * Identifies the most likely break-glass account or group by analyzing exclusion
  * patterns across enabled policies that target human users.
@@ -2748,7 +2751,8 @@ function identifyBreakGlass(context: TenantContext): BreakGlassCandidate | null 
   let namedMatch: BreakGlassCandidate | null = null;
   for (const [id, data] of candidates.entries()) {
     const displayName = context.directoryObjects.get(id)?.displayName;
-    if (displayName && BREAK_GLASS_NAME_PATTERN.test(displayName)) {
+    // A deliberately named break-glass group is a stronger signal than exclusion frequency (issue #44).
+    if (displayName && EMERGENCY_ACCESS_NAME.test(displayName)) {
       if (!namedMatch || data.count > namedMatch.count) {
         namedMatch = { id, ...data };
       }
@@ -2767,11 +2771,93 @@ function identifyBreakGlass(context: TenantContext): BreakGlassCandidate | null 
 
 // ─── Per-Policy Break-Glass Exclusion Check ──────────────────────────────────
 
+/** A plan's shared inclusion puts emergency access in scope of every rule that does not exclude it. */
+function checkPlanSharedEmergencyAccess(
+  context: TenantContext,
+  breakGlass: BreakGlassCandidate | null
+): Finding[] {
+  return (context.policyPlans ?? []).flatMap((plan) =>
+    includedEmergencyAccess(plan.sharedConditions?.users, context.directoryObjects, breakGlass?.id)
+      .map(({ id, name }): Finding => {
+        const affected = plan.rules.filter((rule) =>
+          ![...(rule.conditions?.users?.excludeUsers ?? []), ...(rule.conditions?.users?.excludeGroups ?? []),
+            ...(plan.sharedConditions?.users?.excludeUsers ?? []), ...(plan.sharedConditions?.users?.excludeGroups ?? [])]
+            .includes(id));
+        const live = affected.filter((rule) => rule.state !== "disabled");
+        return {
+          id: nextFindingId(),
+          policyId: plan.id,
+          policyName: plan.displayName,
+          severity: live.length ? "critical" : "high",
+          category: "Break-Glass",
+          title: "Break-glass INCLUDED in policy plan shared conditions",
+          description:
+            `**${name}** is under **Included** in this plan's shared conditions, so every rule inherits it as a target. ` +
+            "Emergency access accounts must only ever be excluded. " +
+            (affected.length
+              ? `Rules that would apply to it: ${affected.map((r) => `${r.displayName} (${plain(r.state)})`).join("; ")}.`
+              : "Every current rule also excludes it, but a new rule would not be protected."),
+          recommendation:
+            `Edit the plan's shared conditions: remove **${name}** from Included groups/users and add it under Excluded. ` +
+            "Do this before turning any rule on.",
+        };
+      })
+  );
+}
+
+const plain = (state: string) =>
+  state === "enabled" ? "On" : state === "disabled" ? "Off" : "Report-only";
+
+/** Emergency access that a policy targets directly, which is a lockout risk. */
+function checkEmergencyAccessIncluded(
+  policy: ConditionalAccessPolicy,
+  breakGlass: BreakGlassCandidate | null,
+  context: TenantContext
+): Finding[] | null {
+  const users = policy.conditions.users;
+  const excluded = [...users.excludeUsers, ...users.excludeGroups];
+  const included = includedEmergencyAccess(users, context.directoryObjects, breakGlass?.id)
+    .filter(({ id }) => !excluded.includes(id));
+  if (included.length === 0) return null;
+  // The plan-level finding already covers inherited inclusions.
+  const plan = context.policyPlans?.find((p) => policy.id.startsWith(`${p.id}/`));
+  const shared = [...(plan?.sharedConditions?.users?.includeUsers ?? []), ...(plan?.sharedConditions?.users?.includeGroups ?? [])];
+  if (included.every(({ id }) => shared.includes(id))) return [];
+
+  // A policy aimed only at emergency accounts, requiring strong authentication, is deliberate.
+  const onlyEmergency = users.includeRoles.length === 0 &&
+    users.includeUsers.length + users.includeGroups.length === included.length;
+  const grant = policy.grantControls;
+  const onlyAuth = !!grant && (!!grant.authenticationStrength || grant.builtInControls.includes("mfa")) &&
+    grant.builtInControls.every((c) => c === "mfa");
+  if (onlyEmergency && onlyAuth) return [];
+
+  const names = included.map((i) => i.name).join(", ");
+  return [{
+    id: nextFindingId(),
+    policyId: policy.id,
+    policyName: policy.displayName,
+    severity: policy.state === "disabled" ? "high" : "critical",
+    category: "Break-Glass",
+    title: "Break-glass INCLUDED in policy targeting",
+    description:
+      `**${names}** is under **Included**, so this ${plain(policy.state)} policy applies to emergency access. ` +
+      (policy.state === "enabled"
+        ? "It can lock out the accounts you rely on to recover the tenant."
+        : "Turning it on can lock out the accounts you rely on to recover the tenant."),
+    recommendation: `Remove **${names}** from Included and add it under Excluded.`,
+  }];
+}
+
 function checkBreakGlassPerPolicy(
   policy: ConditionalAccessPolicy,
   breakGlass: BreakGlassCandidate | null,
   context: TenantContext
 ): Finding[] {
+  if (policyTargetsUsers(policy) && !hasAgentContext(policy)) {
+    const included = checkEmergencyAccessIncluded(policy, breakGlass, context);
+    if (included) return included;
+  }
   if (!breakGlass) return []; // Tenant-wide finding handles this case
 
   const label = breakGlass.type === "user" ? "break-glass account" : "break-glass group";

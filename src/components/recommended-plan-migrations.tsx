@@ -23,6 +23,7 @@ import {
   type GroupingMode,
 } from "@/lib/policy-plan-migration-recommender";
 import { PlanCard } from "@/components/plan-card";
+import { usePlanPrefix } from "@/components/use-plan-prefix";
 import type { PlanVisualizerContext } from "@/lib/policy-plan-visualizer";
 import type { PlanRulePolicyConflict } from "@/lib/policy-plan-conflict-detector";
 import type { GuidResolverMaps } from "@/lib/role-names";
@@ -317,9 +318,10 @@ export function RecommendedPlanMigrations({
 }) {
   const [expanded, setExpanded] = useState(true);
   const [mode, setMode] = useState<GroupingMode>("auto");
+  const [prefix, setPrefix] = usePlanPrefix();
   const report = useMemo(
-    () => recommendPolicyPlanMigrations(policies, mode, existingPlans, resolverMaps, context.namedLocations),
-    [policies, mode, existingPlans, resolverMaps, context.namedLocations]
+    () => recommendPolicyPlanMigrations(policies, mode, existingPlans, resolverMaps, context.namedLocations, prefix),
+    [policies, mode, existingPlans, resolverMaps, context.namedLocations, prefix]
   );
 
   if (report.recommendations.length === 0 && report.ungrouped.length === 0 && report.microsoftManaged.length === 0)
@@ -357,6 +359,33 @@ export function RecommendedPlanMigrations({
                 : "Groups standalone policies by shared characteristics."}{" "}
             Advisory only: nothing is created in your tenant.
           </p>
+          <div className="rounded-lg border border-gray-800 bg-gray-950 p-3 text-xs text-gray-400">
+            <p className="font-medium text-white">Naming</p>
+            <p className="mt-1">
+              Plan: <code className="text-gray-300">{prefix.trim() ? `${prefix.trim()} - ` : ""}Plan - Technology - Theme</code>
+              <span className="mx-2 text-gray-600">·</span>
+              Rule: <code className="text-gray-300">Technology - ACTION - Control - Scope</code>
+            </p>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <label htmlFor="plan-prefix">Your company prefix (optional)</label>
+              <input
+                id="plan-prefix"
+                value={prefix}
+                onChange={(event) => setPrefix(event.target.value)}
+                maxLength={32}
+                className="min-h-9 w-40 rounded-lg border border-gray-700 bg-gray-900 px-2.5 text-xs text-white"
+              />
+              {report.suggestedPrefix && report.suggestedPrefix !== prefix && (
+                <button
+                  type="button"
+                  onClick={() => setPrefix(report.suggestedPrefix)}
+                  className="min-h-9 rounded-lg border border-gray-700 px-2.5 text-xs text-gray-300 hover:text-white"
+                >
+                  Use {report.suggestedPrefix}
+                </button>
+              )}
+            </div>
+          </div>
           <details className="group rounded-lg border border-gray-800 bg-gray-950 px-3">
             <summary data-added="grouping-toggle" className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-xs font-medium text-gray-400 hover:text-white [&::-webkit-details-marker]:hidden">
               <ChevronRight aria-hidden="true" className="h-3.5 w-3.5 transition-transform group-open:rotate-90" />
@@ -387,9 +416,10 @@ export function RecommendedPlanMigrations({
               </>
             )}{" "}
             Policies that appear Microsoft-managed are identified heuristically and listed
-            separately; verify their ownership and scope. Draft plan names
-            follow <code className="text-gray-400">{report.tenantPrefix} - Plan - Entra - [Tier]</code>,
-            using the prefix detected from your own policy names. This is advisory only - nothing
+            separately; verify their ownership and scope. Policies that require a managed device or app
+            go to an Intune plan and insider risk policies to a Purview plan. Rule names keep the control
+            and scope from your policy name where it has a GRANT, BLOCK or SESSION segment.
+            This is advisory only - nothing
             is created in your tenant. All-users and All-resources assignments stay on rules;
             a resolved emergency-access group is shared only if every source excludes it.
             Copied Graph beta request bodies are unvalidated drafts; compare every condition and

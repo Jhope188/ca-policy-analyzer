@@ -7,7 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **A break-glass group under Include is now a critical finding.** This covers a policy plan's shared conditions, plan rules and standalone policies. A shared include that every rule currently overrides with an exclusion is reported as high. Policies that deliberately require MFA or an authentication strength from only the emergency accounts are not flagged.
+
+### Changed
+- **Engine 2.5.0 / MCP 1.5.0:** policy plan rules get the same per-policy and tenant-wide checks as policies, so plan findings appear in Findings, affect the posture score and are listed on each plan. Policy counts still count standalone policies only.
+- Recommended plan names follow `[Prefix] - Plan - [Technology] - [Theme]`, where the prefix is your own and optional, and draft rules are named `[Technology] - [ACTION] - [Control] - [Scope]`.
+- Policies that require a managed device or protected app are grouped into an Intune plan, and insider risk policies into a Purview plan.
+
 ### Added
+- CIS recommended policies can be shown as **Rule in a policy plan**, with the plan name, rule name and wizard steps.
 - Sign-in requests `RoleEligibilitySchedule.Read.Directory` to read PIM-eligible role assignments. Tenants see a new consent prompt, and self-hosted app registrations must add the permission.
 - The offline export script collects admin role definitions and assignments. Re-run the export to evaluate the admin role controls.
 - `npm run report:offline -- <export.json>` generates a self-contained, network-free interactive HTML report from an offline export. It uses the browser's analysis pipeline and posture score, defaults to the secure output directory, rejects Git working trees, and requires `--force` to replace a report.

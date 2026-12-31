@@ -72,7 +72,20 @@ function membersOf(policies: ConditionalAccessPolicy[], archetypeId: string): Co
   return rec ? rec.members.map((m) => m.policy) : [];
 }
 
+type Recommendation = ReturnType<typeof recommendPolicyPlanMigrations>["recommendations"][number];
+
+/** Draft rules carry suggested names, so find them by their source policy. */
+function ruleFor(rec: Recommendation | undefined, source: ConditionalAccessPolicy) {
+  return rec?.draftPlan.rules.find((r) => r.id === `draft:${source.id}`);
+}
+
+function requestFor(rec: Recommendation, source: ConditionalAccessPolicy) {
+  const index = rec.draftPlan.rules.findIndex((r) => r.id === `draft:${source.id}`);
+  return buildDraftPlanGraphPayload(rec).createRuleRequests[index];
+}
+
 // ─── Checks ──────────────────────────────────────────────────────────────────
+
 
 const checks: Array<[string, () => void]> = [
   [
@@ -291,7 +304,7 @@ const checks: Array<[string, () => void]> = [
         const recommendation = recommendPolicyPlanMigrations([active, disabled, missingId], mode)
           .recommendations.find((r) => r.archetype.id === "gsa-network");
         assert.deepEqual(new Set(recommendation?.members.map((m) => m.policy.id)), new Set([active.id, missingId.id]));
-        const rule = recommendation?.draftPlan.rules.find((r) => r.displayName === active.displayName);
+        const rule = ruleFor(recommendation, active);
         assert.deepEqual(rule?.controls?.sessionControls, active.sessionControls);
       }
       assert.deepEqual(summarizeControls({ sessionControls: active.sessionControls }).sessionControls,
@@ -323,7 +336,7 @@ const checks: Array<[string, () => void]> = [
     () => {
       const p = policy("CA101-Admins-Identity-MFA-AnyApp", {
         users: { includeGroups: ["admins-group"] },
-        grantControls: { builtInControls: ["compliantDevice"] },
+        grantControls: { builtInControls: ["mfa"] },
       });
       const report = recommendPolicyPlanMigrations([p], "persona");
       const rec = report.recommendations.find((r) => r.archetype.id === "admins");
@@ -335,9 +348,9 @@ const checks: Array<[string, () => void]> = [
   [
     "auto mode: risk policies group together before persona and device signals",
     () => {
-      const device = policy("CA101-Admins-RequireCompliantDevice", {
+      const device = policy("CA101-Admins-RequireMFA", {
         users: { includeGroups: ["admins-group"] },
-        grantControls: { builtInControls: ["compliantDevice"] },
+        grantControls: { builtInControls: ["mfa"] },
       });
       const risky = policy("CA201-Internals-Block-HighRiskUser", {
         users: { includeGroups: ["internal-group"] },
@@ -346,7 +359,7 @@ const checks: Array<[string, () => void]> = [
       });
       const kenneth = policy("CAU008-All Grant Require Phishing Resistant MFA for Admins", {
         users: { includeGroups: ["admins-group"] },
-        grantControls: { builtInControls: ["compliantDevice"] },
+        grantControls: { builtInControls: ["mfa"] },
       });
       const report = recommendPolicyPlanMigrations([device, risky, kenneth], "auto");
       const adminsRec = report.recommendations.find((r) => r.archetype.id === "admins");
@@ -367,7 +380,7 @@ const checks: Array<[string, () => void]> = [
         users: { includeUsers: ["All"] },
         grantControls: { builtInControls: ["mfa"] },
       });
-      assert.deepEqual(membersOf([baseline], "baseline").map((p) => p.id), [baseline.id]);
+      assert.deepEqual(membersOf([baseline], "device-compliance").map((p) => p.id), [baseline.id]);
       assert.deepEqual(membersOf([global], "foundational").map((p) => p.id), [global.id]);
       const tierWithPersonaWord = policy("IAC - P2 - Block High Risk Agent", {
         users: { includeGroups: ["demo"] },
@@ -380,7 +393,16 @@ const checks: Array<[string, () => void]> = [
         users: { includeUsers: ["All"] },
         grantControls: { builtInControls: ["compliantDevice"] },
       });
-      assert.deepEqual(membersOf([kenneth], "global").map((p) => p.id), [kenneth.id]);
+      const report = recommendPolicyPlanMigrations([kenneth], "auto", [], undefined, undefined, "Contoso");
+      const [rec] = report.recommendations;
+      assert.equal(rec.draftPlan.displayName, "Contoso - Plan - Intune - DeviceCompliance");
+      assert.equal(ruleFor(rec, kenneth)?.displayName, "INTUNE - GRANT - ManagedDevice - AllUsers");
+      // Device compliance as one of several alternatives doesn't make it an Intune rule.
+      const either = policy("Contoso - MFA or compliant", {
+        users: { includeUsers: ["All"] },
+        grantControls: { builtInControls: ["mfa", "compliantDevice"] },
+      });
+      assert.deepEqual(membersOf([either], "device-compliance"), []);
     },
   ],
   [
@@ -468,7 +490,7 @@ const checks: Array<[string, () => void]> = [
           assert.ok(rec, `${mode}: missing ${id}`);
           assert.deepEqual(new Set(rec.members.map((m) => m.policy.id)), new Set(sources.map((p) => p.id)), `${mode}: ${id}`);
           for (const source of sources) {
-            const rule: ConditionalAccessPolicyRule | undefined = rec.draftPlan.rules.find((r) => r.displayName === source.displayName);
+            const rule: ConditionalAccessPolicyRule | undefined = ruleFor(rec, source);
             assert.deepEqual(rule?.conditions?.users, source.conditions.users);
             assert.deepEqual(rule?.conditions?.applications, source.conditions.applications);
             assert.deepEqual(rule?.controls?.grantControls, source.grantControls);
@@ -566,7 +588,7 @@ const checks: Array<[string, () => void]> = [
           assert.ok(report.recommendations.find((r) => r.archetype.id === "device-compliance")?.members.some((m) => m.policy.id === intune.id));
         }
         for (const source of [compliantNetwork, mixedLocations]) {
-          const rule = network?.draftPlan.rules.find((r) => r.displayName === source.displayName);
+          const rule = ruleFor(network, source);
           assert.deepEqual(rule?.conditions?.locations ?? network?.draftPlan.sharedConditions?.locations, source.conditions.locations);
         }
         const genericPlanReport = recommendPolicyPlanMigrations([namedGsa], mode, [genericNetworkPlan]);
@@ -589,8 +611,8 @@ const checks: Array<[string, () => void]> = [
         const rec = recommendPolicyPlanMigrations(policies, "auto").recommendations[0];
         const payload = buildDraftPlanGraphPayload(rec);
         for (const source of policies) {
-          const rule = rec.draftPlan.rules.find((r) => r.displayName === source.displayName);
-          const body = payload.createRuleRequests.find((r) => r.body.displayName === source.displayName)?.body;
+          const rule = ruleFor(rec, source);
+          const body = requestFor(rec, source)?.body;
           assert.deepEqual(rule?.controls?.grantControls, source.grantControls);
           assert.deepEqual(rule?.controls?.sessionControls, source.sessionControls);
           assert.deepEqual(body?.controls, rule?.controls);
@@ -726,7 +748,7 @@ const checks: Array<[string, () => void]> = [
       assert.deepEqual(rec.draftPlan.sharedConditions?.users?.includeUsers, []);
       assert.equal(rec.draftPlan.sharedConditions?.applications, undefined);
       for (const source of [a, b]) {
-        const rule = rec.draftPlan.rules.find((r) => r.displayName === source.displayName);
+        const rule = ruleFor(rec, source);
         assert.deepEqual(rule?.conditions?.applications, source.conditions.applications);
         assert.deepEqual(rule?.conditions?.users?.includeUsers, source.conditions.users.includeUsers);
         assert.deepEqual(rule?.conditions?.users?.includeRoles, source.conditions.users.includeRoles);
@@ -735,7 +757,7 @@ const checks: Array<[string, () => void]> = [
       const missing = { ...b, conditions: { ...b.conditions, users: { ...b.conditions.users, excludeGroups: ["only-b"] } } };
       const noCommon = recommendPolicyPlanMigrations([a, missing], "auto", [], maps).recommendations[0];
       assert.equal(noCommon.draftPlan.sharedConditions?.users, undefined);
-      assert.deepEqual(noCommon.draftPlan.rules.find((r) => r.displayName === a.displayName)?.conditions?.users?.excludeGroups, ["BG", "only-a"]);
+      assert.deepEqual(ruleFor(noCommon, a)?.conditions?.users?.excludeGroups, ["BG", "only-a"]);
       const unresolved = recommendPolicyPlanMigrations([a, b], "auto").recommendations[0];
       assert.equal(unresolved.draftPlan.sharedConditions?.users, undefined);
     },
@@ -751,7 +773,7 @@ const checks: Array<[string, () => void]> = [
       assert.equal(payload.createPlanRequest.body.sharedConditions?.clientApplications, undefined);
       assert.equal(payload.createPlanRequest.body.sharedConditions?.authenticationFlows, undefined);
       for (const source of [a, b]) {
-        const rule = payload.createRuleRequests.find((r) => r.body.displayName === source.displayName);
+        const rule = requestFor(rec, source);
         assert.deepEqual(rule?.body.conditions?.clientApplications, workload);
         assert.deepEqual(rule?.body.conditions?.authenticationFlows, source.conditions.authenticationFlows);
       }
@@ -762,7 +784,7 @@ const checks: Array<[string, () => void]> = [
       });
       const mixed = recommendPolicyPlanMigrations([a, differingWorkload], "auto").recommendations[0];
       assert.equal(mixed.draftPlan.sharedConditions?.clientApplications, undefined);
-      assert.deepEqual(mixed.draftPlan.rules.find((r) => r.displayName === a.displayName)?.conditions?.clientApplications, workload);
+      assert.deepEqual(ruleFor(mixed, a)?.conditions?.clientApplications, workload);
     },
   ],
   [
@@ -864,19 +886,19 @@ const checks: Array<[string, () => void]> = [
         users: { includeGroups: ["g1"] },
         grantControls: { builtInControls: ["mfa"] },
       });
-      const approvedAppOnly = policy("Contoso - Grant Approved App Only", {
+      const passwordOnly = policy("Contoso - Grant Password Change Only", {
         users: { includeGroups: ["g1"] },
-        grantControls: { builtInControls: ["approvedApplication"] },
+        grantControls: { builtInControls: ["passwordChange"] },
       });
-      const report = recommendPolicyPlanMigrations([mfaOnly, approvedAppOnly], "auto");
+      const report = recommendPolicyPlanMigrations([mfaOnly, passwordOnly], "auto");
       const mfaRec = report.recommendations.find((r) => r.archetype.id === "grant:Mfa");
-      const appRec = report.recommendations.find((r) => r.archetype.id === "grant:ApprovedApplication");
+      const passwordRec = report.recommendations.find((r) => r.archetype.id === "grant:PasswordChange");
       assert.ok(mfaRec, "expected a 'grant:Mfa' recommendation");
-      assert.ok(appRec, "expected a 'grant:ApprovedApplication' recommendation");
+      assert.ok(passwordRec, "expected a 'grant:PasswordChange' recommendation");
       assert.equal(mfaRec!.members.length, 1);
-      assert.equal(appRec!.members.length, 1);
+      assert.equal(passwordRec!.members.length, 1);
       assert.ok(mfaRec!.members.some((m) => m.policy.id === mfaOnly.id));
-      assert.ok(appRec!.members.some((m) => m.policy.id === approvedAppOnly.id));
+      assert.ok(passwordRec!.members.some((m) => m.policy.id === passwordOnly.id));
     },
   ],
 

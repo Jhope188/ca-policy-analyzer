@@ -240,6 +240,7 @@ export function ResultsTabs({
           <PolicyPlansView
             plans={context.policyPlans}
             policies={context.policies}
+            findings={result.findings}
             context={{ namedLocations: context.namedLocations, servicePrincipals: context.servicePrincipals }}
             resolverMaps={{ directoryObjects: context.directoryObjects, servicePrincipals: context.servicePrincipals }}
           />

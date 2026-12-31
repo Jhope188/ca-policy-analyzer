@@ -40,7 +40,7 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [docs/conditional-access-terms-of-use.md](../docs/conditional-access-terms-of-use.md) | 9482 | `f93088ef3b51c8a7d0cc9b14bc26f68b4afbce2172e3b08c731014e10b8e1acb` |
 | [docs/conditional-access-timeline-source.md](../docs/conditional-access-timeline-source.md) | 10136 | `09a8ebc6cc19185fbc63b1c6d4e65f67a5ebb79fe9c7c8601d3d800b096e6e70` |
 | [docs/conditional-access-timeline.md](../docs/conditional-access-timeline.md) | 2705 | `3bfa319e28724b32981ef9e853bd998cc07aaaa48a119055f1e4d68e07e99517` |
-| [package.json](../package.json) | 1917 | `2ff04e6ecdb036967fc23d451cd10ff13c7c02d50026d8cee1c934d1c40c9d07` |
+| [package.json](../package.json) | 1917 | `7f1adfc112cdaa2331c60d9d65485e40b133856c3358f26120fcf916c3fe5b86` |
 | [scripts/export-analyzer-engine.ts](../scripts/export-analyzer-engine.ts) | 13483 | `4e5da2b4065ce12e16ed2e6747b260dbdea45ca7a8f475968576c03f8ef207b1` |
 | [src/data/app-descriptions.ts](../src/data/app-descriptions.ts) | 19204 | `9b2e8fe15d07aa4998d860f290e99692df6c3904f2e71b06a003bb8bf242a622` |
 | [src/data/ca-bypass-database.ts](../src/data/ca-bypass-database.ts) | 20419 | `b465a0d907a2edad5635915820dab96d669554246f56616662821ba14b75e5e0` |
@@ -53,7 +53,7 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [src/data/microsoft-managed-policies.ts](../src/data/microsoft-managed-policies.ts) | 2967 | `cae94ce7ff96455a9cb232f1695d9642045a3d5f54730ee0ad8af229a046b717` |
 | [src/data/policy-templates.ts](../src/data/policy-templates.ts) | 106980 | `fd34964c9be53f4b2d7226355cc11fe7db4874091cadeb7cb17e237c9f8d00f2` |
 | [src/lib/analysis-export.ts](../src/lib/analysis-export.ts) | 1310 | `2a64cadefb70428d0885db905c2354435e0c4923f85b7914551020cbd0239d81` |
-| [src/lib/analyzer.ts](../src/lib/analyzer.ts) | 207457 | `1e766e1ac68c606a97bbb8064e9d7ac5161732bc3e7a1c7e0593f4e01daf2499` |
+| [src/lib/analyzer.ts](../src/lib/analyzer.ts) | 211916 | `f313510df381459c65f6fc0f12eac4a54d90f361ec03f71b1396cb72ff872c2a` |
 | [src/lib/baseline-gap.ts](../src/lib/baseline-gap.ts) | 11144 | `04a0487c106eaedd3595ac9826ad7a3028184ce7b4919b9c4be7d64dfd0252f7` |
 | [src/lib/cis-criteria.ts](../src/lib/cis-criteria.ts) | 23497 | `6b720df8ddc3079b54351f3bbb83168f22e21a33184e9a390825ac9916dcb7a7` |
 | [src/lib/condition-labels.ts](../src/lib/condition-labels.ts) | 2865 | `00fc69f66b8077c31d76199eb1cb4c5415c14b9951ef51df7b0a1f938a625f9e` |
@@ -65,12 +65,12 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [src/lib/persona-coverage.ts](../src/lib/persona-coverage.ts) | 16802 | `1fd524264041c3a72aa6caa1de3988db18bbca90cb819adce35185da5dae5424` |
 | [src/lib/personas.ts](../src/lib/personas.ts) | 14100 | `2a4731bc55cfc72b73d2af74ee64b0421eca7271b4babc38880213d9d76a2a09` |
 | [src/lib/phishing-resistant.ts](../src/lib/phishing-resistant.ts) | 2355 | `c9f6dc2ed28f99106813f39b58c0d98edd0f911a4a88b167f33d67eea78450a9` |
-| [src/lib/plan-rules.ts](../src/lib/plan-rules.ts) | 2322 | `7d50d681c5f65005e0a8d0230187525ee9cc2bb4f2dd60a807195713d25dd3e3` |
+| [src/lib/plan-rules.ts](../src/lib/plan-rules.ts) | 3205 | `ebefd01d3ec518c155640643e78127e2b2507032072532f264a9c8a6e78bc086` |
 | [src/lib/policy-app-impact.ts](../src/lib/policy-app-impact.ts) | 13061 | `285909b2084642e683a09d26b517b57039508ce0b0198b240d2d2f3ca84c32e3` |
 | [src/lib/policy-plan-conflict-detector.ts](../src/lib/policy-plan-conflict-detector.ts) | 20122 | `0747caa7f6e722aced1202ae7a50eeb73042973c2f43c6653ad6f87004f71fba` |
-| [src/lib/policy-plan-migration-recommender.ts](../src/lib/policy-plan-migration-recommender.ts) | 55712 | `acf98d417d8175db3ba65560a8831bc7e2c1a1f08a81f25e519d189f488dfa62` |
-| [src/lib/policy-plan-naming.ts](../src/lib/policy-plan-naming.ts) | 3309 | `ea18efd0989ad91ceed502246ceca36ea542358cfdac3a74d4f3c1aaeffa77cb` |
-| [src/lib/policy-plan-visualizer.ts](../src/lib/policy-plan-visualizer.ts) | 13190 | `c1964b7b4d0d799975783b6ade36917120d476b37ff631808344a2377c87ed55` |
+| [src/lib/policy-plan-migration-recommender.ts](../src/lib/policy-plan-migration-recommender.ts) | 57834 | `7d7c357deb9de689cdcc277147dc6e594df3335e72127dc5637d1e57e5593f79` |
+| [src/lib/policy-plan-naming.ts](../src/lib/policy-plan-naming.ts) | 9764 | `1ec9702164256cd76932c9f78e82cbd386148e394bbf08e68018c9b6d6e5d0e7` |
+| [src/lib/policy-plan-visualizer.ts](../src/lib/policy-plan-visualizer.ts) | 13164 | `6b8706985de3d57dc1ddbb416dbe81812a19a8d7d8fe2c4cee5a323d6337814b` |
 | [src/lib/policy-scope.ts](../src/lib/policy-scope.ts) | 1062 | `28b943b6a7809f811428192e5b4ade592da857683e5cf4598ff19117b06ee915` |
 | [src/lib/role-names.ts](../src/lib/role-names.ts) | 5813 | `3eb5ce4ecc460e8d192d1a7eb771cbe22008a2b1af5598316361c20103248ab1` |
 | [src/lib/run-steps.ts](../src/lib/run-steps.ts) | 1913 | `84d7d52fc67e29b3aa1fa180f276c8b63c379a7ddb3d66b1f463bebff08b5b5a` |
@@ -113,11 +113,11 @@ Relative source links use this document's docs/ location. Embedded sources make 
 | [src/lib/persona-coverage.ts](../src/lib/persona-coverage.ts) | `ControlStatus`, `ControlCoverage`, `PersonaCoverageRow`, `PersonaCoverageResult`, `analyzePersonaCoverage` |
 | [src/lib/personas.ts](../src/lib/personas.ts) | `Persona`, `PersonaMeta`, `PersonaControl`, `PERSONA_ORDER`, `PERSONA_META`, `detectPersona`, `KnownBaseline`, `KNOWN_BASELINES`, `REFERENCE_SOURCES` |
 | [src/lib/phishing-resistant.ts](../src/lib/phishing-resistant.ts) | `BUILTIN_PHISHING_RESISTANT_ID`, `PHISHING_RESISTANT_METHOD_TOKENS`, `PHISHING_RESISTANT_NAME_REGEX`, `assessPhishingResistantStrength`, `policyUsesPhishingResistant` |
-| [src/lib/plan-rules.ts](../src/lib/plan-rules.ts) | `planRulesAsPolicies` |
+| [src/lib/plan-rules.ts](../src/lib/plan-rules.ts) | `EMERGENCY_ACCESS_NAME`, `includedEmergencyAccess`, `planRulesAsPolicies` |
 | [src/lib/policy-app-impact.ts](../src/lib/policy-app-impact.ts) | `ImpactVerdict`, `ObservedAppSignIn`, `PolicyAppImpact`, `mapClientAppUsedToType`, `evaluatePolicyImpact`, `evaluateAppImpact`, `wouldBlock`, `couldBlock` |
 | [src/lib/policy-plan-conflict-detector.ts](../src/lib/policy-plan-conflict-detector.ts) | `PlanRulePolicyMatchType`, `PlanRulePolicyConflict`, `detectPlanRulePolicyConflicts` |
 | [src/lib/policy-plan-migration-recommender.ts](../src/lib/policy-plan-migration-recommender.ts) | `GroupingMode`, `MigrationStrategy`, `MigrationArchetypeId`, `MigrationArchetype`, `MIGRATION_ARCHETYPES`, `MigrationCandidatePolicy`, `DuplicatePolicyPair`, `RolloutPhase`, `PlanMigrationRecommendation`, `UngroupedPolicy`, `PolicyPlanMigrationReport`, `recommendPolicyPlanMigrations`, `DraftPlanGraphPayload`, `buildDraftPlanGraphPayload` |
-| [src/lib/policy-plan-naming.ts](../src/lib/policy-plan-naming.ts) | `PLAN_DOMAIN`, `detectTenantPrefix`, `toTierToken`, `buildPlanName` |
+| [src/lib/policy-plan-naming.ts](../src/lib/policy-plan-naming.ts) | `PlanTechnology`, `detectTenantPrefix`, `toTierToken`, `buildPlanName`, `suggestRuleName`, `GuidanceStep`, `PlanRuleGuidance`, `planRuleGuidance`, `suggestPlanPrefix` |
 | [src/lib/policy-plan-visualizer.ts](../src/lib/policy-plan-visualizer.ts) | `ConditionSetSummary`, `ControlsSummary`, `PlanVisualizerContext`, `summarizeConditionSet`, `buildUserConditionRows`, `summarizeControls`, `PLAN_RULE_STATE_LABEL` |
 | [src/lib/policy-scope.ts](../src/lib/policy-scope.ts) | `hasAgentContext`, `targetsAgentIdentities`, `policyTargetsUsers` |
 | [src/lib/role-names.ts](../src/lib/role-names.ts) | `DirectoryObjectLike`, `GuidResolverMaps`, `ROLE_NAME_MAP`, `resolveRoleName`, `resolveRoleList`, `resolveGuid`, `resolveGuidList`, `resolveAppList`, `buildGuidNameMap` |
@@ -9932,6 +9932,7 @@ import { assessPhishingResistantStrength, policyUsesPhishingResistant } from "./
 import { describeUserAction, targetsAccountRecovery } from "./user-actions";
 import { describeAuthenticationFlows, describeTermsOfUse, summarizeGuestsOrExternalUsers } from "./condition-labels";
 import { hasAgentContext, policyTargetsUsers, targetsAgentIdentities } from "./policy-scope";
+import { EMERGENCY_ACCESS_NAME, includedEmergencyAccess, planRulesAsPolicies } from "./plan-rules";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -10062,10 +10063,13 @@ function nextFindingId(): string {
   return `F-${String(++findingCounter).padStart(4, "0")}`;
 }
 
-export function analyzeAllPolicies(context: TenantContext): AnalysisResult {
+export function analyzeAllPolicies(tenant: TenantContext): AnalysisResult {
   findingCounter = 0;
   const findings: Finding[] = [];
   const policyResults: PolicyResult[] = [];
+  // Policy plan rules enforce like policies, so they get the same checks.
+  const planRules = planRulesAsPolicies(tenant.policyPlans);
+  const context: TenantContext = { ...tenant, policies: [...tenant.policies, ...planRules] };
 
   // Identify break-glass candidate once for use in per-policy checks
   const breakGlass = identifyBreakGlass(context);
@@ -10104,12 +10108,16 @@ export function analyzeAllPolicies(context: TenantContext): AnalysisResult {
 
     findings.push(...policyFindings);
 
+    // Plan rules are listed on the Policy Plans tab, not the Policies tab.
+    if (planRules.includes(policy)) continue;
     policyResults.push({
       policy,
       findings: policyFindings,
       visualization: buildVisualization(policy, context),
     });
   }
+
+  findings.push(...checkPlanSharedEmergencyAccess(context, breakGlass));
 
   // Tenant-wide checks
   findings.push(...checkTenantWideGaps(context));
@@ -10128,7 +10136,7 @@ export function analyzeAllPolicies(context: TenantContext): AnalysisResult {
       category: "Assistive Agents",
       title: "Assistive-agent protection: coverage unverified",
       description: "No active standalone policy with agent-context selectors was found in the collected data. " +
-        "Older exports or API responses may omit preview fields, and policy plans are not assessed by this check. " +
+        "Older exports or API responses may omit preview fields. " +
         "This does not prove that assistive-agent protection is absent.",
       recommendation: "Review the Entra assistive-agent setting and policy plans; consider Microsoft's high-risk block example in report-only. " +
         "Verify licensing, agent identity, WAM for supported local Windows scenarios, and sign-in evidence before enforcement.",
@@ -10220,7 +10228,7 @@ export function analyzeAllPolicies(context: TenantContext): AnalysisResult {
     }
   }
 
-  const summary = buildSummary(context, findings);
+  const summary = buildSummary(tenant, findings);
   const overallScore = calculateScore(summary);
 
   return { tenantSummary: summary, policyResults, findings, exclusionFindings, overallScore };
@@ -12592,11 +12600,6 @@ interface BreakGlassCandidate {
   type: "user" | "group";
 }
 
-/** Matches "Breakglass", "Break-glass", "Break glass" (case-insensitive) in a
- * directory object's display name - see issue #44. A deliberately-named
- * break-glass group is a far stronger signal than exclusion frequency alone. */
-const BREAK_GLASS_NAME_PATTERN = /break[\s-]?glass/i;
-
 /**
  * Identifies the most likely break-glass account or group by analyzing exclusion
  * patterns across enabled policies that target human users.
@@ -12643,7 +12646,8 @@ function identifyBreakGlass(context: TenantContext): BreakGlassCandidate | null 
   let namedMatch: BreakGlassCandidate | null = null;
   for (const [id, data] of candidates.entries()) {
     const displayName = context.directoryObjects.get(id)?.displayName;
-    if (displayName && BREAK_GLASS_NAME_PATTERN.test(displayName)) {
+    // A deliberately named break-glass group is a stronger signal than exclusion frequency (issue #44).
+    if (displayName && EMERGENCY_ACCESS_NAME.test(displayName)) {
       if (!namedMatch || data.count > namedMatch.count) {
         namedMatch = { id, ...data };
       }
@@ -12662,11 +12666,93 @@ function identifyBreakGlass(context: TenantContext): BreakGlassCandidate | null 
 
 // ─── Per-Policy Break-Glass Exclusion Check ──────────────────────────────────
 
+/** A plan's shared inclusion puts emergency access in scope of every rule that does not exclude it. */
+function checkPlanSharedEmergencyAccess(
+  context: TenantContext,
+  breakGlass: BreakGlassCandidate | null
+): Finding[] {
+  return (context.policyPlans ?? []).flatMap((plan) =>
+    includedEmergencyAccess(plan.sharedConditions?.users, context.directoryObjects, breakGlass?.id)
+      .map(({ id, name }): Finding => {
+        const affected = plan.rules.filter((rule) =>
+          ![...(rule.conditions?.users?.excludeUsers ?? []), ...(rule.conditions?.users?.excludeGroups ?? []),
+            ...(plan.sharedConditions?.users?.excludeUsers ?? []), ...(plan.sharedConditions?.users?.excludeGroups ?? [])]
+            .includes(id));
+        const live = affected.filter((rule) => rule.state !== "disabled");
+        return {
+          id: nextFindingId(),
+          policyId: plan.id,
+          policyName: plan.displayName,
+          severity: live.length ? "critical" : "high",
+          category: "Break-Glass",
+          title: "Break-glass INCLUDED in policy plan shared conditions",
+          description:
+            `**${name}** is under **Included** in this plan's shared conditions, so every rule inherits it as a target. ` +
+            "Emergency access accounts must only ever be excluded. " +
+            (affected.length
+              ? `Rules that would apply to it: ${affected.map((r) => `${r.displayName} (${plain(r.state)})`).join("; ")}.`
+              : "Every current rule also excludes it, but a new rule would not be protected."),
+          recommendation:
+            `Edit the plan's shared conditions: remove **${name}** from Included groups/users and add it under Excluded. ` +
+            "Do this before turning any rule on.",
+        };
+      })
+  );
+}
+
+const plain = (state: string) =>
+  state === "enabled" ? "On" : state === "disabled" ? "Off" : "Report-only";
+
+/** Emergency access that a policy targets directly, which is a lockout risk. */
+function checkEmergencyAccessIncluded(
+  policy: ConditionalAccessPolicy,
+  breakGlass: BreakGlassCandidate | null,
+  context: TenantContext
+): Finding[] | null {
+  const users = policy.conditions.users;
+  const excluded = [...users.excludeUsers, ...users.excludeGroups];
+  const included = includedEmergencyAccess(users, context.directoryObjects, breakGlass?.id)
+    .filter(({ id }) => !excluded.includes(id));
+  if (included.length === 0) return null;
+  // The plan-level finding already covers inherited inclusions.
+  const plan = context.policyPlans?.find((p) => policy.id.startsWith(`${p.id}/`));
+  const shared = [...(plan?.sharedConditions?.users?.includeUsers ?? []), ...(plan?.sharedConditions?.users?.includeGroups ?? [])];
+  if (included.every(({ id }) => shared.includes(id))) return [];
+
+  // A policy aimed only at emergency accounts, requiring strong authentication, is deliberate.
+  const onlyEmergency = users.includeRoles.length === 0 &&
+    users.includeUsers.length + users.includeGroups.length === included.length;
+  const grant = policy.grantControls;
+  const onlyAuth = !!grant && (!!grant.authenticationStrength || grant.builtInControls.includes("mfa")) &&
+    grant.builtInControls.every((c) => c === "mfa");
+  if (onlyEmergency && onlyAuth) return [];
+
+  const names = included.map((i) => i.name).join(", ");
+  return [{
+    id: nextFindingId(),
+    policyId: policy.id,
+    policyName: policy.displayName,
+    severity: policy.state === "disabled" ? "high" : "critical",
+    category: "Break-Glass",
+    title: "Break-glass INCLUDED in policy targeting",
+    description:
+      `**${names}** is under **Included**, so this ${plain(policy.state)} policy applies to emergency access. ` +
+      (policy.state === "enabled"
+        ? "It can lock out the accounts you rely on to recover the tenant."
+        : "Turning it on can lock out the accounts you rely on to recover the tenant."),
+    recommendation: `Remove **${names}** from Included and add it under Excluded.`,
+  }];
+}
+
 function checkBreakGlassPerPolicy(
   policy: ConditionalAccessPolicy,
   breakGlass: BreakGlassCandidate | null,
   context: TenantContext
 ): Finding[] {
+  if (policyTargetsUsers(policy) && !hasAgentContext(policy)) {
+    const included = checkEmergencyAccessIncluded(policy, breakGlass, context);
+    if (included) return included;
+  }
   if (!breakGlass) return []; // Tenant-wide finding handles this case
 
   const label = breakGlass.type === "user" ? "break-glass account" : "break-glass group";
@@ -19536,9 +19622,28 @@ export function policyUsesPhishingResistant(
 import type {
   ConditionalAccessPolicy,
   ConditionalAccessPolicyPlanWithRules,
+  DirectoryObject,
 } from "@/lib/graph-client";
 
 type Raw = Record<string, unknown>;
+
+export const EMERGENCY_ACCESS_NAME = /break[\s_-]*glass|emergency[\s_-]*access/i;
+
+/**
+ * Emergency access (break-glass) accounts or groups that are *included* by a
+ * targeting block. They should only ever be excluded.
+ */
+export function includedEmergencyAccess(
+  users: { includeUsers?: string[]; includeGroups?: string[] } | undefined,
+  directoryObjects: Map<string, DirectoryObject> | undefined,
+  knownId?: string
+): { id: string; name: string }[] {
+  return [...(users?.includeUsers ?? []), ...(users?.includeGroups ?? [])].flatMap((id) => {
+    const name = (directoryObjects?.get(id) ?? directoryObjects?.get(id.toLowerCase()))?.displayName;
+    const known = id.toLowerCase() === knownId?.toLowerCase();
+    return known || EMERGENCY_ACCESS_NAME.test(name ?? "") ? [{ id, name: name ?? id }] : [];
+  });
+}
 
 /** Graph returns unconfigured condition fields as null or []. */
 function configured(value: object | null | undefined): Raw {
@@ -19569,6 +19674,7 @@ export function planRulesAsPolicies(
         id: `${plan.id}/${rule.id}`,
         displayName: `${rule.displayName} (rule in ${plan.displayName})`,
         state: rule.state,
+        templateId: plan.templateId ?? null,
         conditions: {
           userRiskLevels: [],
           signInRiskLevels: [],
@@ -20455,7 +20561,7 @@ import { Persona, PERSONA_META, PERSONA_ORDER, detectPersona } from "./personas"
 import { isMicrosoftManagedPolicy } from "@/data/microsoft-managed-policies";
 import { ALL_INTERNET_GSA_APP_ID } from "@/data/first-party-apps";
 import { hasAgentContext, targetsAgentIdentities } from "./policy-scope";
-import { detectTenantPrefix, buildPlanName, toTierToken } from "./policy-plan-naming";
+import { buildPlanName, suggestPlanPrefix, suggestRuleName, toTierToken, type PlanTechnology } from "./policy-plan-naming";
 import { DECOMMISSION_DOC_URL, detectPlanRulePolicyConflicts, type PlanRulePolicyConflict } from "./policy-plan-conflict-detector";
 import type { GuidResolverMaps } from "./role-names";
 
@@ -20471,6 +20577,7 @@ export type MigrationArchetypeId =
   | "ztca"
   | "agent-identities"
   | "gsa-network"
+  | "insider-risk"
   | "risk-based"
   | "device-compliance"
   | "privileged-roles"
@@ -20487,8 +20594,10 @@ export interface MigrationArchetype {
    * id for the final grant-control-signature catch-all - see `buildGrantArchetype`.
    */
   id: MigrationArchetypeId | Persona | string;
-  /** Naming-convention-safe "Tier" segment, e.g. "Foundation" - see `policy-plan-naming.ts`. */
+  /** Naming-convention-safe theme segment, e.g. "Foundation" - see `policy-plan-naming.ts`. */
   tierToken: string;
+  /** Technology segment of the plan name; "Entra" when omitted. */
+  technology?: PlanTechnology;
   shortLabel: string;
   rationale: string;
   /** Whether a given active policy's characteristics fit this archetype. */
@@ -20549,13 +20658,19 @@ function isP2Policy(policy: ConditionalAccessPolicy): boolean {
   return hasRiskConditions(policy) || /^[^-_]+[-_]\s*p2\s*(?:[-_]|$)/i.test(policy.displayName);
 }
 
-function hasDeviceComplianceControl(policy: ConditionalAccessPolicy): boolean {
-  const controls = policy.grantControls?.builtInControls ?? [];
-  return (
-    controls.includes("compliantDevice") ||
-    controls.includes("domainJoinedDevice") ||
-    !!policy.conditions.devices?.deviceFilter
-  );
+const DEVICE_CONTROLS = ["compliantDevice", "domainJoinedDevice", "compliantApplication", "approvedApplication"];
+
+/** True only when a managed device or app is mandatory, not one alternative to MFA. */
+function requiresManagedDevice(policy: ConditionalAccessPolicy): boolean {
+  const grant = policy.grantControls;
+  const controls = grant?.builtInControls ?? [];
+  if (!controls.some((c) => DEVICE_CONTROLS.includes(c))) return false;
+  return grant?.operator === "AND" ||
+    (controls.every((c) => DEVICE_CONTROLS.includes(c)) && !grant?.authenticationStrength);
+}
+
+function isInsiderRiskPolicy(policy: ConditionalAccessPolicy): boolean {
+  return !!policy.conditions.insiderRiskLevels || /insider[\s_-]*risk/i.test(policy.displayName);
 }
 
 function isRoleTargeted(policy: ConditionalAccessPolicy): boolean {
@@ -20699,18 +20814,37 @@ export const MIGRATION_ARCHETYPES: MigrationArchetype[] = [
   },
   {
     id: "gsa-network",
-    tierToken: "GSA",
+    tierToken: "Network",
+    technology: "GSA",
     shortLabel: "Global Secure Access",
     rationale: "Policies with an enabled GSA filtering profile, explicit GSA or compliant-network names, recognized GSA resource targets, or compliant-network locations are grouped for review. Ordinary trusted and IP locations alone do not indicate GSA; name-based matches are heuristic.",
     matches: isGsaNetworkPolicy,
   },
   {
+    id: "insider-risk",
+    tierToken: "InsiderRisk",
+    technology: "Purview",
+    shortLabel: "Insider risk",
+    rationale:
+      "Policies driven by Microsoft Purview insider risk levels are kept together because Purview supplies the signal. Review Purview licensing and each rule's scope.",
+    matches: isInsiderRiskPolicy,
+  },
+  {
     id: "risk-based",
-    tierToken: "P2",
+    tierToken: "RiskBased",
     shortLabel: "Risk-based (P2)",
     rationale:
-      "Groups P2-labelled policies and policies with user, sign-in or insider risk conditions outside the dedicated identity and GSA groups. Review licensing and each rule's scope separately.",
+      "Groups P2-labelled policies and policies with user or sign-in risk conditions outside the dedicated identity and GSA groups. Review licensing and each rule's scope separately.",
     matches: isP2Policy,
+  },
+  {
+    id: "device-compliance",
+    tierToken: "DeviceCompliance",
+    technology: "Intune",
+    shortLabel: "Device compliance",
+    rationale:
+      "Policies that require a compliant or hybrid-joined device, or an app protection policy, depend on Intune and belong in one Intune plan.",
+    matches: requiresManagedDevice,
   },
   {
     id: "ztca",
@@ -20730,7 +20864,7 @@ export const MIGRATION_ARCHETYPES: MigrationArchetype[] = [
   },
   {
     id: "legacy-auth",
-    tierToken: "LegacyAuthBlock",
+    tierToken: "LegacyAuth",
     shortLabel: "Legacy auth",
     rationale:
       "Blocks legacy/basic authentication protocols (Exchange ActiveSync and other legacy clients) - these nearly always share the same intent and controls across a tenant, and are a common first plan to consolidate.",
@@ -20751,14 +20885,6 @@ export const MIGRATION_ARCHETYPES: MigrationArchetype[] = [
     rationale:
       "Scoped to specific admin/privileged directory roles rather than all users - a natural single plan for tightening and auditing admin access as a unit.",
     matches: isRoleTargeted,
-  },
-  {
-    id: "device-compliance",
-    tierToken: "Compliance",
-    shortLabel: "Device compliance",
-    rationale:
-      "Requires a compliant or hybrid Azure AD joined device (or applies a device filter) - these are usually meant to apply consistently, making them good candidates to consolidate into one plan.",
-    matches: hasDeviceComplianceControl,
   },
   {
     id: "baseline",
@@ -20811,16 +20937,18 @@ function groupDefinitionsFor(mode: "tier" | "persona", namedLocations: NamedLoca
   const priorityGroups = MIGRATION_ARCHETYPES.filter((group) => SPECIALIZED_ARCHETYPE_IDS.has(group.id)).map((group) =>
     group.id === "gsa-network" ? { ...group, matches: (policy: ConditionalAccessPolicy) => isGsaNetworkPolicy(policy, namedLocations, resolverMaps) } : group
   );
+  // Insider risk, sign-in risk, device compliance and ZTCA, in that order, in every mode.
+  const signalIds = ["insider-risk", "risk-based", "device-compliance", "ztca"];
+  const signalGroups = MIGRATION_ARCHETYPES.filter((g) => signalIds.includes(g.id as string));
   return mode === "persona"
-    ? [...priorityGroups, MIGRATION_ARCHETYPES.find((g) => g.id === "risk-based")!,
-      MIGRATION_ARCHETYPES.find((g) => g.id === "ztca")!,
+    ? [...priorityGroups, ...signalGroups,
       MIGRATION_ARCHETYPES.find((g) => g.id === "foundational")!,
       { ...MIGRATION_ARCHETYPES.find((g) => g.id === "baseline")!, matches: hasBaselineCategory },
       ...PERSONA_GROUPS.filter((g) => g.id !== "workloadidentities")]
     : [...priorityGroups,
-      ...MIGRATION_ARCHETYPES.filter((g) => g.id === "risk-based" || g.id === "ztca"),
+      ...signalGroups,
       adminMfaGroup,
-      ...MIGRATION_ARCHETYPES.filter((g) => !SPECIALIZED_ARCHETYPE_IDS.has(g.id) && g.id !== "risk-based" && g.id !== "ztca")];
+      ...MIGRATION_ARCHETYPES.filter((g) => !SPECIALIZED_ARCHETYPE_IDS.has(g.id) && !signalIds.includes(g.id as string))];
 }
 
 // ─── "Auto" cascade ──────────────────────────────────────────────────────────
@@ -20897,7 +21025,9 @@ function classifyForAuto(
   if (isAgentPolicy(policy)) return { id: "agent-identities", stage: "tier" };
   if (isWorkloadPolicy(policy)) return { id: "workloadidentities", stage: "tier" };
   if (isGsaNetworkPolicy(policy, namedLocations, resolverMaps)) return { id: "gsa-network", stage: "tier" };
+  if (isInsiderRiskPolicy(policy)) return { id: "insider-risk", stage: "tier" };
   if (isP2Policy(policy)) return { id: "risk-based", stage: "tier" };
+  if (requiresManagedDevice(policy)) return { id: "device-compliance", stage: "tier" };
   if (hasZtcaCategory(policy)) return { id: "ztca", stage: "tier" };
   if (isAdminMfaPolicy(policy)) return { id: "admins", stage: "persona" };
   if (isFoundationPolicy(policy)) return { id: "foundational", stage: "tier" };
@@ -20997,8 +21127,8 @@ export interface PolicyPlanMigrationReport {
   microsoftManaged: MigrationCandidatePolicy[];
   /** Policies excluded entirely because they're disabled (inert, nothing to migrate). */
   excludedDisabledCount: number;
-  /** Naming-convention prefix detected from the tenant's own (non Microsoft-managed) policy names. */
-  tenantPrefix: string;
+  /** Prefix the tenant already uses on plans or policies, offered to the user; "" when unclear. */
+  suggestedPrefix: string;
 }
 
 function normalizeName(name: string): string {
@@ -21029,10 +21159,16 @@ function existingPlanObjective(plan: ConditionalAccessPolicyPlanWithRules): stri
     globalsecureaccess: "gsa-network",
     p2: "risk-based",
     riskbased: "risk-based",
+    insiderrisk: "insider-risk",
+    devicecompliance: "device-compliance",
+    compliance: "device-compliance",
+    legacyauth: "legacy-auth",
     admins: "admins",
     privilegedaccess: "privileged-roles",
     guestaccess: "guest-external",
   };
+  // "Network" on its own is too generic; our GSA plan names read "... - Plan - GSA - Network".
+  if (objective === "network") return segments.includes("gsa") ? "gsa-network" : undefined;
   return objectives[objective];
 }
 
@@ -21088,7 +21224,8 @@ function computeSharedConditions(
 /** Builds a draft rule with non-shared conditions and the source policy's controls. */
 function buildDraftRule(
   policy: ConditionalAccessPolicy,
-  sharedConditions: ConditionalAccessConditionSet
+  sharedConditions: ConditionalAccessConditionSet,
+  displayName: string
 ): ConditionalAccessPolicyRule {
   const ownConditions: ConditionalAccessConditionSet = { ...policy.conditions };
   for (const key of Object.keys(ownConditions) as (keyof ConditionalAccessConditionSet)[]) {
@@ -21108,8 +21245,8 @@ function buildDraftRule(
 
   return {
     id: `draft:${policy.id}`,
-    displayName: policy.displayName,
-    description: `Draft rule generated from standalone policy "${policy.displayName}" (${policy.state}). Not a real plan rule - nothing was created in your tenant.`,
+    displayName,
+    description: `Suggested name for policy "${policy.displayName}". Draft only - nothing was created in your tenant.`,
     state: policy.state,
     conditions: Object.keys(ownConditions).length > 0 ? ownConditions : undefined,
     controls: Object.keys(ownControls).length > 0 ? ownControls : undefined,
@@ -21387,12 +21524,16 @@ export function recommendPolicyPlanMigrations(
   mode: GroupingMode,
   existingPlans?: ConditionalAccessPolicyPlanWithRules[],
   resolverMaps?: GuidResolverMaps,
-  namedLocations: NamedLocation[] = []
+  namedLocations: NamedLocation[] = [],
+  prefix = ""
 ): PolicyPlanMigrationReport {
   const existingRuleNames = new Set(
     (existingPlans ?? []).flatMap((plan) => plan.rules.map((r) => normalizeName(r.displayName)))
   );
-  const tenantPrefix = detectTenantPrefix(policies);
+  const suggestedPrefix = suggestPlanPrefix(
+    policies,
+    (existingPlans ?? []).filter((plan) => !plan.templateId).map((plan) => plan.displayName)
+  );
 
   const active = policies.filter((p) => p.state !== "disabled");
   const excludedDisabledCount = policies.length - active.length;
@@ -21460,9 +21601,10 @@ export function recommendPolicyPlanMigrations(
     const groups = groupDefinitionsFor(mode, namedLocations, resolverMaps);
     for (const policy of customActive) {
       const priorityGroup = groups.find((g) => SPECIALIZED_ARCHETYPE_IDS.has(g.id) && g.matches(policy));
-      const group = priorityGroup ?? (!isP2Policy(policy) && !hasZtcaCategory(policy) && isAdminMfaPolicy(policy)
+      const group = priorityGroup ?? (!isInsiderRiskPolicy(policy) && !isP2Policy(policy) &&
+        !requiresManagedDevice(policy) && !hasZtcaCategory(policy) && isAdminMfaPolicy(policy)
         ? groups.find((g) => g.id === "admins")
-        : mode === "tier" && hasBaselineCategory(policy) &&
+        : mode === "tier" && hasBaselineCategory(policy) && !requiresManagedDevice(policy) &&
           !isP2Policy(policy) && !hasZtcaCategory(policy) && !isFoundationPolicy(policy)
         ? MIGRATION_ARCHETYPES.find((g) => g.id === "baseline")
         : groups.find((g) => g.matches(policy)));
@@ -21508,7 +21650,15 @@ export function recommendPolicyPlanMigrations(
       isMicrosoftManaged: false,
     }));
     const duplicates = findDuplicateCandidates(sorted, managedActive);
-    const planDisplayName = buildPlanName(tenantPrefix, archetype.tierToken);
+    const technology = archetype.technology ?? "Entra";
+    const planDisplayName = buildPlanName(prefix, technology, archetype.tierToken);
+    const ruleNames = new Map<string, number>();
+    const uniqueRuleName = (policy: ConditionalAccessPolicy) => {
+      const name = suggestRuleName(policy, technology);
+      const count = (ruleNames.get(name) ?? 0) + 1;
+      ruleNames.set(name, count);
+      return count > 1 ? `${name} (${count})` : name;
+    };
     const existingPlan = plansByObjective.get(groupId)?.length === 1 ? plansByObjective.get(groupId)?.[0] : undefined;
 
     recommendations.push({
@@ -21524,14 +21674,14 @@ export function recommendPolicyPlanMigrations(
         displayName: existingPlan ? `${existingPlan.displayName} (candidate rules)` : planDisplayName,
         description: archetype.rationale,
         sharedConditions,
-        rules: sorted.map((policy) => buildDraftRule(policy, sharedConditions)),
+        rules: sorted.map((policy) => buildDraftRule(policy, sharedConditions, uniqueRuleName(policy))),
       },
     });
   }
 
   ungrouped.sort((a, b) => b.policy.modifiedDateTime.localeCompare(a.policy.modifiedDateTime));
 
-  return { mode, recommendations, ungrouped, microsoftManaged, excludedDisabledCount, tenantPrefix };
+  return { mode, recommendations, ungrouped, microsoftManaged, excludedDisabledCount, suggestedPrefix };
 }
 
 /**
@@ -21599,32 +21749,27 @@ export function buildDraftPlanGraphPayload(recommendation: PlanMigrationRecommen
 
 ```typescript
 /**
- * Conditional Access policy *plan* naming convention.
+ * Conditional Access policy plan and rule naming.
  *
  * Based on the convention documented at
  * https://conditionalaccess.tech/articles/conditional-access/catech-policy-plans-limits-and-naming.html :
  *
- *   [Prefix] - Plan - [Domain] - [Tier]
+ *   Plan: [Prefix] - Plan - [Technology] - [Theme]
+ *   Rule: [Technology] - [ACTION] - [Control] - [Scope]
  *
- *   Prefix  Who owns/deploys the plan - the same prefix a tenant already
- *           uses on its standalone policies (e.g. "IAC").
- *   Plan    A fixed literal, so plans are never confused with classic
- *           policies in exports or logs.
- *   Domain  The product area the rules protect - this app only reads
- *           Conditional Access policies, so that's always "Entra" here.
- *   Tier    The objective/audience inside that domain (e.g. "Foundation",
- *           "Compliance", "Admins").
+ *   Prefix      Optional company or team name, chosen by the user.
+ *   Technology  The product whose signal the rule relies on: Entra, Intune
+ *               (device compliance, app protection), Purview (insider risk) or GSA.
+ *   Theme       The high-level objective, e.g. Foundation or DeviceCompliance.
+ *   ACTION      BLOCK, GRANT or SESSION, taken from the rule's controls.
  *
- * Rule names are left as the source policy's own name, matching the
- * article's guidance that a rule keeps the existing policy naming schema -
- * the plan name carries the objective, the rule name carries the scenario.
+ * The plan carries the objective; the four-part rule name carries the scenario.
  */
 
 import { ConditionalAccessPolicy } from "@/lib/graph-client";
 import { isMicrosoftManagedPolicy } from "@/data/microsoft-managed-policies";
 
-/** This app only ever reads Conditional Access policies/plans, never Intune/Purview/GSA/DFCA resources. */
-export const PLAN_DOMAIN = "Entra";
+export type PlanTechnology = "Entra" | "Intune" | "Purview" | "GSA";
 
 const DEFAULT_PREFIX = "Org";
 
@@ -21673,9 +21818,158 @@ export function toTierToken(label: string): string {
     .join("");
 }
 
-/** Builds a draft plan display name following the `[Prefix] - Plan - [Domain] - [Tier]` convention. */
-export function buildPlanName(prefix: string, tier: string): string {
-  return `${prefix} - Plan - ${PLAN_DOMAIN} - ${toTierToken(tier)}`;
+/** `[Prefix] - Plan - [Technology] - [Theme]`; the prefix is omitted when blank. */
+export function buildPlanName(prefix: string, technology: PlanTechnology, theme: string): string {
+  return [prefix.trim(), "Plan", technology, toTierToken(theme)].filter(Boolean).join(" - ");
+}
+
+const USER_ACTION_SCOPE: Record<string, string> = {
+  "urn:user:registersecurityinfo": "RegisterSecurityInfo",
+  "urn:user:registerdevice": "RegisterDevice",
+};
+
+function describeControl(policy: ConditionalAccessPolicy): string {
+  const c = policy.conditions;
+  const grant = policy.grantControls;
+  const controls = grant?.builtInControls ?? [];
+  if (controls.includes("block")) {
+    const types = c.clientAppTypes ?? [];
+    if (types.includes("exchangeActiveSync") || types.includes("other")) return "LegacyAuth";
+    if (c.authenticationFlows?.transferMethods) return "AuthFlows";
+    if (c.insiderRiskLevels) return "InsiderRisk";
+    if (c.signInRiskLevels?.length) return "SignInRisk";
+    if (c.userRiskLevels?.length) return "UserRisk";
+    if (c.locations?.includeLocations?.length) return "Locations";
+    if (c.platforms?.includePlatforms?.length) return "Platforms";
+    return "Access";
+  }
+  if (controls.includes("passwordChange") || controls.includes("riskRemediation")) return "RiskRemediation";
+  if (controls.includes("compliantDevice") || controls.includes("domainJoinedDevice")) return "ManagedDevice";
+  if (controls.includes("compliantApplication") || controls.includes("approvedApplication")) return "AppProtection";
+  if (grant?.authenticationStrength) {
+    return /phishing[\s-]?resistant/i.test(grant.authenticationStrength.displayName ?? "")
+      ? "PhishingResistantMFA" : "AuthStrength";
+  }
+  if (controls.includes("mfa")) return "MFA";
+  if (grant?.termsOfUse?.length) return "TermsOfUse";
+  const session = policy.sessionControls;
+  if (session?.secureSignInSession?.isEnabled) return "TokenProtection";
+  if (session?.signInFrequency?.isEnabled) return "SignInFrequency";
+  if (session?.cloudAppSecurity?.isEnabled) return "AppControl";
+  if (session?.persistentBrowser?.isEnabled) return "PersistentBrowser";
+  return "Controls";
+}
+
+function describeScope(policy: ConditionalAccessPolicy): string {
+  const { users, applications, clientApplications } = policy.conditions;
+  const action = applications.includeUserActions?.map((a) => USER_ACTION_SCOPE[a]).find(Boolean);
+  if (action) return action;
+  if (clientApplications?.includeServicePrincipals?.length) return "WorkloadIdentities";
+  if (users.includeRoles.length) return "Admins";
+  if (users.includeGuestsOrExternalUsers || users.includeUsers.includes("GuestsOrExternalUsers")) return "Guests";
+  if (users.includeUsers.includes("All")) {
+    return applications.includeApplications.includes("All") ? "AllUsers" : "AllUsers-SelectedApps";
+  }
+  return users.includeGroups.length ? "SelectedGroups" : "SelectedUsers";
+}
+
+/**
+ * Four-part rule name for a policy moving into a plan. Control and scope are kept from the policy's
+ * own name when it already has a GRANT/BLOCK/SESSION segment, and derived from its settings otherwise.
+ */
+export function suggestRuleName(policy: ConditionalAccessPolicy, technology: PlanTechnology): string {
+  const parts = policy.displayName.split(/\s+[-–—]\s+|\s*_\s*/).map((p) => p.trim()).filter(Boolean);
+  const at = parts.findIndex((p) => /^(grant|block|session)$/i.test(p));
+  const rest = at >= 0 ? parts.slice(at + 1) : [];
+  const grant = policy.grantControls;
+  const controls = grant?.builtInControls ?? [];
+  const action = controls.includes("block") ? "BLOCK"
+    : controls.length || grant?.authenticationStrength || grant?.termsOfUse?.length ? "GRANT"
+    : "SESSION";
+  const control = rest[0] ?? describeControl(policy);
+  const scope = rest.length > 1 ? rest.slice(1).join("-") : describeScope(policy);
+  return [technology.toUpperCase(), action, control, scope].join(" - ");
+}
+
+export interface GuidanceStep {
+  tab: string;
+  instructions: string[];
+}
+
+export interface PlanRuleGuidance {
+  planName: string;
+  ruleName: string;
+  steps: GuidanceStep[];
+}
+
+/** The plan-rule wizard's section for each "new policy" walkthrough tab, in wizard order. */
+const WIZARD_SECTIONS: [string, string[]][] = [
+  ["Rule information", ["Name", "Enable policy"]],
+  ["For the identities", ["Users"]],
+  ["Accessing these resources", ["Target resources"]],
+  ["Under these conditions", ["Conditions"]],
+  ["Grant and session controls", ["Grant", "Session"]],
+];
+
+/**
+ * Re-expresses a "new policy" walkthrough as "add a rule to a policy plan".
+ * Returns null when the guidance does not create a policy (e.g. a named location).
+ */
+export function planRuleGuidance(
+  guidance: { suggestedName: string; portalSteps: GuidanceStep[] },
+  prefix: string
+): PlanRuleGuidance | null {
+  const parts = guidance.suggestedName.split(" - ").slice(1);
+  const at = parts.findIndex((p) => /^(GRANT|BLOCK|SESSION)$/.test(p));
+  if (at < 0) return null;
+  const action = parts[at];
+  const [control, ...rest] = parts.slice(at + 1);
+  const name = guidance.suggestedName;
+
+  const intune = parts.includes("INTUNE");
+  const technology: PlanTechnology = intune ? "Intune" : "Entra";
+  const theme = intune ? "DeviceCompliance"
+    : parts.includes("P2") ? "RiskBased"
+    : /guest/i.test(name) ? "GuestAccess"
+    : /admin/i.test(name) ? "PrivilegedAccess"
+    : action === "SESSION" ? "SessionControls"
+    : "Foundation";
+
+  const planName = buildPlanName(prefix, technology, theme);
+  const scope = rest.join("-") || (/admin/i.test(control) ? "Admins" : "AllUsers");
+  const ruleName = [technology.toUpperCase(), action, control, scope].join(" - ");
+
+  const steps: GuidanceStep[] = [
+    {
+      tab: "Plan details",
+      instructions: [
+        "Conditional Access → Policy plans → + Create policy plan, or open the existing plan and add a rule",
+        `Plan name: ${planName}`,
+        "Shared conditions: exclude the break-glass group. Never add it under Include.",
+      ],
+    },
+    ...WIZARD_SECTIONS.flatMap(([section, tabs]) => {
+      const instructions = guidance.portalSteps
+        .filter((step) => tabs.includes(step.tab))
+        .flatMap((step) => step.tab === "Name" ? [`Rule name: ${ruleName}`] : step.instructions);
+      return instructions.length ? [{ tab: section, instructions }] : [];
+    }),
+    { tab: "Review + create", instructions: ["Check the break-glass group is excluded and not included, then create"] },
+  ];
+  return { planName, ruleName, steps };
+}
+
+/** The prefix already used by the tenant's own plans, else by its policy names; "" when neither is clear. */
+export function suggestPlanPrefix(
+  policies: ConditionalAccessPolicy[],
+  planNames: string[]
+): string {
+  for (const name of planNames) {
+    const [first, second] = name.split(/\s+-\s+/);
+    if (second?.toLowerCase() === "plan") return first;
+  }
+  const detected = detectTenantPrefix(policies);
+  return detected === DEFAULT_PREFIX ? "" : detected;
 }
 ```
 
@@ -21694,8 +21988,8 @@ export function buildPlanName(prefix: string, tier: string): string {
  * This intentionally mirrors `buildVisualization` in analyzer.ts rather than
  * reusing it directly - that function assumes every field on a full
  * `ConditionalAccessPolicy` is present, which shared conditions and rules
- * aren't guaranteed to be. Kept separate, and read-only (no findings/scoring)
- * since only the CIS checks evaluate plan rules (see plan-rules.ts).
+ * aren't guaranteed to be. Kept separate and display-only: findings and CIS
+ * evaluate plan rules through plan-rules.ts.
  */
 
 import {
@@ -24078,7 +24372,7 @@ export function buildZeroTrustScorecard(
 ```json
 {
   "name": "ca-policy-analyzer",
-  "version": "2.4.3",
+  "version": "2.5.0",
   "private": true,
   "workspaces": [
     "packages/mcp"

@@ -22,6 +22,7 @@ import {
   type PlanVisualizerContext,
 } from "@/lib/policy-plan-visualizer";
 import { type PlanRulePolicyConflict } from "@/lib/policy-plan-conflict-detector";
+import type { Finding } from "@/lib/analyzer";
 import { SeverityBadge } from "@/components/ui-primitives";
 import { resolveGuidList, type GuidResolverMaps } from "@/lib/role-names";
 import { cn } from "@/lib/utils";
@@ -190,6 +191,9 @@ function RuleCard({
               </span>
             )}
           </div>
+          {rule.id.startsWith("draft:") && rule.description && (
+            <p className="mt-1 text-xs text-gray-400">{rule.description}</p>
+          )}
           <div className="mt-1 flex flex-wrap gap-3 text-xs text-gray-500">
             <span>{conditionSummary.targetUsers ?? "Inherited from plan"}</span>
             <span>→</span>
@@ -212,7 +216,7 @@ function RuleCard({
 
       {expanded && (
         <div className="border-t border-gray-800 p-3">
-          {rule.description && (
+          {rule.description && !rule.id.startsWith("draft:") && (
             <p className="mb-3 text-xs text-gray-400">{rule.description}</p>
           )}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -236,20 +240,56 @@ function RuleCard({
   );
 }
 
+/** The same checks standalone policies get, for this plan's shared conditions and rules. */
+function PlanFindings({ findings }: { findings: Finding[] }) {
+  if (findings.length === 0) return null;
+  return (
+    <div>
+      <h4 className="mb-2 text-xs font-medium text-gray-500">Issues found in this plan</h4>
+      <ul className="divide-y divide-gray-800 rounded-lg border border-gray-800">
+        {findings.map((finding) => (
+          <li key={finding.id}>
+            <details open={finding.severity === "critical"}>
+              <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-2 p-2.5">
+                <SeverityBadge severity={finding.severity} />
+                <span className="text-xs font-medium text-white">{finding.title}</span>
+                <span className="ml-auto text-right text-xs text-gray-500">{finding.policyName}</span>
+              </summary>
+              <div className="space-y-2 px-2.5 pb-2.5 text-xs">
+                <p className="text-gray-300">{finding.description.replaceAll("**", "")}</p>
+                <p className="font-medium text-gray-100">{finding.recommendation.replaceAll("**", "")}</p>
+              </div>
+            </details>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+const SEVERITY_ORDER = ["critical", "high", "medium", "low", "info"];
+
 export function PlanCard({
   plan,
   context,
   resolverMaps,
   conflictsByRuleId,
+  findings = [],
   embedded = false,
 }: {
   plan: ConditionalAccessPolicyPlanWithRules;
   context: PlanVisualizerContext;
   resolverMaps?: GuidResolverMaps;
   conflictsByRuleId: Map<string, PlanRulePolicyConflict>;
+  /** Analysis findings; those belonging to this plan are listed on it. */
+  findings?: Finding[];
   /** Inside a recommendation row that already shows the plan name and description. */
   embedded?: boolean;
 }) {
+  const planFindings = findings
+    .filter((f) => f.severity !== "info" && (f.policyId === plan.id || f.policyId.startsWith(`${plan.id}/`)))
+    .sort((a, b) => SEVERITY_ORDER.indexOf(a.severity) - SEVERITY_ORDER.indexOf(b.severity));
+  const urgentCount = planFindings.filter((f) => f.severity === "critical" || f.severity === "high").length;
   const [expandedState, setExpanded] = useState(true);
   const expanded = embedded || expandedState;
   const sharedSummary = plainAll(summarizeConditionSet(plan.sharedConditions, context));
@@ -283,6 +323,12 @@ export function PlanCard({
             <span className="text-xs text-gray-500">
               {plan.rules.length} rule{plan.rules.length !== 1 ? "s" : ""}
             </span>
+            {urgentCount > 0 && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-red-500/30 bg-red-500/10 px-2 py-0.5 text-xs font-medium text-red-400">
+                <AlertTriangle aria-hidden="true" className="h-3 w-3" />
+                {urgentCount} critical or high issue{urgentCount === 1 ? "" : "s"}
+              </span>
+            )}
             {planConflictCount > 0 && (
               <span className="inline-flex items-center gap-1 rounded-full border border-orange-500/30 bg-orange-500/10 px-2 py-0.5 text-xs font-medium text-orange-400">
                 <AlertTriangle className="h-3 w-3" />
@@ -299,6 +345,7 @@ export function PlanCard({
 
       {expanded && (
         <div className="border-t border-gray-800 p-4 space-y-4">
+          <PlanFindings findings={planFindings} />
           <div className="grid gap-3 sm:grid-cols-2">
             <SummaryRow icon={Users} label="Owners" value={plan.owners?.length ? resolveGuidList(plan.owners, resolverMaps) : null} emptyText={plan.owners ? "None configured" : "Not provided"} />
             <SummaryRow icon={Tags} label="Tags" value={plan.tags ?? null} emptyText={plan.tags ? "None configured" : "Not provided"} />

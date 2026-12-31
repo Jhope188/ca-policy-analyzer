@@ -12,6 +12,7 @@ import {
 } from "@/lib/policy-plan-conflict-detector";
 import { RecommendedPlanMigrations } from "@/components/recommended-plan-migrations";
 import { PlanCard } from "@/components/plan-card";
+import type { Finding } from "@/lib/analyzer";
 import { type GuidResolverMaps } from "@/lib/role-names";
 import { FlaskConical, AlertTriangle, ExternalLink } from "lucide-react";
 
@@ -20,6 +21,7 @@ export function PolicyPlansView({
   policies,
   context,
   resolverMaps,
+  findings,
 }: {
   /** Undefined when the scan was skipped or the tenant doesn't expose the preview endpoint. */
   plans: ConditionalAccessPolicyPlanWithRules[] | undefined;
@@ -27,6 +29,7 @@ export function PolicyPlansView({
   policies: ConditionalAccessPolicy[];
   context: PlanVisualizerContext;
   resolverMaps?: GuidResolverMaps;
+  findings: Finding[];
 }) {
   const conflicts = useMemo(
     () => (plans ? detectPlanRulePolicyConflicts(plans, policies) : []),
@@ -44,8 +47,8 @@ export function PolicyPlansView({
         <div className="text-sm text-gray-300">
           <p className="font-medium text-white">Conditional Access policy plans (preview)</p>
           <p className="mt-1 max-w-[75ch] text-gray-400">
-            Plans group shared targeting and exclusions across related rules. Read-only preview; it
-            doesn&apos;t feed the other tabs yet.{" "}
+            Plans group shared targeting and exclusions across related rules. Plan rules get the same
+            checks as policies, and count toward Findings and CIS.{" "}
             <a
               href="https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-policy-plans"
               target="_blank"
@@ -110,6 +113,7 @@ export function PolicyPlansView({
                 context={context}
                 resolverMaps={resolverMaps}
                 conflictsByRuleId={conflictsByRuleId}
+                findings={findings}
               />
             ))}
           </div>

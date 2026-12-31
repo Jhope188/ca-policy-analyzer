@@ -3,7 +3,8 @@
 Local stdio MCP for Conditional Access troubleshooting and policy drafts using
 the actual Policy Analyzer engine. Requires Node.js 22+.
 
-MCP 1.4.3 bundles engine 2.4.3, whose CIS checks also evaluate policy plan rules.
+MCP 1.5.0 bundles engine 2.5.0, which checks policy plan rules like policies,
+including a break-glass group included in a plan.
 `analyze_export` reads the policy plans,
 external authentication methods and sign-in matches in current offline exports,
 and ignores sign-in summary rows whose app ID is not a GUID.

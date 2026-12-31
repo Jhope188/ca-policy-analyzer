@@ -22,6 +22,8 @@ import {
   Download,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { planRuleGuidance } from "@/lib/policy-plan-naming";
+import { usePlanPrefix } from "./use-plan-prefix";
 
 // ─── Props ───────────────────────────────────────────────────────────────────
 
@@ -72,6 +74,10 @@ function LevelBadge({ level }: { level: CISLevel }) {
 function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
   const [expanded, setExpanded] = useState(false);
   const { control, result } = controlResult;
+  const [asRule, setAsRule] = useState(false);
+  const [prefix] = usePlanPrefix();
+  const planRule = control.policyGuidance ? planRuleGuidance(control.policyGuidance, prefix) : null;
+  const shown = asRule ? planRule : null;
 
   return (
     <div>
@@ -361,21 +367,47 @@ function ControlCard({ controlResult }: { controlResult: CISControlResult }) {
                     : "Recommended Policy"}
                 </h5>
                 <div className="rounded-lg bg-raised p-3 space-y-3">
+                  {planRule && (
+                    <div role="group" aria-label="Create as" className="flex flex-wrap gap-2">
+                      {[false, true].map((value) => (
+                        <button
+                          key={String(value)}
+                          type="button"
+                          aria-pressed={asRule === value}
+                          onClick={() => setAsRule(value)}
+                          className={cn(
+                            "min-h-9 rounded-lg border px-3 text-xs",
+                            asRule === value ? "border-blue-500 text-white" : "border-gray-700 text-gray-400 hover:text-white"
+                          )}
+                        >
+                          {value ? "Rule in a policy plan (preview)" : "New policy"}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
                   {/* Suggested name */}
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs text-gray-400">Suggested Name:</span>
-                    <code className="rounded bg-gray-900 px-2 py-1 font-mono text-xs text-gray-200 [overflow-wrap:anywhere]">
-                      {control.policyGuidance.suggestedName}
-                    </code>
-                  </div>
+                  {(shown
+                    ? [["Plan:", shown.planName], ["Rule:", shown.ruleName]]
+                    : [["Suggested Name:", control.policyGuidance.suggestedName]]
+                  ).map(([label, value]) => (
+                    <div key={label} className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs text-gray-400">{label}</span>
+                      <code className="rounded bg-gray-900 px-2 py-1 font-mono text-xs text-gray-200 [overflow-wrap:anywhere]">
+                        {value}
+                      </code>
+                    </div>
+                  ))}
 
                   {/* Portal steps */}
                   <div>
                     <span className="text-xs text-gray-400">
-                      Entra Admin Center → Protection → Conditional Access → + New policy:
+                      {shown
+                        ? "Entra Admin Center → Protection → Conditional Access → Policy plans:"
+                        : "Entra Admin Center → Protection → Conditional Access → + New policy:"}
                     </span>
                     <ol className="mt-2 divide-y divide-gray-700">
-                      {control.policyGuidance.portalSteps.map((step, i) => (
+                      {(shown?.steps ?? control.policyGuidance.portalSteps).map((step, i) => (
                         <li key={i} className="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-2.5 py-1.5 sm:grid-cols-[1.25rem_8rem_minmax(0,1fr)]">
                           <span className="mt-px flex h-5 w-5 items-center justify-center rounded-full bg-gray-900 text-[11px] font-semibold tabular-nums text-gray-400">
                             {i + 1}

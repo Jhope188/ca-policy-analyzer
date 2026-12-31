@@ -500,6 +500,31 @@ const checks: Array<[string, () => void]> = [
       );
     },
   ],
+  [
+    "break-glass included by a plan or policy is critical, and plan rules are analyzed without being counted as policies",
+    () => {
+      const includeBreakGlass = { ...userPolicy.conditions.users, includeUsers: [], includeGroups: ["break-glass-group"], excludeGroups: [] };
+      const source = context([userPolicy]);
+      source.policyPlans = [{
+        id: "plan-1",
+        displayName: "Insider risk plan",
+        sharedConditions: { users: includeBreakGlass },
+        rules: [{ id: "rule-1", displayName: "Terms of use", state: "enabledForReportingButNotEnforced", controls: { grantControls: userPolicy.grantControls } }],
+      }];
+      const result = analyzeAllPolicies(source);
+      const included = result.findings.filter((f) => f.category === "Break-Glass" && /INCLUDED/.test(f.title));
+      assert.deepEqual(included.map((f) => [f.severity, f.policyId]), [["critical", "plan-1"]]);
+      // Rule-level exclusions hide the effect, but the plan is still wrong.
+      source.policyPlans[0].rules[0].conditions = { users: userPolicy.conditions.users };
+      assert.equal(analyzeAllPolicies(source).findings.find((f) => f.policyId === "plan-1")?.severity, "high");
+      assert.equal(result.policyResults.length, 1);
+      assert.equal(result.tenantSummary.totalPolicies, 1);
+      const blocking = policy("included", { users: includeBreakGlass });
+      blocking.grantControls!.builtInControls = ["block"];
+      const standalone = analyzeAllPolicies(context([blocking]));
+      assert.ok(standalone.findings.some((f) => f.severity === "critical" && f.policyId === "included" && /INCLUDED/.test(f.title)));
+    },
+  ],
 ];
 
 let failed = 0;

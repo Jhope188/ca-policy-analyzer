@@ -45,7 +45,7 @@ import { Persona, PERSONA_META, PERSONA_ORDER, detectPersona } from "./personas"
 import { isMicrosoftManagedPolicy } from "@/data/microsoft-managed-policies";
 import { ALL_INTERNET_GSA_APP_ID } from "@/data/first-party-apps";
 import { hasAgentContext, targetsAgentIdentities } from "./policy-scope";
-import { detectTenantPrefix, buildPlanName, toTierToken } from "./policy-plan-naming";
+import { buildPlanName, suggestPlanPrefix, suggestRuleName, toTierToken, type PlanTechnology } from "./policy-plan-naming";
 import { DECOMMISSION_DOC_URL, detectPlanRulePolicyConflicts, type PlanRulePolicyConflict } from "./policy-plan-conflict-detector";
 import type { GuidResolverMaps } from "./role-names";
 
@@ -61,6 +61,7 @@ export type MigrationArchetypeId =
   | "ztca"
   | "agent-identities"
   | "gsa-network"
+  | "insider-risk"
   | "risk-based"
   | "device-compliance"
   | "privileged-roles"
@@ -77,8 +78,10 @@ export interface MigrationArchetype {
    * id for the final grant-control-signature catch-all - see `buildGrantArchetype`.
    */
   id: MigrationArchetypeId | Persona | string;
-  /** Naming-convention-safe "Tier" segment, e.g. "Foundation" - see `policy-plan-naming.ts`. */
+  /** Naming-convention-safe theme segment, e.g. "Foundation" - see `policy-plan-naming.ts`. */
   tierToken: string;
+  /** Technology segment of the plan name; "Entra" when omitted. */
+  technology?: PlanTechnology;
   shortLabel: string;
   rationale: string;
   /** Whether a given active policy's characteristics fit this archetype. */
@@ -139,13 +142,19 @@ function isP2Policy(policy: ConditionalAccessPolicy): boolean {
   return hasRiskConditions(policy) || /^[^-_]+[-_]\s*p2\s*(?:[-_]|$)/i.test(policy.displayName);
 }
 
-function hasDeviceComplianceControl(policy: ConditionalAccessPolicy): boolean {
-  const controls = policy.grantControls?.builtInControls ?? [];
-  return (
-    controls.includes("compliantDevice") ||
-    controls.includes("domainJoinedDevice") ||
-    !!policy.conditions.devices?.deviceFilter
-  );
+const DEVICE_CONTROLS = ["compliantDevice", "domainJoinedDevice", "compliantApplication", "approvedApplication"];
+
+/** True only when a managed device or app is mandatory, not one alternative to MFA. */
+function requiresManagedDevice(policy: ConditionalAccessPolicy): boolean {
+  const grant = policy.grantControls;
+  const controls = grant?.builtInControls ?? [];
+  if (!controls.some((c) => DEVICE_CONTROLS.includes(c))) return false;
+  return grant?.operator === "AND" ||
+    (controls.every((c) => DEVICE_CONTROLS.includes(c)) && !grant?.authenticationStrength);
+}
+
+function isInsiderRiskPolicy(policy: ConditionalAccessPolicy): boolean {
+  return !!policy.conditions.insiderRiskLevels || /insider[\s_-]*risk/i.test(policy.displayName);
 }
 
 function isRoleTargeted(policy: ConditionalAccessPolicy): boolean {
@@ -289,18 +298,37 @@ export const MIGRATION_ARCHETYPES: MigrationArchetype[] = [
   },
   {
     id: "gsa-network",
-    tierToken: "GSA",
+    tierToken: "Network",
+    technology: "GSA",
     shortLabel: "Global Secure Access",
     rationale: "Policies with an enabled GSA filtering profile, explicit GSA or compliant-network names, recognized GSA resource targets, or compliant-network locations are grouped for review. Ordinary trusted and IP locations alone do not indicate GSA; name-based matches are heuristic.",
     matches: isGsaNetworkPolicy,
   },
   {
+    id: "insider-risk",
+    tierToken: "InsiderRisk",
+    technology: "Purview",
+    shortLabel: "Insider risk",
+    rationale:
+      "Policies driven by Microsoft Purview insider risk levels are kept together because Purview supplies the signal. Review Purview licensing and each rule's scope.",
+    matches: isInsiderRiskPolicy,
+  },
+  {
     id: "risk-based",
-    tierToken: "P2",
+    tierToken: "RiskBased",
     shortLabel: "Risk-based (P2)",
     rationale:
-      "Groups P2-labelled policies and policies with user, sign-in or insider risk conditions outside the dedicated identity and GSA groups. Review licensing and each rule's scope separately.",
+      "Groups P2-labelled policies and policies with user or sign-in risk conditions outside the dedicated identity and GSA groups. Review licensing and each rule's scope separately.",
     matches: isP2Policy,
+  },
+  {
+    id: "device-compliance",
+    tierToken: "DeviceCompliance",
+    technology: "Intune",
+    shortLabel: "Device compliance",
+    rationale:
+      "Policies that require a compliant or hybrid-joined device, or an app protection policy, depend on Intune and belong in one Intune plan.",
+    matches: requiresManagedDevice,
   },
   {
     id: "ztca",
@@ -320,7 +348,7 @@ export const MIGRATION_ARCHETYPES: MigrationArchetype[] = [
   },
   {
     id: "legacy-auth",
-    tierToken: "LegacyAuthBlock",
+    tierToken: "LegacyAuth",
     shortLabel: "Legacy auth",
     rationale:
       "Blocks legacy/basic authentication protocols (Exchange ActiveSync and other legacy clients) - these nearly always share the same intent and controls across a tenant, and are a common first plan to consolidate.",
@@ -341,14 +369,6 @@ export const MIGRATION_ARCHETYPES: MigrationArchetype[] = [
     rationale:
       "Scoped to specific admin/privileged directory roles rather than all users - a natural single plan for tightening and auditing admin access as a unit.",
     matches: isRoleTargeted,
-  },
-  {
-    id: "device-compliance",
-    tierToken: "Compliance",
-    shortLabel: "Device compliance",
-    rationale:
-      "Requires a compliant or hybrid Azure AD joined device (or applies a device filter) - these are usually meant to apply consistently, making them good candidates to consolidate into one plan.",
-    matches: hasDeviceComplianceControl,
   },
   {
     id: "baseline",
@@ -401,16 +421,18 @@ function groupDefinitionsFor(mode: "tier" | "persona", namedLocations: NamedLoca
   const priorityGroups = MIGRATION_ARCHETYPES.filter((group) => SPECIALIZED_ARCHETYPE_IDS.has(group.id)).map((group) =>
     group.id === "gsa-network" ? { ...group, matches: (policy: ConditionalAccessPolicy) => isGsaNetworkPolicy(policy, namedLocations, resolverMaps) } : group
   );
+  // Insider risk, sign-in risk, device compliance and ZTCA, in that order, in every mode.
+  const signalIds = ["insider-risk", "risk-based", "device-compliance", "ztca"];
+  const signalGroups = MIGRATION_ARCHETYPES.filter((g) => signalIds.includes(g.id as string));
   return mode === "persona"
-    ? [...priorityGroups, MIGRATION_ARCHETYPES.find((g) => g.id === "risk-based")!,
-      MIGRATION_ARCHETYPES.find((g) => g.id === "ztca")!,
+    ? [...priorityGroups, ...signalGroups,
       MIGRATION_ARCHETYPES.find((g) => g.id === "foundational")!,
       { ...MIGRATION_ARCHETYPES.find((g) => g.id === "baseline")!, matches: hasBaselineCategory },
       ...PERSONA_GROUPS.filter((g) => g.id !== "workloadidentities")]
     : [...priorityGroups,
-      ...MIGRATION_ARCHETYPES.filter((g) => g.id === "risk-based" || g.id === "ztca"),
+      ...signalGroups,
       adminMfaGroup,
-      ...MIGRATION_ARCHETYPES.filter((g) => !SPECIALIZED_ARCHETYPE_IDS.has(g.id) && g.id !== "risk-based" && g.id !== "ztca")];
+      ...MIGRATION_ARCHETYPES.filter((g) => !SPECIALIZED_ARCHETYPE_IDS.has(g.id) && !signalIds.includes(g.id as string))];
 }
 
 // ─── "Auto" cascade ──────────────────────────────────────────────────────────
@@ -487,7 +509,9 @@ function classifyForAuto(
   if (isAgentPolicy(policy)) return { id: "agent-identities", stage: "tier" };
   if (isWorkloadPolicy(policy)) return { id: "workloadidentities", stage: "tier" };
   if (isGsaNetworkPolicy(policy, namedLocations, resolverMaps)) return { id: "gsa-network", stage: "tier" };
+  if (isInsiderRiskPolicy(policy)) return { id: "insider-risk", stage: "tier" };
   if (isP2Policy(policy)) return { id: "risk-based", stage: "tier" };
+  if (requiresManagedDevice(policy)) return { id: "device-compliance", stage: "tier" };
   if (hasZtcaCategory(policy)) return { id: "ztca", stage: "tier" };
   if (isAdminMfaPolicy(policy)) return { id: "admins", stage: "persona" };
   if (isFoundationPolicy(policy)) return { id: "foundational", stage: "tier" };
@@ -587,8 +611,8 @@ export interface PolicyPlanMigrationReport {
   microsoftManaged: MigrationCandidatePolicy[];
   /** Policies excluded entirely because they're disabled (inert, nothing to migrate). */
   excludedDisabledCount: number;
-  /** Naming-convention prefix detected from the tenant's own (non Microsoft-managed) policy names. */
-  tenantPrefix: string;
+  /** Prefix the tenant already uses on plans or policies, offered to the user; "" when unclear. */
+  suggestedPrefix: string;
 }
 
 function normalizeName(name: string): string {
@@ -619,10 +643,16 @@ function existingPlanObjective(plan: ConditionalAccessPolicyPlanWithRules): stri
     globalsecureaccess: "gsa-network",
     p2: "risk-based",
     riskbased: "risk-based",
+    insiderrisk: "insider-risk",
+    devicecompliance: "device-compliance",
+    compliance: "device-compliance",
+    legacyauth: "legacy-auth",
     admins: "admins",
     privilegedaccess: "privileged-roles",
     guestaccess: "guest-external",
   };
+  // "Network" on its own is too generic; our GSA plan names read "... - Plan - GSA - Network".
+  if (objective === "network") return segments.includes("gsa") ? "gsa-network" : undefined;
   return objectives[objective];
 }
 
@@ -678,7 +708,8 @@ function computeSharedConditions(
 /** Builds a draft rule with non-shared conditions and the source policy's controls. */
 function buildDraftRule(
   policy: ConditionalAccessPolicy,
-  sharedConditions: ConditionalAccessConditionSet
+  sharedConditions: ConditionalAccessConditionSet,
+  displayName: string
 ): ConditionalAccessPolicyRule {
   const ownConditions: ConditionalAccessConditionSet = { ...policy.conditions };
   for (const key of Object.keys(ownConditions) as (keyof ConditionalAccessConditionSet)[]) {
@@ -698,8 +729,8 @@ function buildDraftRule(
 
   return {
     id: `draft:${policy.id}`,
-    displayName: policy.displayName,
-    description: `Draft rule generated from standalone policy "${policy.displayName}" (${policy.state}). Not a real plan rule - nothing was created in your tenant.`,
+    displayName,
+    description: `Suggested name for policy "${policy.displayName}". Draft only - nothing was created in your tenant.`,
     state: policy.state,
     conditions: Object.keys(ownConditions).length > 0 ? ownConditions : undefined,
     controls: Object.keys(ownControls).length > 0 ? ownControls : undefined,
@@ -977,12 +1008,16 @@ export function recommendPolicyPlanMigrations(
   mode: GroupingMode,
   existingPlans?: ConditionalAccessPolicyPlanWithRules[],
   resolverMaps?: GuidResolverMaps,
-  namedLocations: NamedLocation[] = []
+  namedLocations: NamedLocation[] = [],
+  prefix = ""
 ): PolicyPlanMigrationReport {
   const existingRuleNames = new Set(
     (existingPlans ?? []).flatMap((plan) => plan.rules.map((r) => normalizeName(r.displayName)))
   );
-  const tenantPrefix = detectTenantPrefix(policies);
+  const suggestedPrefix = suggestPlanPrefix(
+    policies,
+    (existingPlans ?? []).filter((plan) => !plan.templateId).map((plan) => plan.displayName)
+  );
 
   const active = policies.filter((p) => p.state !== "disabled");
   const excludedDisabledCount = policies.length - active.length;
@@ -1050,9 +1085,10 @@ export function recommendPolicyPlanMigrations(
     const groups = groupDefinitionsFor(mode, namedLocations, resolverMaps);
     for (const policy of customActive) {
       const priorityGroup = groups.find((g) => SPECIALIZED_ARCHETYPE_IDS.has(g.id) && g.matches(policy));
-      const group = priorityGroup ?? (!isP2Policy(policy) && !hasZtcaCategory(policy) && isAdminMfaPolicy(policy)
+      const group = priorityGroup ?? (!isInsiderRiskPolicy(policy) && !isP2Policy(policy) &&
+        !requiresManagedDevice(policy) && !hasZtcaCategory(policy) && isAdminMfaPolicy(policy)
         ? groups.find((g) => g.id === "admins")
-        : mode === "tier" && hasBaselineCategory(policy) &&
+        : mode === "tier" && hasBaselineCategory(policy) && !requiresManagedDevice(policy) &&
           !isP2Policy(policy) && !hasZtcaCategory(policy) && !isFoundationPolicy(policy)
         ? MIGRATION_ARCHETYPES.find((g) => g.id === "baseline")
         : groups.find((g) => g.matches(policy)));
@@ -1098,7 +1134,15 @@ export function recommendPolicyPlanMigrations(
       isMicrosoftManaged: false,
     }));
     const duplicates = findDuplicateCandidates(sorted, managedActive);
-    const planDisplayName = buildPlanName(tenantPrefix, archetype.tierToken);
+    const technology = archetype.technology ?? "Entra";
+    const planDisplayName = buildPlanName(prefix, technology, archetype.tierToken);
+    const ruleNames = new Map<string, number>();
+    const uniqueRuleName = (policy: ConditionalAccessPolicy) => {
+      const name = suggestRuleName(policy, technology);
+      const count = (ruleNames.get(name) ?? 0) + 1;
+      ruleNames.set(name, count);
+      return count > 1 ? `${name} (${count})` : name;
+    };
     const existingPlan = plansByObjective.get(groupId)?.length === 1 ? plansByObjective.get(groupId)?.[0] : undefined;
 
     recommendations.push({
@@ -1114,14 +1158,14 @@ export function recommendPolicyPlanMigrations(
         displayName: existingPlan ? `${existingPlan.displayName} (candidate rules)` : planDisplayName,
         description: archetype.rationale,
         sharedConditions,
-        rules: sorted.map((policy) => buildDraftRule(policy, sharedConditions)),
+        rules: sorted.map((policy) => buildDraftRule(policy, sharedConditions, uniqueRuleName(policy))),
       },
     });
   }
 
   ungrouped.sort((a, b) => b.policy.modifiedDateTime.localeCompare(a.policy.modifiedDateTime));
 
-  return { mode, recommendations, ungrouped, microsoftManaged, excludedDisabledCount, tenantPrefix };
+  return { mode, recommendations, ungrouped, microsoftManaged, excludedDisabledCount, suggestedPrefix };
 }
 
 /**

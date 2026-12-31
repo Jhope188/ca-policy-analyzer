@@ -36,7 +36,7 @@ then select macOS or Windows. No manual package download or global installation:
 }
 ```
 
-This repository uses analyzer engine **2.4.3**. Published MCP **1.4.2** bundles
+This repository uses analyzer engine **2.5.0**. Published MCP **1.4.2** bundles
 engine 2.4.2. MCP releases are published separately.
 The MCP bundles its engine; it does not fetch the website's latest logic at
 runtime. Restart your MCP client after updating and verify `get_engine_status`.
@@ -157,7 +157,7 @@ The latest updates are summarized below. See [CHANGELOG.md](CHANGELOG.md) for th
   authentication factor, including disabled, report-only and non-human-scoped
   policies. Findings list the referenced IDs without assuming enforcement.
 - Review human-user migrations to External MFA; verify supported alternatives
-  for non-human or uncertain scope. Policy-plan rules and unreferenced custom
+  for non-human or uncertain scope. Unreferenced custom
   control definitions are not inventoried.
 
 ### Engine 2.3.1 / MCP 1.3.5 - Agent identity scope
@@ -478,7 +478,9 @@ Target summaries distinguish All resources from All internet resources with Glob
 
 ![Policy Plans preview with a fictitious tenant](docs/screenshots/guide/policy-plans.png)
 
-Plan rules are evaluated by the CIS checks: an enforced rule can pass a control, and a report-only rule that meets every requirement is marked as a 100% match. They don't yet feed the Findings, Templates, or posture score logic. Offline exports from the current script include plan data. If plan data can't be collected, or the export predates it, the tab shows "not scanned"; an empty tenant shows that no plans were found. Recommendations from standalone policies are also available after offline import.
+Plan rules get the same checks as standalone policies: they appear in Findings, affect the posture score, are listed on their plan and can satisfy CIS controls (an enforced rule passes; a report-only rule that meets every requirement is marked as a 100% match). A break-glass group included in a plan's shared conditions or rules is a critical finding, or high when every affected rule also excludes it and nobody is exposed yet. Policy counts and the Policies tab still list standalone policies only, and Templates matching doesn't use plan rules yet. Offline exports from the current script include plan data. If plan data can't be collected, or the export predates it, the tab shows "not scanned"; an empty tenant shows that no plans were found. Recommendations from standalone policies are also available after offline import.
+
+**Naming.** Recommended plans are named `[Prefix] - Plan - [Technology] - [Theme]`, for example `Contoso - Plan - Intune - DeviceCompliance`, and draft rules `[Technology] - [ACTION] - [Control] - [Scope]`. The prefix is optional and entered by you; technology is Entra, Intune, Purview or GSA. CIS recommended policies can also be shown as steps for adding a rule to a plan.
 
 **Policy overlap detection.** Migrating a policy into a plan does not change the original standalone policy. The tab flags possible overlaps by name or configuration, including client app types, authentication flows, platforms, and risk conditions. Ambiguous structural matches are not attributed. These are advisory matches, not proof of equivalent coverage: review the complete configurations and validate changes before turning off any policy. See [Microsoft's migration guide](https://learn.microsoft.com/entra/identity/conditional-access/how-to-migrate-conditional-access-policy-plan#decommission-the-original-policies).
 
@@ -487,7 +489,7 @@ Plan rules are evaluated by the CIS checks: an enforced rule can pass a control,
 Select **Auto**, **By Tier**, or **By Persona** to change the grouping. Expand a draft to inspect its rules and suggested rollout. For a new-plan candidate, **Copy Graph API JSON** copies draft request bodies for review; it does not create a plan.
 
 1. Group policies with explicit agent-identity selectors, workload-identity policies (including service-principal risk), and GSA policies in separate plans. An agent-risk condition or policy name alone does not prove agent-identity targeting. Identity signals take precedence when a policy also has GSA signals. GSA candidates require an explicit GSA or compliant-network policy name, a recognized GSA resource target, or a reference to a compliant-network named location. A country or ordinary trusted/IP location, including AllTrusted, does not by itself indicate GSA. Recognizing resource targets depends on their names being available, and name-based matches require review; missing metadata may prevent detection.
-2. Group remaining policies carrying user/sign-in risk conditions or an explicit P2 category together, then keep explicitly named ZTCA policies together.
+2. Group remaining policies with insider risk conditions into a Purview plan, user/sign-in risk conditions or an explicit P2 category into a risk plan, and policies that require a managed device or protected app into an Intune plan (not when it is only an alternative to MFA). Then keep explicitly named ZTCA policies together.
 3. Group admin-targeted MFA and authentication-strength policies in Admins. Group core all-resource Foundation scenarios separately: general MFA for all users, legacy authentication, authentication-flow blocks and country-named location blocks. Specialized authentication-strength and location scenarios do not become Foundation solely because they target all users and apps. A Foundation name only qualifies when the policy targets all users and all cloud apps.
 4. Use unambiguous exact-name matches in recognized existing plans, then explicit Baseline names, persona naming and structural fallbacks. An existing GSA rule match alone does not classify a policy as GSA. The **By Tier** and **By Persona** modes also keep the identity, GSA, risk, ZTCA and Foundation groups separate from their remaining groups.
 
